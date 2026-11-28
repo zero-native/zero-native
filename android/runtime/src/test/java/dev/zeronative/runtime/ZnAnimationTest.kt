@@ -5,6 +5,7 @@ import androidx.compose.animation.core.VectorConverter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The animation strings the compiler writes (compiler/src/compile.ts: animateSpec, transitionSpec). */
@@ -115,5 +116,33 @@ class ZnAnimationTest {
         assertEquals(0.9f, t.scale)
         assertNull(ZnTransition.parse("0,0,16|t220e1")) // a value missing
         assertNull(ZnTransition.parse("0,0,16,1")) // no timing
+    }
+    /**
+     * animateLayout on a size from a slot (A76): the first size is taken as it is, a new size is reached over several
+     * frames (before, it jumped), and the same size again starts nothing.
+     */
+    @Test
+    fun animateLayoutMovesASetSizeOverFrames() {
+        var frames = 0
+        var now = 0L
+        val clock = object : androidx.compose.runtime.MonotonicFrameClock {
+            override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
+                frames++
+                now += 16_000_000L
+                return onFrame(now)
+            }
+        }
+        // Unconfined: each launch runs the whole animation at once, one frame per withFrameNanos.
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined + clock)
+        val a = ZnSizeAnim(scope, ZnTiming.parse("t400e0")!!)
+        assertEquals(50, a.height(50))
+        assertEquals("the first size is not animated", 0, frames)
+        a.height(110) // on a phone this pass still has 50 and the animation runs after it; here it ran at once
+        assertTrue("moved over frames, not in one jump: $frames", frames > 10)
+        assertEquals(110, a.height(110))
+        val after = frames
+        assertEquals(110, a.height(110))
+        assertEquals("the same size starts nothing", after, frames)
+        assertEquals(90, a.width(90))
     }
 }

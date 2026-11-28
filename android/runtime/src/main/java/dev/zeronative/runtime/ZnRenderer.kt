@@ -1282,7 +1282,10 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
     if (element != null && s.type == Registry.Component.PRESSABLE) ZnPressMotion(element, interactions)
 
     // Dynamic sizes & offsets (registry 23, brief H1): read inside layout pass (no recomposition!)
-    val sizeLayout = if (s.hasDynamicSize) dynamicSize(s, inst, density, rowWidth) else null
+    // animateLayout: a size from a slot moves to its new value (A76). Only for nodes that set animateLayout.
+    val layoutAnim = s.animateLayout
+    val sizeAnim = if (layoutAnim != null && s.hasDynamicSize) rememberZnSizeAnim(layoutAnim, inst) else null
+    val sizeLayout = if (s.hasDynamicSize) dynamicSize(s, inst, density, rowWidth, sizeAnim) else null
 
     // Registry 24: the gesture JS gave this node (core motion.ts), and its size for `self` in bound formulas.
     val gestureId = if (s.gestureSlot >= 0) (inst.slot(s.gestureSlot).value as? Double)?.toInt() else null
@@ -1319,7 +1322,6 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
             else -> null
         }
         if (element != null) gestureMod = (gestureMod ?: Modifier).znElementBox(element, view)
-        val layoutAnim = s.animateLayout
         if (layoutAnim != null) gestureMod = (gestureMod ?: Modifier).znAnimateLayout(layoutAnim)
         val chain = s.buildChain(layer, background, press, pad, accessibility, border, layout, sizeLayout, dynamicShape, dynamicMargin, gestureMod, staticBackground)
         if (shared != null) shared.then(chain) else chain
@@ -1512,8 +1514,9 @@ private val loggedDevWarnings = java.util.concurrent.ConcurrentHashMap.newKeySet
  * Dynamic size modifier (registry 23, brief H1): reads size and min/max slots inside the layout phase.
  * A size change re-measures and needs NO recomposition (making Animated width/height work at 60fps).
  * [rowWidth]: the parent Row's saved width when this node sits in a Row ([znPercentWidthBase], A27).
+ * [anim]: animateLayout's size animation (A76): a set width / height moves to its new value. Null: it changes at once.
  */
-internal fun dynamicSize(s: ZnNodeSpec, inst: ZnInstance, density: Float, rowWidth: IntArray? = null): Modifier {
+internal fun dynamicSize(s: ZnNodeSpec, inst: ZnInstance, density: Float, rowWidth: IntArray? = null, anim: ZnSizeAnim? = null): Modifier {
     val wCell = if (s.widthSlot >= 0) inst.slot(s.widthSlot) else null
     val hCell = if (s.heightSlot >= 0) inst.slot(s.heightSlot) else null
     val minWCell = if (s.minWidthSlot >= 0) inst.slot(s.minWidthSlot) else null
@@ -1558,7 +1561,9 @@ internal fun dynamicSize(s: ZnNodeSpec, inst: ZnInstance, density: Float, rowWid
 
         // A set width or height takes its own min / max first, as RN does (c29a), then the parent's room.
         if (wPx != null) {
-            val clampedW = znClampSize(wPx, minWPx, maxWPx).coerceIn(minW, maxW)
+            var clampedW = znClampSize(wPx, minWPx, maxWPx).coerceIn(minW, maxW)
+            // animateLayout (A76): on its way to the new width, kept in the parent's room (a spring can overshoot).
+            if (anim != null) clampedW = anim.width(clampedW).coerceIn(minW, maxW)
             minW = clampedW
             maxW = clampedW
         } else {
@@ -1568,7 +1573,8 @@ internal fun dynamicSize(s: ZnNodeSpec, inst: ZnInstance, density: Float, rowWid
         }
 
         if (hPx != null) {
-            val clampedH = znClampSize(hPx, minHPx, maxHPx).coerceIn(minH, maxH)
+            var clampedH = znClampSize(hPx, minHPx, maxHPx).coerceIn(minH, maxH)
+            if (anim != null) clampedH = anim.height(clampedH).coerceIn(minH, maxH)
             minH = clampedH
             maxH = clampedH
         } else {

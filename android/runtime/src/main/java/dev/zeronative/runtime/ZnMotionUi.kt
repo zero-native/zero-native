@@ -3,6 +3,7 @@ package dev.zeronative.runtime
 import android.view.View
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
@@ -34,7 +35,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 // Motion in the renderer, phase 2 (docs/gestures-and-motion-v1.md §2.4, §2.6, §2.8): values from elements, corners
 // that follow motion values, layout animations.
@@ -170,6 +173,44 @@ internal fun Modifier.znAnimateLayout(t: ZnTiming): Modifier = composed {
             a.value - to
         }
         .animateContentSize(t.finiteSpec())
+}
+
+/**
+ * `animateLayout` on a width or height from a slot (A76, as iOS): the set size itself moves to its new value. It is read
+ * in the layout phase ([dynamicSize]), so the background, corners and shadow are drawn at the moving size, with no clip.
+ * Before, the size jumped: [znAnimateLayout]'s animateContentSize sits inside the size and gets exact limits. The
+ * first size is taken as it is.
+ */
+@Composable
+internal fun rememberZnSizeAnim(t: ZnTiming, inst: ZnInstance): ZnSizeAnim {
+    val scope = rememberCoroutineScope()
+    // Per instance: another row's node in the same place starts from its own size, not from this one's.
+    return remember(t, inst) { ZnSizeAnim(scope, t) }
+}
+
+internal class ZnSizeAnim(private val scope: CoroutineScope, private val t: ZnTiming) {
+    private class Axis {
+        var anim: Animatable<Float, AnimationVector1D>? = null
+        var to = 0
+    }
+
+    private val w = Axis()
+    private val h = Axis()
+
+    /** The width (px) to use now, on its way to [to]. Called while measuring: the read follows the animation. */
+    fun width(to: Int): Int = follow(w, to)
+
+    fun height(to: Int): Int = follow(h, to)
+
+    private fun follow(axis: Axis, to: Int): Int {
+        val a = axis.anim ?: Animatable(to.toFloat()).also { axis.anim = it; axis.to = to }
+        if (axis.to != to) {
+            // Started once per new target: the launch runs after this layout pass.
+            axis.to = to
+            scope.launch { a.animateTo(to.toFloat(), t.spec()) }
+        }
+        return a.value.roundToInt()
+    }
 }
 
 /** <List itemAnimation>: "fade" (fade in and out, glide to new places) or "move" (glide only). */
