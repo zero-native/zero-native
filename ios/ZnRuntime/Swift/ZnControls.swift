@@ -8,6 +8,7 @@
 // - Progress: as wide as its parent, `height` (4) tall; a `value` 0–1 animates in 150 ms; no value: a bar sliding
 //   across every 1.2 s.
 import SwiftUI
+import UIKit
 
 private let znGreen = Color(.sRGB, red: 0x10 / 255, green: 0xB9 / 255, blue: 0x81 / 255)
 
@@ -28,20 +29,25 @@ private struct ZnToggleTap: ViewModifier {
     let disabled: Bool
     let trait: AccessibilityTraits
     @Environment(\.znTouchOff) private var touchOff
+    @State private var touch = ZnToggleTouch()
 
     func body(content: Content) -> some View {
         let takes = !disabled && s.onValueChange != 0
         // A Button (it was an onTapGesture) for its pressed state: the halo shows while the finger is down, as
         // Android's ripple on finger down. Its taps are the same SwiftUI tap: up inside, a scroll that starts cancels it.
+        // Only a finger that went down in the touch area turns it or shows the halo, as on Android: SwiftUI also gives
+        // a Button touches near it where nothing else takes them (up to 16 pt past the 48 pt area, 2026-11-28), and
+        // its action gets no touch point. ZnToggleTouch notes where the finger went down.
         Button {
-            guard takes else { return }
+            guard takes, touch.mayTurn else { return }
             ctx.send(inst.id, s.onValueChange, .bool(!on))
         } label: {
             content
                 .frame(minWidth: 48, minHeight: 48)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(ZnToggleStyle(s: s, halo: takes))
+        .buttonStyle(ZnToggleStyle(s: s, halo: takes, down: touch.downIn))
+        .background(ZnToggleTouchProbe(touch: touch))
         // Its frame while it takes taps: a see-through screen takes the tap here (ZnSeeThroughHolder).
         .background(ZnSeeThroughTapMarker(off: touchOff || disabled || s.onValueChange == 0))
         // And a box a Pressable around it leaves to it (ZnTouchControl.hitTest): the innermost control wins (A53,
@@ -64,6 +70,104 @@ private struct ZnToggleTap: ViewModifier {
     }
 }
 
+/// Where the finger went down for a Switch / Checkbox: in its touch area (the probe's bounds, where it is drawn) or
+/// not. A SwiftUI gesture can't note it: a drag of no distance beside the Button stopped a Scroll from scrolling when
+/// the finger went down on the control (2026-11-28). So a recognizer on the window that only watches, as ZnTouchWatch.
+@Observable
+final class ZnToggleTouch {
+    /// A finger went down in the touch area and is still down (the halo shows only then).
+    var downIn = false
+    /// Whether the last finger went down in the area; nil: none yet.
+    @ObservationIgnored var lastIn: Bool?
+    /// When it lifted; nil while it is down.
+    @ObservationIgnored var upAt: CFTimeInterval?
+
+    /// The Button's action may turn the control: its finger went down in the area, or no finger lifted in the last
+    /// 0.5 s (a press with no touch point: a keyboard's).
+    var mayTurn: Bool {
+        guard let lastIn else { return true }
+        if let upAt, CACurrentMediaTime() - upAt > 0.5 { return true }
+        return lastIn
+    }
+}
+
+/// The toggle's touch area as a UIView (drawn behind it, takes no touches): its recognizer on the window sees each
+/// finger go down and up, and never begins, cancels, delays or prevents anything.
+private struct ZnToggleTouchProbe: UIViewRepresentable {
+    let touch: ZnToggleTouch
+
+    func makeUIView(context: Context) -> ZnToggleTouchProbeView {
+        let v = ZnToggleTouchProbeView()
+        v.isUserInteractionEnabled = false
+        v.isAccessibilityElement = false
+        return v
+    }
+
+    func updateUIView(_ v: ZnToggleTouchProbeView, context: Context) { v.watch.touch = touch }
+
+    static func dismantleUIView(_ v: ZnToggleTouchProbeView, coordinator: ()) {
+        v.watch.view?.removeGestureRecognizer(v.watch)
+    }
+}
+
+final class ZnToggleTouchProbeView: UIView {
+    let watch = ZnToggleTouchWatch()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        watch.probe = self
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        watch.view?.removeGestureRecognizer(watch)
+        window?.addGestureRecognizer(watch)
+    }
+}
+
+final class ZnToggleTouchWatch: UIGestureRecognizer {
+    weak var probe: UIView?
+    var touch: ZnToggleTouch?
+    private var first: UITouch?
+
+    init() {
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+    }
+
+    // The first finger only (a second one doesn't move where the press began).
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard first == nil, let t = touches.first, let probe, let touch else { return }
+        first = t
+        let inArea = probe.bounds.contains(t.location(in: probe))
+        touch.lastIn = inArea
+        touch.upAt = nil
+        touch.downIn = inArea
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { lifted(touches) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { lifted(touches) }
+
+    private func lifted(_ touches: Set<UITouch>) {
+        guard let t = first, touches.contains(t) else { return }
+        touch?.upAt = CACurrentMediaTime()
+        touch?.downIn = false
+        state = .failed
+    }
+
+    override func reset() {
+        super.reset()
+        first = nil
+    }
+
+    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+}
+
 /// Switch / Checkbox touch feedback, as Android's ZnRipple(bounded = false, radius = 20) on them (ZnSwitch.kt,
 /// ZnCheckbox.kt): a round halo of radius 20 around the control's middle, black at 16 % (a `rippleColor` at its own
 /// RGB; `rippleOpacity` wins), with the Pressable ripple's timings (ZnRippleTiming). None while it takes no taps
@@ -72,12 +176,14 @@ private struct ZnToggleTap: ViewModifier {
 private struct ZnToggleStyle: ButtonStyle {
     let s: ZnNodeSpec
     let halo: Bool
+    /// A finger is down in the touch area (one beside it presses the Button but turns nothing: no halo).
+    let down: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .overlay {
                 if halo {
-                    ZnToggleHalo(pressed: configuration.isPressed, color: znRippleColor(s.rippleColor),
+                    ZnToggleHalo(pressed: configuration.isPressed && down, color: znRippleColor(s.rippleColor),
                                  alpha: s.rippleOpacity ?? 0.16)
                 }
             }

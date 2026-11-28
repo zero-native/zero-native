@@ -168,6 +168,71 @@ final class ChecksLabTests: ZnUITestCase {
         eventually("a tap in the field focuses it", timeout: 3) { focused() }
     }
 
+    /// h) A Switch and a Checkbox in empty space take taps only in their 48 x 48 pt touch area, as on Android: none at
+    /// 4, 12, 16 or 24 pt past it on any side, and one turn for a tap 4 pt inside each edge (outside the drawn switch
+    /// or box). SwiftUI gave their Button taps up to 16 pt past it (2026-11-28).
+    func testSwitchAndCheckboxTakeTapsOnlyInTheirTouchArea() {
+        ChecksLabTests.reachChecks(self)
+    }
+
+    static func reachChecks(_ t: ZnUITestCase, file: StaticString = #filePath, line: UInt = #line) {
+        let reach = t.id("reach-status")
+        var turns = [0, 0]
+        for (n, testID) in ["reach-switch", "reach-check"].enumerated() {
+            let ctl = t.reveal(t.id(testID))
+            let f = ctl.frame
+            // The element is the touch area (the drawn switch is 36 x 20, the box 20 x 20).
+            XCTAssertTrue(abs(f.width - 48) < 0.5 && abs(f.height - 48) < 0.5, "\(testID)'s frame is \(f), not 48 x 48",
+                          file: file, line: line)
+            let origin = t.app.coordinate(withNormalizedOffset: .zero)
+            func tap(_ x: CGFloat, _ y: CGFloat) { origin.withOffset(CGVector(dx: x, dy: y)).tap() }
+            func said() -> String { "switch \(turns[0]) · check \(turns[1])" }
+            for d: CGFloat in [4, 12, 16, 24] {
+                for (side, x, y) in [("left of", f.minX - d, f.midY), ("right of", f.maxX + d, f.midY),
+                                     ("above", f.midX, f.minY - d), ("below", f.midX, f.maxY + d)] {
+                    tap(x, y)
+                    Thread.sleep(forTimeInterval: 0.3)
+                    XCTAssertEqual(reach.label, said(), "a tap \(Int(d)) pt \(side) \(testID)'s touch area turned it",
+                                   file: file, line: line)
+                }
+            }
+            for (side, x, y) in [("left", f.minX + 4, f.midY), ("right", f.maxX - 4, f.midY),
+                                 ("top", f.midX, f.minY + 4), ("bottom", f.midX, f.maxY - 4)] {
+                tap(x, y)
+                turns[n] += 1
+                t.waitLabel(reach, said(), timeout: 3, file: file, line: line)
+                // Once: nothing more a moment later.
+                Thread.sleep(forTimeInterval: 0.4)
+                XCTAssertEqual(reach.label, said(), "a tap 4 pt inside \(testID)'s \(side) edge turned it more than once",
+                               file: file, line: line)
+            }
+            XCTAssertEqual(ctl.value as? String, "0", "\(testID) turned 4 times is not off again", file: file, line: line)
+        }
+    }
+
+    /// h) A drag that starts on the Switch or the Checkbox scrolls the page and turns nothing (down: h) is at the end of
+    /// the page); one that starts on it and leaves sideways turns nothing either.
+    func testDragFromASwitchOrCheckboxTurnsNothing() {
+        let reach = id("reach-status")
+        // Sideways 150 pt toward the middle: far past the touch area. (90 pt from its middle still turns it, before this
+        // fix and after, as UIKit's buttons, which cancel ~70 pt out; Android cancels at its bounds.)
+        for (testID, dx) in [("reach-switch", CGFloat(150)), ("reach-check", -150)] {
+            let ctl = reveal(id(testID))
+            let y0 = ctl.frame.minY
+            let mid = ctl.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            mid.press(forDuration: 0.05, thenDragTo: mid.withOffset(CGVector(dx: 0, dy: 120)), withVelocity: .slow,
+                      thenHoldForDuration: 0.1)
+            Thread.sleep(forTimeInterval: 0.4)
+            XCTAssertGreaterThan(ctl.frame.minY, y0 + 60, "a drag from \(testID) didn't scroll the page")
+            XCTAssertEqual(reach.label, "switch 0 · check 0", "a drag from \(testID) turned it")
+            let back = reveal(id(testID)).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            back.press(forDuration: 0.3, thenDragTo: back.withOffset(CGVector(dx: dx, dy: 0)), withVelocity: .slow,
+                       thenHoldForDuration: 0.1)
+            Thread.sleep(forTimeInterval: 0.4)
+            XCTAssertEqual(reach.label, "switch 0 · check 0", "a drag that left \(testID) sideways turned it")
+        }
+    }
+
     /// The f) fields: seven keys in one burst into a multiline field JS regroups all count (A93: a key typed during
     /// JS's regroup was put before the last digit, 12,35,674); JS's 6 digits go whole into a focused maxLength 4 field,
     /// one-line and multiline (they go in through UITextInput's replace then, which must not ask the field's
@@ -221,5 +286,16 @@ final class NextRtlTests: ZnUITestCase {
         reveal(s1)
         XCTAssertLessThan(s2.frame.midX, s1.frame.midX, "the layout isn't right to left")
         ChecksLabTests.nextGoesByRowOrder(self)
+    }
+}
+
+/// h) in a right-to-left layout: the Switch and the Checkbox still take taps only in their touch area.
+final class ToggleReachRtlTests: ZnUITestCase {
+    func testSwitchAndCheckboxTakeTapsOnlyInTheirTouchAreaRightToLeft() {
+        launch("checksLab", arguments: ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"],
+               ready: "checks-status")
+        let sw = reveal(id("reach-switch")), check = id("reach-check")
+        XCTAssertLessThan(check.frame.midX, sw.frame.midX, "the layout isn't right to left")
+        ChecksLabTests.reachChecks(self)
     }
 }
