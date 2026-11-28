@@ -108,6 +108,11 @@ The renderer builds every node's modifier chain in this order, outer to inner. A
 SwiftUI applies the same steps in the same order (modifiers there are also outer-to-inner).
 If a design needs another layering (two borders, a background outside a border), the author nests a `Box`.
 
+Step 7 also clips without `overflow: 'hidden'` in three cases: a rounded `Image`, a rounded `Shimmer`, and a rounded
+`Pressable` whose ripple is not borderless. They clip their children to the corners by default, and a `borderRadius`
+from a slot counts too. For the Pressable this is a zn rule, not React Native (RN clips only with `overflow:
+'hidden'`); `rippleBorderless` turns it off, and also makes the ripple round and not cut to the shape.
+
 ## 5. zn flex rules (our documented semantics, not CSS)
 These follow React Native wherever Compose and SwiftUI make it cheap, and say so where they don't.
 1. **Sizing box:** `width` / `height` include padding and border, not margin (React Native behaviour).

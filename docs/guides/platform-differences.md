@@ -187,6 +187,10 @@ marked **gap**.
 - **Paint:**
   - A rounded Pressable (ripple not borderless) clips its children to its corners on both platforms. On iOS a radius
     from a plain slot clips even at 0, and the clip only affects drawing: taps near the rounded corners aren't cut.
+    This is a zn rule, not React Native: RN's Pressable never clips its children unless `overflow: 'hidden'` is set,
+    so a child that sticks out past the corners (a badge, a shadow) is cut in zn and not in RN. To avoid the clip,
+    use `rippleBorderless` (this also makes the ripple a round one that is not cut to the shape), or put the
+    rounded look on an inner `Box` and keep the Pressable square.
   - `opacity` fades a node and its children as one picture on both platforms. On iOS a node that only draws a fill
     isn't grouped, since it looks the same.
   - `rippleColor`'s own alpha is ignored on both platforms: the ripple uses 24 %, or `rippleOpacity`.
