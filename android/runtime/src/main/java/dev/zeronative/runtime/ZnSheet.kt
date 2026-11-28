@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -150,19 +151,23 @@ internal fun ZnSheet(f: List<ZnTemplate>, t: ZnTemplate, s: ZnNodeSpec, inst: Zn
             // animateIn={false}: no window fade-in either (the sheet is already there, as part of a restored screen).
             if (!animateIn) window?.setWindowAnimations(0)
         }
-        SheetBody(f, t, s, inst, visible, window, animateInNow, onGone = { shown = false }) { closing ->
-            val w = window ?: return@SheetBody
-            val to = WindowCompat.getInsetsController(w, view)
-            // Android takes the bar icons from the top full-screen window, and the sheet's stays on top until its slide
-            // down ends: while it closes, the icons are the screen's, at once (Pavan saw white icons ~1 s after a close).
-            val app = activityView.context.findActivityWindow()?.let { WindowCompat.getInsetsController(it, activityView) }
-            if (closing && app != null) {
-                to.isAppearanceLightStatusBars = app.isAppearanceLightStatusBars
-                to.isAppearanceLightNavigationBars = app.isAppearanceLightNavigationBars
-            } else {
-                if (openStatusIcons != null) to.isAppearanceLightStatusBars = openStatusIcons
-                // The sheet is under the navigation bar: its buttons must contrast with the sheet, not the screen.
-                to.isAppearanceLightNavigationBars = lightSheet
+        // A Sheet declared in a reorderable List's row: its window is not the row, so its Pressables keep onLongPress
+        // (the Dialog takes the row's values otherwise; iOS's sheet env doesn't copy reorderRow either). Review of A31.
+        CompositionLocalProvider(LocalReorderRow provides false) {
+            SheetBody(f, t, s, inst, visible, window, animateInNow, onGone = { shown = false }) { closing ->
+                val w = window ?: return@SheetBody
+                val to = WindowCompat.getInsetsController(w, view)
+                // Android takes the bar icons from the top full-screen window, and the sheet's stays on top until its slide
+                // down ends: while it closes, the icons are the screen's, at once (Pavan saw white icons ~1 s after a close).
+                val app = activityView.context.findActivityWindow()?.let { WindowCompat.getInsetsController(it, activityView) }
+                if (closing && app != null) {
+                    to.isAppearanceLightStatusBars = app.isAppearanceLightStatusBars
+                    to.isAppearanceLightNavigationBars = app.isAppearanceLightNavigationBars
+                } else {
+                    if (openStatusIcons != null) to.isAppearanceLightStatusBars = openStatusIcons
+                    // The sheet is under the navigation bar: its buttons must contrast with the sheet, not the screen.
+                    to.isAppearanceLightNavigationBars = lightSheet
+                }
             }
         }
         // A toast shown while the sheet is open draws in the sheet's window, above it (ZnToast.Host).

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -93,7 +94,11 @@ internal fun ZnModal(f: List<ZnTemplate>, t: ZnTemplate, s: ZnNodeSpec, inst: Zn
         }
         // Closing (fade / slide out): the screen below takes the next tap at once (ZnSheet's passTouchesThrough).
         SideEffect { window?.passTouchesThrough(!visible) }
-        ModalBody(f, t, s, inst, visible, onGone = { shown = false })
+        // A Modal declared in a reorderable List's row: its window is not the row, so its Pressables keep onLongPress
+        // (the Dialog takes the row's values otherwise; iOS's modal env doesn't copy reorderRow either). Review of A31.
+        CompositionLocalProvider(LocalReorderRow provides false) {
+            ModalBody(f, t, s, inst, visible, onGone = { shown = false })
+        }
         // A toast shown while the Modal is open draws in its window, above it (ZnToast.Host), as for a Sheet.
         val toastWindow = remember { ZnToast.openWindow() }
         DisposableEffect(toastWindow) { onDispose { ZnToast.closeWindow(toastWindow) } }
