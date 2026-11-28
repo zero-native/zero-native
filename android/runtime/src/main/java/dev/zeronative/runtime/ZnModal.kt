@@ -103,6 +103,7 @@ internal fun ZnModal(f: List<ZnTemplate>, t: ZnTemplate, s: ZnNodeSpec, inst: Zn
         val toastWindow = remember { ZnToast.openWindow() }
         DisposableEffect(toastWindow) { onDispose { ZnToast.closeWindow(toastWindow) } }
         ZnToast.Host(toastWindow)
+        ZnImeNextStop() // last: Next on the Modal's last field closes the keyboard (A118)
     }
 }
 

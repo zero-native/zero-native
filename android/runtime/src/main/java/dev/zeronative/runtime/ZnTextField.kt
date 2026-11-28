@@ -26,9 +26,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
@@ -164,9 +170,29 @@ internal fun ZnTextField(s: ZnNodeSpec, inst: ZnInstance, n: Int, mod: Modifier)
         },
     )
     // The action key: tell JS, then do the default (Done hides the keyboard, Next moves to the next field).
+    // Next on the last field: Compose's search wraps around to the first field (or a field earlier on the screen), with
+    // the keyboard up. It lands on the screen's end stop instead (ZnImeNextStop), and then the keyboard closes and no
+    // field keeps focus, as on iOS (A118). moveFocus can't tell us this: it returns true after a wrap too.
+    val focusManager = LocalFocusManager.current // this window's (a Sheet or Modal is its own window)
+    val keyboard = LocalSoftwareKeyboardController.current
     val onAction = KeyboardActionHandler { performDefault ->
         if (s.onSubmitEditing != 0) ZnRuntime.dispatchEvent(inst.id, s.onSubmitEditing, state.text.toString())
-        performDefault()
+        if (options.imeAction != ImeAction.Next) {
+            performDefault()
+            return@KeyboardActionHandler
+        }
+        ZnKeyboard.imeNextLanded = false
+        ZnKeyboard.imeNextRunning = true
+        try {
+            performDefault()
+        } finally {
+            ZnKeyboard.imeNextRunning = false
+        }
+        if (ZnKeyboard.imeNextLanded) {
+            ZnKeyboard.imeNextLanded = false
+            keyboard?.hide()
+            focusManager.clearFocus()
+        }
     }
     // A single-line field shows its text, cursor and placeholder in the middle of a tall box (an OTP box with
     // height: 64), as React Native does on Android. Multiline starts at the top (React Native centres it too, and apps
@@ -212,6 +238,22 @@ internal fun ZnTextField(s: ZnNodeSpec, inst: ZnInstance, n: Int, mod: Modifier)
             )
         }
     }
+}
+
+/**
+ * An invisible focus stop at the end of a screen, a Modal or a Sheet (A118). It must be the last child of the
+ * window's content (placed last, so Compose's Next search reaches it after every field). It can take focus only while
+ * a TextField's Next key moves focus ([ZnKeyboard.imeNextRunning]): hardware Tab and D-pad never stop on it, and
+ * TalkBack never sees it (no semantics). When Next lands on it, the field closes the keyboard and clears focus.
+ */
+@Composable
+internal fun ZnImeNextStop() {
+    Box(
+        Modifier.size(0.dp)
+            .focusProperties { canFocus = ZnKeyboard.imeNextRunning }
+            .onFocusChanged { if (it.isFocused && ZnKeyboard.imeNextRunning) ZnKeyboard.imeNextLanded = true }
+            .focusTarget(),
+    )
 }
 
 /** A value slot may hold JS's last answer, "n\u0001value". */

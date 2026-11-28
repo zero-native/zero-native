@@ -114,6 +114,9 @@ import coil3.compose.AsyncImage
 fun ZnScreen(templates: List<ZnTemplate>, instance: ZnInstance, modifier: Modifier = Modifier) {
     val t = templates.getOrNull(instance.templateId) ?: return
     ZnNode(templates, t, instance, 0, modifier, definiteWidth = true) // a screen fills its host
+    // Next on the screen's last field stops here instead of wrapping to the first field (A118). Every caller is a Box,
+    // so this zero-size second child changes no layout.
+    ZnImeNextStop()
 }
 
 /** What to draw at one child position: a node of the same template, or the root of a mounted instance. */

@@ -14,6 +14,15 @@ internal object ZnKeyboard : ZnModuleBase("Keyboard", version = 2) {
     /** Main thread only. */
     var focusManager: FocusManager? = null
 
+    /**
+     * True while a TextField's Next key moves focus (A118). Only then can a [ZnImeNextStop] take focus, so hardware
+     * Tab and D-pad never stop on it. Main thread only.
+     */
+    var imeNextRunning = false
+
+    /** Set when that Next move landed on a [ZnImeNextStop]: there was no next field. Main thread only. */
+    var imeNextLanded = false
+
     /** A `<TextField ref>` on screen. [focused] follows its focus. */
     class Field(val focus: FocusRequester, val state: TextFieldState) {
         var focused = false
