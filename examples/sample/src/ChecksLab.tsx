@@ -15,7 +15,7 @@
 //      field JS changes (what A93's fix must keep); typing 0 into a maxLength 4 field (one-line or multiline) makes JS
 //      put 123456 into it while it is focused.
 //   g) returnKeyType "next" in an inverted List and in a sideways List (Android goes by row order).
-import { Box, Column, List, NativeView, Pressable, Row, Scroll, Stack, Text, TextField } from "@zeronative/ui"
+import { Box, Checkbox, Column, List, NativeView, Pressable, Row, Scroll, Stack, Switch, Text, TextField } from "@zeronative/ui"
 import { signal, useMotion } from "@zeronative/core"
 import { c } from "./tokens"
 
@@ -52,6 +52,10 @@ export function ChecksLabScreen() {
   let roCount = 0
   const underTaps = signal(0)
   const viewEvents = signal(0)
+  const reachOn = signal(false)
+  const reachChecked = signal(false)
+  const reachTurns = signal(0)
+  const reachChecks = signal(0)
   const chips = signal(["Chai", "Groceries", "Rent", "Fuel and tolls", "Gym", "Books"])
   const rows = signal([
     { id: "r1", h: 44, name: "Row 1 (44)" },
@@ -242,6 +246,18 @@ export function ChecksLabScreen() {
             </Box>
           )}
         />
+      </ChkSection>
+
+      <ChkSection title="h) Switch and Checkbox reach" note="Each sits in the middle of an empty 150 pt box. A tap turns it only inside its 48 pt touch area (iOS took taps up to 16 pt past it until 2026-11-28); the line counts the turns.">
+        <Text testID="reach-status" fontSize={12} color={c.ink}>{`switch ${reachTurns()} · check ${reachChecks()}`}</Text>
+        <Row style={{ justifyContent: "center" }}>
+          <Box style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}>
+            <Switch testID="reach-switch" value={reachOn()} onValueChange={(v) => { reachOn.set(v); reachTurns.set(reachTurns() + 1) }} />
+          </Box>
+          <Box style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}>
+            <Checkbox testID="reach-check" value={reachChecked()} onValueChange={(v) => { reachChecked.set(v); reachChecks.set(reachChecks() + 1) }} />
+          </Box>
+        </Row>
       </ChkSection>
     </Scroll>
   )
