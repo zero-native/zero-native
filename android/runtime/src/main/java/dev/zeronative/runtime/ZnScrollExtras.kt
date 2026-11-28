@@ -15,6 +15,8 @@ import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,7 +34,10 @@ import kotlin.math.abs
 // onScrollBeginDrag / EndDrag, onMomentumScrollBegin / End through one event, onScrollEvent) and scrollTo on <Scroll>.
 // The fling and the snap run here, on the UI thread; JS only hears the events it has handlers for.
 
-/** Where a scroll is, in px along its axis (exact for <Scroll>, estimated from the visible rows for a <List>). */
+/**
+ * Where a scroll is, in px along its axis (exact for <Scroll>; for a <List>, from the rows' measured sizes, with rows
+ * never on screen estimated: ZnRowStarts).
+ */
 internal interface ZnScrollPos {
     fun offset(): Float
     fun max(): Float
@@ -56,18 +61,34 @@ internal class ZnScrollStatePos(private val state: ScrollState, private val cros
 }
 
 internal class ZnLazyPos(private val state: LazyListState, private val horizontal: Boolean) : ZnScrollPos {
-    private fun each(): Float {
-        val items = state.layoutInfo.visibleItemsInfo
-        if (items.isEmpty()) return 0f
-        return items.sumOf { it.size }.toFloat() / items.size + state.layoutInfo.mainAxisItemSpacing
+    // A81 (2026-11-28): the offset and max come from each row's measured size, kept by row key (ZnRowStarts). Before,
+    // they were the first row's index times the visible rows' average size, so rows of mixed heights made onScroll's
+    // y, paging and snapToInterval drift.
+    private val rows = ZnRowStarts()
+    private var syncedOn: Any? = null
+    private var syncedFirst = -1
+
+    /** Brings [rows] up to the current layout, once per layout (offset and max are read many times a frame). */
+    private fun sync(): LazyListLayoutInfo {
+        val info = state.layoutInfo
+        val first = state.firstVisibleItemIndex
+        if (syncedOn !== info || syncedFirst != first) {
+            syncedOn = info
+            syncedFirst = first
+            rows.update(info.visibleItemsInfo, first, info.totalItemsCount, info.mainAxisItemSpacing)
+        }
+        return info
     }
-    override fun offset(): Float = state.firstVisibleItemIndex * each() + state.firstVisibleItemScrollOffset
+    override fun offset(): Float {
+        sync()
+        return (rows.firstStart + state.firstVisibleItemScrollOffset).coerceAtLeast(0f)
+    }
     override fun viewport(): Float = state.layoutInfo.let {
         (if (horizontal) it.viewportSize.width else it.viewportSize.height).toFloat()
     }
     override fun max(): Float {
-        val info = state.layoutInfo
-        val total = info.totalItemsCount * each() - info.mainAxisItemSpacing + info.beforeContentPadding + info.afterContentPadding
+        val info = sync()
+        val total = rows.contentEnd(info.totalItemsCount, info.mainAxisItemSpacing) + info.beforeContentPadding + info.afterContentPadding
         return (total - viewport()).coerceAtLeast(0f)
     }
     override fun cross(): Float = state.layoutInfo.let {
@@ -87,6 +108,104 @@ internal class ZnLazyPos(private val state: LazyListState, private val horizonta
             if (best == null || abs(by) < abs(best)) best = by
         }
         return best
+    }
+}
+
+/**
+ * Where a lazy list's rows start (px from row 0's start, gaps included), for [ZnLazyPos] (A81). Each row's start is
+ * kept by its key once it has been on screen, so the first visible row's start plus how far it is scrolled is the
+ * exact offset, as long as the rows above kept their size. Rows never on screen (after a jump with scrollToIndex, or a
+ * list that comes back far down) count as the visible rows' average size, as before. Work per call: the visible rows
+ * only. Main thread only.
+ */
+internal class ZnRowStarts {
+    private val starts = HashMap<Any, Float>()
+    // The visible rows from the first one, by index - first (kept between calls: no new arrays each frame).
+    private var sizes = IntArray(32)
+    private var keys = arrayOfNulls<Any>(32)
+    private var lastFirst = -1
+    private var lastIndex = -1
+    private var lastEnd = 0f
+    private var average = 0f
+
+    /** The first visible row's start (px). */
+    var firstStart = 0f
+        private set
+
+    /**
+     * Reads the visible rows ([items]); [first] is the list's firstVisibleItemIndex. A pinned row from above (a sticky
+     * header) is in [items] with a made-up offset: only sizes are used here, never offsets, and rows above [first] are
+     * left out.
+     */
+    fun update(items: List<LazyListItemInfo>, first: Int, total: Int, spacing: Int) {
+        var top = -1
+        for (it in items) if (it.index >= first && it.index > top) top = it.index
+        val span = top - first + 1
+        if (items.isEmpty() || span <= 0) {
+            firstStart = 0f
+            lastIndex = -1
+            lastEnd = 0f
+            lastFirst = -1
+            return
+        }
+        if (span > sizes.size) {
+            sizes = IntArray(span * 2)
+            keys = arrayOfNulls(span * 2)
+        }
+        java.util.Arrays.fill(sizes, 0, span, -1)
+        java.util.Arrays.fill(keys, 0, span, null)
+        var sum = 0L
+        var seen = 0
+        for (it in items) {
+            if (it.index < first) continue
+            sizes[it.index - first] = it.size
+            keys[it.index - first] = it.key
+            sum += it.size
+            seen++
+        }
+        average = if (seen > 0) sum.toFloat() / seen else 0f
+        // The first row's start: 0 for row 0; the same as last time when the first place hasn't changed (a drag to
+        // reorder can put another row there without scrolling); else kept by key; else from the nearest kept row
+        // below it; else the average, as before A81.
+        val start = when {
+            first == 0 -> 0f
+            first == lastFirst -> firstStart
+            else -> keys[0]?.let { starts[it] } ?: run {
+                var above = 0f
+                var found: Float? = null
+                for (k in 1 until span) {
+                    above += size(k - 1) + spacing
+                    val known = keys[k]?.let { starts[it] }
+                    if (known != null) {
+                        found = known - above
+                        break
+                    }
+                }
+                found ?: (first * (average + spacing))
+            }
+        }
+        // Rows removed by JS leave their keys behind: start again from the rows on screen when there are many.
+        if (starts.size > total + 64) starts.clear()
+        var at = start
+        for (k in 0 until span) {
+            // Only a changed start is written: while scrolling the starts stay the same, so no new boxed Float a frame.
+            keys[k]?.let { if (starts[it] != at) starts[it] = at }
+            at += size(k) + spacing
+        }
+        firstStart = start
+        lastFirst = first
+        lastIndex = top
+        lastEnd = at - spacing
+    }
+
+    /** Row [k]'s size (k from the first visible row); the average for a gap in the visible rows. */
+    private fun size(k: Int): Float = sizes[k].let { if (it < 0) average else it.toFloat() }
+
+    /** Where the last row ends (px): exact when it is on screen, else the rows below the screen at the average size. */
+    fun contentEnd(total: Int, spacing: Int): Float {
+        if (lastIndex < 0) return 0f
+        val below = (total - 1 - lastIndex).coerceAtLeast(0)
+        return lastEnd + below * (average + spacing)
     }
 }
 
