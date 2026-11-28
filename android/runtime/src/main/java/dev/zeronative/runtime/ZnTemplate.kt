@@ -230,7 +230,8 @@ class ZnNodeSpec internal constructor(
     // Content
     val text: String? = p[Registry.Prop.TEXT] as String?
     val color: Color? = color(Registry.Prop.COLOR)
-    val maxLines = num(Registry.Prop.NUMBER_OF_LINES)?.toInt() ?: Int.MAX_VALUE
+    // numberOfLines 0 or less is no limit, as in RN and on iOS (A105: BasicText throws on maxLines below 1).
+    val maxLines = num(Registry.Prop.NUMBER_OF_LINES)?.toInt()?.takeIf { it > 0 } ?: Int.MAX_VALUE
     val selectable = p[Registry.Prop.SELECTABLE] == true
     val selectableSlot = slotFor(raw, Registry.Prop.SELECTABLE)
     val adjustsFontSizeToFit = p[Registry.Prop.ADJUSTS_FONT_SIZE_TO_FIT] == true

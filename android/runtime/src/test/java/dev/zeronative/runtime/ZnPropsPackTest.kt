@@ -47,4 +47,13 @@ class ZnPropsPackTest {
         assertEquals(1f, textSpec(mapOf(Registry.Prop.MAX_FONT_SCALE to 1.2)).fontScaleCap(1.0f), 0f)
         assertEquals(1f, textSpec(emptyMap()).fontScaleCap(1.3f), 0f)
     }
+
+    @Test
+    fun numberOfLinesZeroOrLessIsNoLimit() {
+        // A105: RN's 0 means no limit. BasicText throws below 1 line, so 0 and less must never reach it.
+        assertEquals(Int.MAX_VALUE, textSpec(mapOf(Registry.Prop.NUMBER_OF_LINES to 0.0)).maxLines)
+        assertEquals(Int.MAX_VALUE, textSpec(mapOf(Registry.Prop.NUMBER_OF_LINES to -1.0)).maxLines)
+        assertEquals(Int.MAX_VALUE, textSpec(emptyMap()).maxLines)
+        assertEquals(2, textSpec(mapOf(Registry.Prop.NUMBER_OF_LINES to 2.0)).maxLines)
+    }
 }
