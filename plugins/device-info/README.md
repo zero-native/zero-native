@@ -1,7 +1,7 @@
 # @zeronative/device-info
 
 [react-native-device-info](https://github.com/react-native-device-info/react-native-device-info) for zero-native apps,
-on Android: the same names, the same values, the same "don't know" answers. Code that used it should need only the
+on Android and iOS: the same names, the same values, the same "don't know" answers. Code that used it should need only the
 import changed:
 
 ```ts

@@ -1,6 +1,6 @@
 # @zeronative/firebase-analytics
 
-Google Analytics for Firebase in zero-native apps, on Android, with RN Firebase's `analytics()` API.
+Google Analytics for Firebase in zero-native apps, on Android and iOS, with RN Firebase's `analytics()` API.
 
 - **On from the first start**, as in RN Firebase: adding the plugin is the app's choice, and the app declares it in
   Play's data safety form. The usual off switches are there: `setAnalyticsCollectionEnabled(false)` (when the user

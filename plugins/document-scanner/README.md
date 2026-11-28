@@ -1,6 +1,6 @@
 # @zeronative/document-scanner
 
-Google ML Kit's document scanner: the camera finds the page edges, the user crops, rotates and adds pages, and the app gets
+A document scanner (Google ML Kit's on Android, VisionKit's document camera on iOS): the camera finds the page edges, the user crops, rotates and adds pages, and the app gets
 JPEG pages and / or one PDF, as short handles. Bytes never enter JS. Names follow `react-native-document-scanner-plugin`
 where they fit (`scanDocument`, `maxNumDocuments`, `scannedImages`, `status: "success" | "cancel"`).
 

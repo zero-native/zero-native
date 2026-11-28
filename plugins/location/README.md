@@ -1,7 +1,8 @@
 # @zeronative/location
 
-The phone's location on Android, from Android's own `LocationManager` and `Geocoder`. Play services is used for one thing
-only: Google's "Turn on location" dialog.
+The phone's location on Android and iOS. On Android it comes from Android's own `LocationManager` and `Geocoder`, and
+Play services is used for one thing only: Google's "Turn on location" dialog. On iOS it comes from Core Location and
+`CLGeocoder`.
 
 - **One fix** (`getCurrentPosition`), with a timeout, and the last known fix when there is no new one.
 - **Updates** (`watchPosition`), paused while the app is hidden.

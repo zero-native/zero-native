@@ -1,8 +1,9 @@
 # @zeronative/firebase-crashlytics
 
-Firebase Crashlytics for zero-native apps, on Android. Most apps need no JS at all. By itself it sends:
+Firebase Crashlytics for zero-native apps, on Android and iOS. Most apps need no JS at all. By itself it sends:
 
-- **Kotlin and Java crashes** (Crashlytics' own handler; core's crash mark runs first and hands each crash on).
+- **Native crashes**: on Android, Kotlin and Java crashes (Crashlytics' own handler; core's crash mark runs first and
+  hands each crash on); on iOS, Swift, Objective-C and C++ crashes and signals (Crashlytics' own handlers).
 - **Every JS error as a non-fatal**, with its JS stack: errors in screens, handlers, timers, promises nobody caught,
   JS that hung or didn't start, and what native refused (core's `ZnRuntime.addJsErrorListener`; like RN Firebase's
   global handler, no app code).
@@ -12,7 +13,7 @@ Firebase Crashlytics for zero-native apps, on Android. Most apps need no JS at a
   (true: the APK's own bundle), `zn_host_api`, `zn_route` (the top screen), `zn_js_kind` (the last JS error's kind).
   Each screen change is a log line too (`nav: home -> pay`): the screens before a crash.
 
-Native crashes (in Hermes or C++) need one more Gradle line: [Native crashes](#native-crashes-opt-in).
+On Android, native crashes in Hermes or C++ need one more Gradle line: [Native crashes](#native-crashes-opt-in).
 
 ## Add it
 1. Put your Firebase project's `google-services.json` in the app module. Never commit it if your repo is public.
