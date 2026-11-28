@@ -60,7 +60,7 @@ Each entry says:
 | A44 | 2026-11-22 | Motion (Android) | A corner slot from a null value reads 0 instead of falling back to the written corner, then borderRadius | fixed on Android 2026-11-28 (4fc5ccd); API 33 emulator: pass |
 | A45 | 2026-11-22 | Motion (Android) | `siteUsed` misses `cameraDistanceSlot`, so a cameraDistance from `self` / `parent` alone never changes | fixed on Android 2026-11-28 (338b7c0); API 33 emulator: pass; iOS 2026-11-28: lab card looks deeper on the simulator (one screenshot, not measured) |
 | A46 | 2026-11-22 | Motion (Android) | A motion value put in a `<Text>` without `format` prints raw control characters | held until after the ZeroBill release; fixed on branch fix/r3-motion, waiting for Pavan |
-| A47 | 2026-11-22 | Motion (Android) | backgroundColor, width / height and corner formulas are read with no site, so `parent.*` / `self.*` read 0 there | fixed 2026-11-29 (unit test; Swift needs the Mac) |
+| A47 | 2026-11-22 | Motion (Android) | backgroundColor, width / height and corner formulas are read with no site, so `parent.*` / `self.*` read 0 there | fixed 2026-11-29 (unit test; Swift needs the Mac); iOS 2026-11-29: builds; the same formulas are refused as on Android (code read, flag checked in ios/tests/motion); the size is left unset; warned once per run (Android: once per type and prop) |
 | A48 | 2026-11-22 | Motion (Android + iOS) | An `animate` `from` play towards a moving motion value restarts every frame and stays at `from` | open, a design question (Pavan to decide) |
 | A49 | 2026-11-22 | Text (Android) | `maxFontScale={0}` draws the text at size 0 (a negative value, a negative scale) | fixed on Android 2026-11-28 (c409b3c); API 33 emulator: pass; iOS 2026-11-28: lab lines pass on the simulator |
 | A50 | 2026-11-22 | Accessibility (Android) | Pressable roles "link" / "text" and a tappable Text always read as a button | fixed on Android 2026-11-29 (TalkBack not run) |
@@ -77,7 +77,7 @@ Each entry says:
 | A61 | 2026-11-22 | webview (Android) | Uploads: a cancelled picker on Android 14+, showPicker() and shadow-root inputs | checked on Android 2026-11-28 (API 33 emulator): pass on API 33 |
 | A62 | 2026-11-22 | webview (Android) | Reload of an inline (loadDataWithBaseURL) page may fetch the base URL instead | checked on Android 2026-11-28 (API 33 emulator): pass, nothing to fix |
 | A63 | 2026-11-23 | Gestures (Android) | Pinch and rotation are measured in the node's own transformed space, so a node scaled or turned by its own gesture lags | fixed on Android 2026-11-29 (not run: needs two fingers) |
-| A64 | 2026-11-23 | Gestures (Android) | useLongPress sends `begin` twice per touch | fixed 2026-11-29 (Android checked; iOS needs the Mac) |
+| A64 | 2026-11-23 | Gestures (Android) | useLongPress sends `begin` twice per touch | fixed 2026-11-29 (Android checked; iOS needs the Mac); iOS 2026-11-29: pass, one begin per touch (ios/tests/gestures; the gesture UI classes pass 3x) |
 | A65 | 2026-11-23 | Gestures (Android + iOS) | After snapTo, a gesture doesn't rest on the anchor and follow it when the anchor moves | fixed 2026-11-29 (Android checked; iOS needs the Mac) |
 | A66 | 2026-11-23 | Gestures (Android) | A settle re-attaches to its old anchor even when its runs were cancelled (snapTo or a grab during a settle) | fixed on Android 2026-11-28 (b24e346, bc609c4); TalkBack part needs a hand test; iOS 2026-11-28: code read; no UI test drives the action |
 | A67 | 2026-11-23 | Gestures (Android) | A pan's velocity tracker never gets the up: hold still, then lift, keeps the last move's speed | fixed on Android 2026-11-28 (9aa3814, b81e0d7, 09e7ab4); API 33 emulator: pass |
@@ -90,7 +90,7 @@ Each entry says:
 | A74 | 2026-11-23 | firebase-perf (Android) | Only an IOException stops a network trace; another exception leaves it started | fixed on Android 2026-11-28 (3ef8f79); unit tests only |
 | A75 | 2026-11-23 | Canvas (Android) | Canvas blur (BlurMaskFilter) and shadows (setShadowLayer) may not draw on hardware canvases before Android 9 | not run on Android 2026-11-28 (no x86_64 API 24-27 image) |
 | A76 | 2026-11-23 | Motion (Android) | animateLayout: a style size change (`height: open ? 110 : 50`) jumps instead of animating | fixed on Android 2026-11-29 |
-| A77 | 2026-11-23 | Motion (Android) | useTilt: x and y have the wrong sign in landscape | fixed on Android 2026-11-29 |
+| A77 | 2026-11-23 | Motion (Android) | useTilt: x and y have the wrong sign in landscape | fixed on Android 2026-11-29; iOS 2026-11-29: test only; ios/tests/motion reads Android's new lines and passes; iOS code unchanged |
 | A78 | 2026-11-23 | Motion (Android) | useTilt keeps its old lean for a new user or after a reload; its lifecycle observer stays | fixed on Android 2026-11-28 (c54ccea, 0b73acc); check blocked by older useTilt bugs (A119) |
 | A79 | 2026-11-23 | Motion (Android) | A plugin Handle's second onDispose replaces the first | fixed on Android 2026-11-28 (5ecf57a, 682ff65); unit tests only |
 | A80 | 2026-11-23 | Motion (both) | 3D turns: check the camera distance matches (iOS may turn harder than Android) | checked on Android 2026-11-28 (API 33 emulator): Android overflows too |
@@ -704,7 +704,7 @@ Each entry says:
 - **Check on Android (Windows):** `<Text>{v}</Text>` with a motion value `v`.
 
 ## A47. Some motion formulas are read with no site (from iOS work, Motion)
-- **Status:** fixed 2026-11-29 (77f148b, Android and iOS): a width or height formula that reads self.width or self.height is refused (the size is not written) with one warning. Unit test ZnLayoutGuardsTest; no sample screen uses it, so not run on a device. Swift needs the Mac. *(Earlier: open, a gap. iOS matches Android today.)*
+- **Status:** fixed 2026-11-29 (77f148b, Android and iOS): a width or height formula that reads self.width or self.height is refused (the size is not written) with one warning. Unit test ZnLayoutGuardsTest; no sample screen uses it, so not run on a device. Swift needs the Mac. *(Earlier: open, a gap. iOS matches Android today.)* iOS 2026-11-29: the Swift builds and ios/tests/motion passes (357 checks), with new checks of the flag (04a301c): sw and sh, alone, through a map, a colour map or a formula input, are flagged; pw, constants and plain values are not, as ZnLayoutGuardsTest. By code read, znBoundSize refuses the same formulas as resolveSizePx (only a width or height that follows a motion value). A refused size is not written, as if unset: the node takes its content's size, or fills where its parent stretches it, as on Android. The warning is logged once per run on iOS and once per element type and prop on Android (a small difference, left). parent.* in a size slot, and the backgroundColor and corner formulas, still read 0 with no site on iOS, as on Android (A47's other half, still open). The znBoundSize branch has no Mac test (SwiftUI) and no sample screen uses it, so it was not seen on the simulator.
 - **Problem:** `parent.*` / `self.*` read 0 in these, because they are read with no site:
   - backgroundColor colour formulas: `ZnAnimation.kt` ~372-376 (`znBackground`);
   - `width` / `height`: `ZnRenderer.kt` `resolveSizePx`, `read(null)`;
@@ -827,7 +827,7 @@ Each entry says:
   MotionVideoLab: the card grows slower than the fingers.
 
 ## A64. useLongPress sends `begin` twice per touch (from iOS work, round 3)
-- **Status:** fixed 2026-11-29 (8395b23, Android and iOS): a long press sends one begin per touch. Checked on the API 33 emulator with the cards lab's story card (dc647f4 logs each begin): one line per touch. The Swift change and ios/tests/gestures need the Mac. *(Earlier: open, Pavan to decide (rec: fix). Found on the Mac 2026-11-23.)*
+- **Status:** fixed 2026-11-29 (8395b23, Android and iOS): a long press sends one begin per touch. Checked on the API 33 emulator with the cards lab's story card (dc647f4 logs each begin): one line per touch. The Swift change and ios/tests/gestures need the Mac. *(Earlier: open, Pavan to decide (rec: fix). Found on the Mac 2026-11-23.)* iOS 2026-11-29: pass. The Swift builds; ios/tests/gestures (229 checks) passes with ["begin", "start"] for a long press and ["begin"] for one that moved. By code read the only begin left is the session's, one per leaf per touch (ZnGestureSession.init), and no accessibility action sends one. The UI classes that drive gestures (ChecksLab's reorder long press, ScrollWins, ModalDrag, TouchLab, CarouselZoom, ImageViewer, EdgeSwipe, NavRace, Components) pass 3 times each on the iOS 26 simulator. The cards lab's begin lines were not counted on iOS (no UI test reads the console).
 - **Problem:** `ZnGesture.kt` ~1077 (`LongPressRec` sends "begin") and ~1434 (`leaves.forEach { it.send("begin") }`) both
   fire, so onBegin runs twice. The iOS job says iOS does the same today (copied); fix both together.
 - **Check:** `useLongPress({ onBegin: () => console.log("b") })` logs twice per long press.
@@ -910,7 +910,7 @@ Each entry says:
 - **Check:** `/dev/motion/core` §7: tap the "50 tall" box; if it snaps to 110, it's real.
 
 ## A77. useTilt: x and y have the wrong sign in landscape (from iOS work, round 3)
-- **Status:** fixed on Android 2026-11-29 (7e27194, d12cb50): useTilt in landscape leans the same way as iOS. Checked on the API 33 emulator with its sensors in both landscape turns (ROTATION_90 and 270). *(Earlier: open, Pavan to decide (rec: fix Android). Found on the Mac 2026-11-23.)*
+- **Status:** fixed on Android 2026-11-29 (7e27194, d12cb50): useTilt in landscape leans the same way as iOS. Checked on the API 33 emulator with its sensors in both landscape turns (ROTATION_90 and 270). *(Earlier: open, Pavan to decide (rec: fix Android). Found on the Mac 2026-11-23.)* iOS 2026-11-29: test only. ios/tests/motion (357 checks) passes: it reads Android's three Surface.ROTATION_ lines, which now match the reference that iOS's own lean is checked against. No iOS code changed.
 - **Problem:** `ZnMotionApi.kt` ~174-177 (`ZnTilt.onSensorChanged`): ROTATION_90 gives (ax, ay) = (-ay, ax), but the
   reference (AccelerometerPlay) is ax = ay, ay = -ax; ROTATION_270 the reverse. The iOS Mac suite (ios/tests/motion)
   reads these three lines and fails if they change: update that check with the fix.
