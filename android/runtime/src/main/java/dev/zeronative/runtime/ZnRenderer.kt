@@ -647,15 +647,19 @@ private fun impression(s: ZnNodeSpec, inst: ZnInstance): Modifier {
     val entry = LocalZnEntry.current
     // Read before the early return below: when the screen turns tracking on (NAV IMPRESSIONS after this node was
     // drawn, e.g. from the skeleton before JS), this node composes again and starts measuring (A71).
-    if (entry != 0) ZnImpressions.generation(entry)
+    val generation = if (entry != 0) ZnImpressions.generation(entry) else 0
     val key = if (s.impressionKeySlot >= 0) znImpressionKey(inst.slot(s.impressionKeySlot).value) else s.impressionKey
     if (entry == 0 || key.isNullOrEmpty() || !ZnImpressions.tracking(entry)) return Modifier
     DisposableEffect(entry, key) { onDispose { ZnImpressions.report(entry, key, 0f) } }
-    return Modifier.onGloballyPositioned { c ->
-        if (ZnImpressions.done(entry, key)) return@onGloballyPositioned // counted: no more work while scrolling
-        val area = c.size.width.toFloat() * c.size.height.toFloat()
-        val b = c.boundsInWindow()
-        ZnImpressions.report(entry, key, if (area > 0f) (b.width * b.height / area).coerceIn(0f, 1f) else 0f)
+    // A new callback each time the screen starts its counts again (a second NAV IMPRESSIONS): Compose then calls it
+    // once more though nothing moved, so a key that had counted measures again on a still screen (A72).
+    return remember(entry, key, generation) {
+        Modifier.onGloballyPositioned { c ->
+            if (ZnImpressions.done(entry, key)) return@onGloballyPositioned // counted: no more work while scrolling
+            val area = c.size.width.toFloat() * c.size.height.toFloat()
+            val b = c.boundsInWindow()
+            ZnImpressions.report(entry, key, if (area > 0f) (b.width * b.height / area).coerceIn(0f, 1f) else 0f)
+        }
     }
 }
 

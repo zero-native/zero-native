@@ -67,8 +67,13 @@ internal object ZnImpressions {
         tracks.clear()
     }
 
-    /** NAV IMPRESSIONS: the screen [entry] tracks impressions with these settings. */
+    /**
+     * NAV IMPRESSIONS: the screen [entry] tracks impressions with these settings. A second call (the screen built
+     * again) starts its counts again, as on iOS. The keys it counted but hasn't sent yet go to JS first (A72; iOS's
+     * ZnImpressionsCore still drops them).
+     */
     fun configure(entry: Int, params: String?) {
+        if (tracks[entry]?.pending?.isNotEmpty() == true) flush()
         val json = runCatching { JSONObject(params ?: "{}") }.getOrDefault(JSONObject())
         val threshold = json.optDouble("threshold", 0.35).toFloat().coerceIn(0.01f, 1f)
         tracks[entry] = Track(threshold, json.optLong("minMs", 0L).coerceAtLeast(0L))
