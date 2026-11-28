@@ -1511,6 +1511,13 @@ private fun Modifier.absoluteInsets(child: ZnNodeSpec, inst: ZnInstance): Modifi
 private val loggedDevWarnings = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
 /**
+ * A set width or height (px) within the parent's room [min]..[max]. [follow]: animateLayout's size animation (A76); it
+ * gets the target before the parent's room is applied, so the target is the same for every measure (A76-1).
+ */
+internal fun znSetSize(own: Int, min: Int, max: Int, follow: ((Int) -> Int)?): Int =
+    (follow?.invoke(own) ?: own).coerceIn(min, max)
+
+/**
  * Dynamic size modifier (registry 23, brief H1): reads size and min/max slots inside the layout phase.
  * A size change re-measures and needs NO recomposition (making Animated width/height work at 60fps).
  * [rowWidth]: the parent Row's saved width when this node sits in a Row ([znPercentWidthBase], A27).
@@ -1561,9 +1568,10 @@ internal fun dynamicSize(s: ZnNodeSpec, inst: ZnInstance, density: Float, rowWid
 
         // A set width or height takes its own min / max first, as RN does (c29a), then the parent's room.
         if (wPx != null) {
-            var clampedW = znClampSize(wPx, minWPx, maxWPx).coerceIn(minW, maxW)
             // animateLayout (A76): on its way to the new width, kept in the parent's room (a spring can overshoot).
-            if (anim != null) clampedW = anim.width(clampedW).coerceIn(minW, maxW)
+            // The target is taken before the parent's room (A76-1), so measures with other limits (an intrinsic
+            // query, a lookahead pass) don't restart the animation or leave it stuck at their size.
+            val clampedW = znSetSize(znClampSize(wPx, minWPx, maxWPx), minW, maxW, anim?.let { it::width })
             minW = clampedW
             maxW = clampedW
         } else {
@@ -1573,8 +1581,7 @@ internal fun dynamicSize(s: ZnNodeSpec, inst: ZnInstance, density: Float, rowWid
         }
 
         if (hPx != null) {
-            var clampedH = znClampSize(hPx, minHPx, maxHPx).coerceIn(minH, maxH)
-            if (anim != null) clampedH = anim.height(clampedH).coerceIn(minH, maxH)
+            val clampedH = znSetSize(znClampSize(hPx, minHPx, maxHPx), minH, maxH, anim?.let { it::height })
             minH = clampedH
             maxH = clampedH
         } else {

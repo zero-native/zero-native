@@ -145,4 +145,34 @@ class ZnAnimationTest {
         assertEquals("the same size starts nothing", after, frames)
         assertEquals(90, a.width(90))
     }
+
+    /**
+     * A76-1: one pass can measure a node twice with other limits (a wrap Row's intrinsic query with no width limit,
+     * then the measure with exact limits from that answer). The target must stay the style's size: no restart toward
+     * the parent's limit, and the box reaches the style's size when the room allows it again.
+     */
+    @Test
+    fun animateLayoutTargetIgnoresTheParentsLimits() {
+        var frames = 0
+        var now = 0L
+        val clock = object : androidx.compose.runtime.MonotonicFrameClock {
+            override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
+                frames++
+                now += 16_000_000L
+                return onFrame(now)
+            }
+        }
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined + clock)
+        val a = ZnSizeAnim(scope, ZnTiming.parse("t400e0")!!)
+        val inf = Int.MAX_VALUE
+        assertEquals(50, znSetSize(50, 0, inf, a::width))
+        znSetSize(110, 0, inf, a::width) // the intrinsic query: the animation to 110 starts (here it runs at once)
+        val started = frames
+        assertTrue("the animation ran: $started", started > 10)
+        assertEquals("kept in the parent's room", 50, znSetSize(110, 50, 50, a::width))
+        assertEquals("the same target with other limits starts nothing", started, frames)
+        assertEquals("reaches the style's size, not stuck at the limit", 110, znSetSize(110, 0, inf, a::width))
+        assertEquals(started, frames)
+        assertEquals("no animation: as before", 80, znSetSize(120, 0, 80, null))
+    }
 }
