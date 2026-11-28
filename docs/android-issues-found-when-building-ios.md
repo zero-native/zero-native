@@ -59,7 +59,7 @@ Each entry says:
 | A43 | 2026-11-22 | Canvas (Android) | A boolean `fontWeight` in a text command is dropped with no warning | fixed on Android 2026-11-28 (98e2168); API 33 emulator: pass |
 | A44 | 2026-11-22 | Motion (Android) | A corner slot from a null value reads 0 instead of falling back to the written corner, then borderRadius | fixed on Android 2026-11-28 (4fc5ccd); API 33 emulator: pass |
 | A45 | 2026-11-22 | Motion (Android) | `siteUsed` misses `cameraDistanceSlot`, so a cameraDistance from `self` / `parent` alone never changes | fixed on Android 2026-11-28 (338b7c0); API 33 emulator: pass; iOS 2026-11-28: lab card looks deeper on the simulator (one screenshot, not measured) |
-| A46 | 2026-11-22 | Motion (Android) | A motion value put in a `<Text>` without `format` prints raw control characters | fixed on Android 2026-11-28 (d3dad69) in native only; the real path is in JS (open); iOS 2026-11-28: iOS shows the same 'function read()' text |
+| A46 | 2026-11-22 | Motion (Android) | A motion value put in a `<Text>` without `format` prints raw control characters | fixed on Android 2026-11-28 (d3dad69) in native only; the real path is in JS (open). iOS 2026-11-28: the same text on iOS ('function read() { [bytecode] }'): shared JS, core `str()`; fix in core |
 | A47 | 2026-11-22 | Motion (Android) | backgroundColor, width / height and corner formulas are read with no site, so `parent.*` / `self.*` read 0 there | open, a gap (iOS matches) |
 | A48 | 2026-11-22 | Motion (Android + iOS) | An `animate` `from` play towards a moving motion value restarts every frame and stays at `from` | open, a design question (Pavan to decide) |
 | A49 | 2026-11-22 | Text (Android) | `maxFontScale={0}` draws the text at size 0 (a negative value, a negative scale) | fixed on Android 2026-11-28 (c409b3c); API 33 emulator: pass; iOS 2026-11-28: lab lines pass on the simulator |
@@ -133,8 +133,8 @@ Each entry says:
 | A117 | 2026-11-28 | WebSocket (Android) | After 64 open WebSockets, every fetch and every new socket waited until the app restarted (the lab's 80-socket burst showed it) | fixed on Android 2026-11-28 (84183d2, 09e7ab4); API 33 emulator: pass |
 | A118 | 2026-11-28 | Text input (Android) | Next on the last field of a screen moves focus back to the first field (wraps) instead of closing the keyboard | open, Pavan to decide (rec: close the keyboard, as iOS) |
 | A119 | 2026-11-28 | Motion (Android) | useTilt stops for good after a rotation; leaving its screen never stops the sensor, and the old Activity stays in memory | open (found on Android) |
-| A120 | 2026-11-28 | Gestures (Android) | pan.snapTo() sends no settle, so onSettle never runs: the cards lab's like / skip buttons leave the card off screen | open (found on Android; iOS not compared) |
-| A121 | 2026-11-28 | Sample (shared) | ImpressionsLab's clip-40 counts on a cold open, but the lab says it must never count | open, check (lab or code) |
+| A120 | 2026-11-28 | Gestures (Android) | pan.snapTo() sends no settle, so onSettle never runs: the cards lab's like / skip buttons leave the card off screen | open (found on Android). iOS 2026-11-28: the same on iOS (snapTo sends no end and no settle); Pavan to decide whether snapTo sends settle |
+| A121 | 2026-11-28 | Sample (shared) | ImpressionsLab's clip-40 counts on a cold open, but the lab says it must never count | open, check (lab or code). iOS 2026-11-28: clip-40 never counts on iOS, as the lab says; Android likely squeezes the 100 tall card to 40 (layout) |
 | A122 | 2026-11-28 | OTA (Android, dev) | Reinstalling a debug APK with the same versionCode keeps a newer downloaded bundle, so the APK's own JS never runs | open, Pavan to decide |
 | A123 | 2026-11-28 | Dev overlay (Android) | Back on a screen's dev error overlay pops the screen under it and leaves the overlay up | open, minor (debug only) |
 | A124 | 2026-11-28 | WebSocket (Android) | After our close(), OkHttp's next ping (every 10 s, PAY-5) fails the socket: a server that answers the close late gets error + 1006 instead of a clean close | open, Pavan to decide |
@@ -681,7 +681,15 @@ Each entry says:
 - **Check on Android (Windows):** `cameraDistance: derive(() => self.width / 20)` alone on a turned box never changes.
 
 ## A46. A raw motion value in a `<Text>` prints control characters (from iOS work, Motion)
-- **Status:** fixed on Android 2026-11-28 (d3dad69): native display() shows nothing for a raw motion value (unit test). **But** on the API 33 emulator `<Text>{t}</Text>` with a timeline still shows 'function read() { [bytecode] }' with no warning: JS turns the motion value (a function) into text before native sees it, so the fix is never reached. Needs a look at how a motion value in a Text child is sent from JS (packages/core), and what iOS shows. *(Earlier: open, minor.)* iOS 2026-11-28: iOS shows the same text: the lab's raw-motion Text reads and draws 'function read() { [bytecode] }' on the iOS 26 simulator (UI probe and screenshot). So the lab comment "shows nothing (as on iOS)" is wrong for iOS today; the fix belongs in shared JS (packages/core), for both platforms.
+- **Status:** fixed on Android 2026-11-28 (d3dad69): native display() shows nothing for a raw motion value (unit test). **But** on the API 33 emulator `<Text>{t}</Text>` with a timeline still shows 'function read() { [bytecode] }' with no warning: JS turns the motion value (a function) into text before native sees it, so the fix is never reached. Needs a look at how a motion value in a Text child is sent from JS (packages/core), and what iOS shows. *(Earlier: open, minor.)*
+  **iOS 2026-11-28:** iOS shows the same 'function read() { [bytecode] }' (simulator "zn g3 b", /dev/motion/bindings
+  g), testID raw-motion, label read by a UI test probe). Same JS path on both: the compiler turns `<Text>{t}</Text>` into
+  `slot(i, s, () => str(t))`, and core `str()` (packages/core/src/view.ts) only knows `v.format()` labels, so a motion
+  value (a function) goes through `String(v)`. A bun probe of `slot(() => str(t))` sends the function's source as the
+  patch, while `slot(() => t)` sends "\u0000m<id>". So neither native fix is reached; iOS needs no change. Fix in core
+  (shared, not done here): `str()` turns a motion value into "" (or its "\u0000m<id>" ref) and logs once "use
+  v.format()", with a test in packages/core/test/motion.test.ts. The lab comment at MotionBindingsLab g) ("shows
+  nothing (as on iOS)") is true only after that fix.
 - **Problem:** `ZnRenderer.kt` ~1322 (`display`): a "\u0000m<id>" string (a motion value put in a Text without
   `format`) is drawn as is. iOS shows "".
 - **Fix:** show "" for such a string (and maybe a debug warning to use `v.format()`).
@@ -1213,6 +1221,19 @@ Each entry says:
   `settle` event comes, so onSettle (which counts and brings the next card) never runs: Liked / Skipped stay 0 and more
   taps do nothing until a restart. A flick that ends on the same anchor does send settle.
 - **Check:** cards lab, tap the heart: "Liked 1" and the next card. Compare with iOS (does iOS send settle for snapTo?).
+- **iOS 2026-11-28:** the same on iOS (simulator "zn g3 b", UI test probe with logs added to the lab for the run only).
+  Tap the heart: the card flies off to the right, "Liked 0 · Skipped 0" stays, no next card; the skip button then
+  flies it to the left, still 0. JS gets only snapTo's answer `{"finished":true}`: no `end`, no `settle`. A finger
+  flick right on a fresh open gets `end` (anchor "right") and `settle` (anchor "right"), "Butter Chicken Thali" goes
+  and the next card comes. The code matches Android: ZnGesture.swift `snapTo` resolves the promise only, as
+  ZnGesture.kt `snapTo`. Two more paths end on an anchor with no `settle` on both platforms: the accessibility
+  "swipe" action (ZnAccessibility.swift `go`, ZnGesture.kt ~1648: it sends `end` with the anchor), so the cards stall
+  under VoiceOver / TalkBack too; and a pan with `withParent: "after-edge"` released after its list (ZnGestureHub.swift
+  `release`, ZnGesture.kt ~1713). The docs say only "onSettle: after the spring to an anchor ends" (motion.ts,
+  docs/motion.md), which reads as covering snapTo. Options: (a) native sends `settle` whenever the pan comes to rest on
+  an anchor (snapTo, accessibility action, after-edge release), both platforms; (b) keep snapTo silent, document "a
+  snapTo answers by its promise, not onSettle", and fix the lab to count in `.then`; still give the accessibility
+  action a `settle`. Recommendation: (a). iOS not changed, waiting for the choice.
 
 ## A121. ImpressionsLab: clip-40 counts, but the lab says it never should
 - **Status:** open, check (the lab or the code is wrong). Seen on every run on the API 33 emulator 2026-11-28, before
@@ -1220,6 +1241,14 @@ Each entry says:
 - **Problem:** on a cold open the first batch has clip-40 ('imp-lab +tab-a,clip-40,...'). The lab says clip-40 (40% of
   the row visible, threshold 0.5) must never count.
 - **Check:** compare with iOS. If iOS does not count it, Android's visible fraction for a clipped row is wrong.
+- **iOS 2026-11-28:** iOS never counts clip-40 (simulator "zn g3 b", two cold opens: 'imp-lab +row-2,row-1,rail-2,
+  rail-1,tab-a' and "seen:" the same). The screenshot shows a 40 pt pink box with no "clip-40" label in it: the card
+  keeps its 100 pt (as React Native: a set height doesn't shrink to the parent), its centred label is cut off, so 40%
+  shows and it stays under 0.5. So iOS follows the lab. Likely Android cause (code read, not run): ZnRenderer.kt's size
+  modifier clamps a set height to the parent's room (`clampedH ... coerceIn(minH, maxH)`), so the card is laid out 40
+  tall, fully visible, and counts; then the measuring is right and the layout differs. Check on Android: is the
+  "clip-40" label visible inside the pink box? If yes, it is a layout difference (a child with a set size bigger than
+  its parent), wider than impressions.
 
 ## A122. A debug reinstall with the same versionCode keeps running a newer downloaded bundle (found on Android)
 - **Status:** open, Pavan to decide. Found on the API 33 emulator 2026-11-28: it hid the new lab cases from the first
