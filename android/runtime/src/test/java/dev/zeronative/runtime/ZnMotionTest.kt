@@ -108,6 +108,23 @@ class ZnMotionTest {
         assertEquals(Math.pow(0.998, 1000.0), kept, 1e-6)
     }
 
+    @Test
+    fun theLiftIsASampleSoAFingerHeldStillHasNoSpeed() {
+        // A67: PanRec adds the lift to its tracker. Compose's tracker (the one PanRec uses) then gives no speed after a
+        // still finger, and still gives the speed of a quick flick.
+        fun track(liftAt: Long, withLift: Boolean): Float {
+            val vt = androidx.compose.ui.input.pointer.util.VelocityTracker()
+            for (i in 0..5) vt.addPosition(i * 10L, androidx.compose.ui.geometry.Offset(i * 20f, 0f)) // 2000 dp/s
+            if (withLift) vt.addPosition(liftAt, androidx.compose.ui.geometry.Offset(100f, 0f))
+            return vt.calculateVelocity().x
+        }
+        // Held still 300 ms, then lifted: without the lift the last moves' speed is kept.
+        assertTrue(track(350L, false) > 1000f)
+        assertEquals(0f, track(350L, true), 0f)
+        // Lifted right after the moves: still a flick.
+        assertTrue(track(58L, true) > 1000f)
+    }
+
     private fun pan(o: String): ZnGesture = ZnGesture.make(800, JSONObject(o)).also { it.site.update(80f, 60f, 400f, 800f) }
 
     @Test

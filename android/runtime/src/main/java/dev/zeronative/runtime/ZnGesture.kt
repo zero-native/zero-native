@@ -715,6 +715,21 @@ private class PanRec(g: ZnGesture, private val downAt: Long) : ZnRecognizer(g) {
             ty += dy
             if (state == ACTIVE) move(dx, dy, e, ctx)
         }
+        // The lift is a sample too (as Compose's own tracker takes the up): a finger held still and then lifted has no
+        // speed. The screen may send no moves while the finger is still, so without it the last movement before the
+        // pause would count as the speed at the lift. The lift's own movement counts for the speed only (the pan
+        // doesn't move on it).
+        val lifted = e.changes.filter { !it.pressed && it.previousPressed }
+        if (state == ACTIVE && lifted.isNotEmpty()) {
+            var lx = 0f
+            var ly = 0f
+            for (c in lifted) {
+                lx += c.position.x - c.previousPosition.x
+                ly += c.position.y - c.previousPosition.y
+            }
+            val p = ctx.toParent(lx / lifted.size, ly / lifted.size)
+            vt.addPosition(lifted.first().uptimeMillis, Offset(trackX + p.x, trackY + p.y))
+        }
         if (state != POSSIBLE || wants) return
         if (count < minPointers) return
         val d = ctx.d
