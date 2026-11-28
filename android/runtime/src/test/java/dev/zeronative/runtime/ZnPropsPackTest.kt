@@ -1,5 +1,7 @@
 package dev.zeronative.runtime
 
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -55,5 +57,18 @@ class ZnPropsPackTest {
         assertEquals(Int.MAX_VALUE, textSpec(mapOf(Registry.Prop.NUMBER_OF_LINES to -1.0)).maxLines)
         assertEquals(Int.MAX_VALUE, textSpec(emptyMap()).maxLines)
         assertEquals(2, textSpec(mapOf(Registry.Prop.NUMBER_OF_LINES to 2.0)).maxLines)
+    }
+
+    @Test
+    fun hitSlopNeverShrinksTheMinimumTouchSize() {
+        val min = DpSize(48.dp, 48.dp)
+        // A103: a 24 dp icon with hitSlop 4 keeps the 48 dp it has without the prop (it got 32 dp).
+        assertEquals(DpSize(48.dp, 48.dp), hitSlopTarget(24.dp, 24.dp, floatArrayOf(4f, 4f, 4f, 4f), min))
+        // A bigger slop grows past the minimum: 24 + 2 x 20 = 64 dp.
+        assertEquals(DpSize(64.dp, 64.dp), hitSlopTarget(24.dp, 24.dp, floatArrayOf(20f, 20f, 20f, 20f), min))
+        // Each axis on its own: a wide button keeps its size plus the slop across, and gets 48 dp down.
+        assertEquals(DpSize(208.dp, 48.dp), hitSlopTarget(200.dp, 20.dp, floatArrayOf(4f, 2f, 0f, 2f), min))
+        // The base configuration's minimum, not a fixed 48 dp.
+        assertEquals(DpSize(32.dp, 32.dp), hitSlopTarget(24.dp, 24.dp, floatArrayOf(4f, 4f, 4f, 4f), DpSize(0.dp, 0.dp)))
     }
 }

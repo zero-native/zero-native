@@ -204,6 +204,8 @@ export function RnPropsLabScreen() {
         {/* hitSlop over empty space (the usual icon button), then over another Pressable. */}
         <Stack style={{ height: 64, backgroundColor: "#F3F4F6" }}>
           <Pressable testID="slop-free" hitSlop={20} onPress={() => say("slop-free hit")} style={{ position: "absolute", top: 20, start: 40, width: 24, height: 24, backgroundColor: "#4F46E5" }} />
+          {/* A small slop must not shrink the 48 dp minimum (A103): a tap 10 dp past this 24 dp button still hits. */}
+          <Pressable testID="slop-small" hitSlop={4} onPress={() => say("slop-small hit")} style={{ position: "absolute", top: 20, start: 160, width: 24, height: 24, backgroundColor: "#4F46E5" }} />
         </Stack>
         <Stack style={{ height: 64 }}>
           <Pressable testID="pe5-under" onPress={() => say("pe5 under")} style={[StyleSheet.absoluteFill, { backgroundColor: "#E5E7EB" }]} />

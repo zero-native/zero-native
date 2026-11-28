@@ -13,6 +13,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -51,7 +52,8 @@ internal fun Modifier.znBlockTouches(): Modifier = pointerInput(Unit) {
 /**
  * RN hitSlop on a Pressable: taps up to [slop] dp past its edges count (start, top, end, bottom). Done with Compose's
  * minimum touch target, the only way Compose lets a finger hit outside an element (touchBoundsExpansion is for a
- * stylus only): this element's minimum touch size becomes its size plus the slop on each side. So each axis reaches
+ * stylus only): this element's minimum touch size becomes its size plus the slop on each side (never less than the
+ * minimum it already had, [hitSlopTarget]). So each axis reaches
  * as far as its larger side's slop, on both sides. Like Compose's own 48 dp minimum, a tap in the extra area loses to
  * another element hit right where the finger is. [content] gets the modifier that measures the element.
  */
@@ -64,7 +66,7 @@ internal fun WithHitSlop(slop: FloatArray, margin: Edges?, content: @Composable 
         // The press handling sits inside the margin: measure without it.
         val w = with(density) { size.width.toDp() } - ((margin?.start ?: 0f) + (margin?.end ?: 0f)).dp
         val h = with(density) { size.height.toDp() } - ((margin?.top ?: 0f) + (margin?.bottom ?: 0f)).dp
-        val target = DpSize(w + (2 * maxOf(slop[0], slop[2])).dp, h + (2 * maxOf(slop[1], slop[3])).dp)
+        val target = hitSlopTarget(w, h, slop, base.minimumTouchTargetSize)
         object : ViewConfiguration by base {
             override val minimumTouchTargetSize: DpSize get() = target
         }
@@ -73,6 +75,16 @@ internal fun WithHitSlop(slop: FloatArray, margin: Edges?, content: @Composable 
         content(Modifier.onSizeChanged { size = it })
     }
 }
+
+/**
+ * [WithHitSlop]'s touch size for an element [w] x [h] dp: its size plus the slop on each side, but never smaller than
+ * [min] (the base configuration's minimum, 48 dp on a phone) on either axis. A hitSlop only adds: a 24 dp icon with
+ * hitSlop 4 keeps 48 dp, as without the prop (it got 32 dp before A103).
+ */
+internal fun hitSlopTarget(w: Dp, h: Dp, slop: FloatArray, min: DpSize): DpSize = DpSize(
+    maxOf(min.width, w + (2 * maxOf(slop[0], slop[2])).dp),
+    maxOf(min.height, h + (2 * maxOf(slop[1], slop[3])).dp),
+)
 
 /** "start,top,end,bottom" (the compiler's hitSlop) → 4 dp values, or null. */
 internal fun parseHitSlop(spec: String?): FloatArray? {
