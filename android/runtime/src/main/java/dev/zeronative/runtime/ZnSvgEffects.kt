@@ -76,7 +76,9 @@ internal class ZnSvgEffects {
                 shadowPaint.color = f.shadowColors[k]
                 shadowPaint.maskFilter = if (sigma > 0f) android.graphics.BlurMaskFilter(blurRadius(sigma), android.graphics.BlurMaskFilter.Blur.NORMAL) else null
                 native.save()
-                native.translate(f.shadows[k * 3] * scale, f.shadows[k * 3 + 1] * scale)
+                // The canvas is still in the group's units here (viewBox units, or a pattern tile's units), so the
+                // offset goes in as it is: scaling it by [scale] too moved the shadow by scale² pixels (A38).
+                native.translate(f.shadows[k * 3], f.shadows[k * 3 + 1])
                 native.scale(1f / scale, 1f / scale)
                 shadows(shadowPaint, scale)
                 native.restore()
