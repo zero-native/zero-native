@@ -29,7 +29,7 @@ const s = StyleSheet.create({
 
 - `StyleSheet.create`, `StyleSheet.absoluteFill`, `StyleSheet.absoluteFillObject`, `StyleSheet.hairlineWidth` (`0.4`), and `StyleSheet.flatten` all work.
 - **Conditional style arrays** like `[s.a, active() && s.b]` are a **build error** — use a ternary inside a style object (`{ backgroundColor: active() ? "#000" : "#FFF" }`) for dynamic keys so the compiler knows the exact slot.
-- **Units:** All lengths are in `dp` (Android) / `pt` (iOS). Text sizes respect the user's system font-scale setting (Android's font size, iOS Dynamic Type; cap with `maxFontScale` or disable with `allowFontScaling={false}`).
+- **Units:** All lengths are in `dp` (Android) / `pt` (iOS). Text sizes respect the user's system font-scale setting on Android (cap with `maxFontScale` or disable with `allowFontScaling={false}`).
 
 ---
 
@@ -59,11 +59,11 @@ margin → size → transform → shadow → background → border → clip → 
 - **Background:** `backgroundColor` (`#hex`, `rgb()`, `rgba()`, `"transparent"`, CSS named colors, or motion color), `backgroundImage` (`"linear-gradient(...)"`, build-time)
 - **Borders:** `borderWidth`, `borderTopWidth`, `borderBottomWidth`, `borderColor`, `borderStyle` (`"solid"` | `"dashed"` | `"dotted"`), `borderRadius`, and per-corner radii (`borderTopStartRadius`, `borderTopLeftRadius`, etc.)
 - **Shadows:** `elevation` and `shadowColor` draw shadows on both platforms (`shadowOffset`, `shadowOpacity`, and `shadowRadius` are accepted for RN compatibility and ignored on both platforms).
-- **Visual:** `opacity`, `overflow` (`"visible"` | `"hidden"`), `blurRadius` (Android 12+, every iOS version), `cameraDistance`
+- **Visual:** `opacity`, `overflow` (`"visible"` | `"hidden"`), `blurRadius` (Android 12+), `cameraDistance`
 - **Transforms:** `transform: [{ scale, scaleX, scaleY, translateX, translateY, rotate, rotateX, rotateY }]`, `transformOrigin` (keywords or percents like `"top left"`, `"50% 100%"`)
 
 ### Text (on `<Text>` and `<TextField>`)
-- `color`, `fontSize`, `fontWeight` (`"normal"`, `"bold"`, or numeric `100`–`900`), `fontStyle` (`"normal"` | `"italic"`), `fontFamily`
+- `color`, `fontSize`, `fontWeight` (`"normal"`, `"bold"`, or numeric `100`–`900`), `fontStyle` (`"normal"` | `"italic"`), `fontFamily` ([custom fonts](#custom-fonts))
 - `lineHeight`, `letterSpacing`, `textAlign` (`"start"` | `"center"` | `"end"` | `"left"` | `"right"` | `"auto"`), `numberOfLines`
 - `textDecorationLine` (`"none"` | `"underline"` | `"line-through"`), `textDecorationStyle` (`"solid"` | `"dashed"` | `"dotted"`)
 - `textTransform` (`"none"` | `"uppercase"` | `"lowercase"` | `"capitalize"`), `includeFontPadding` (default `false`), `maxFontScale`
@@ -83,7 +83,7 @@ margin → size → transform → shadow → background → border → clip → 
 4. **RTL support:** Use `start` / `end` (`paddingStart`, `marginEnd`, `textAlign: "start"`). `left` / `right` aliases map to `start` / `end` so they flip automatically in right-to-left locales.
 5. **Dynamic vs. build-time style keys:** Any style key not supported as a dynamic slot (`DynamicProps`) with a runtime value is a **build error** — that includes structural keys (`alignItems`, `justifyContent`, `alignSelf`, `position`, `flexDirection`, `flexWrap`, `backgroundImage`, `fontFamily`, `transformOrigin`) as well as `fontWeight`, `textAlign`, `overflow`, `zIndex`, `elevation`, `shadowColor`, and `borderStyle`.
    - Colors, opacity, transforms, `borderWidth`, `borderColor`, padding, and margin update dynamically on **both** platforms.
-   - Runtime `width`, `height`, `min`/`max`, `flex`, `gap`, `aspectRatio`, corner radii, `top`/`bottom`/`start`/`end`, `fontSize`, `lineHeight`, `letterSpacing`, and `display` update dynamically on **both** platforms too (see [Platform Differences](platform-differences.md)).
+   - Runtime `width`, `height`, `min`/`max`, `flex`, `gap`, `aspectRatio`, corner radii, `top`/`bottom`/`start`/`end`, `fontSize`, `lineHeight`, `letterSpacing`, and `display` are **Android-only** today (see [Platform Differences](platform-differences.md)).
 
 ---
 
@@ -128,3 +128,5 @@ Place `.ttf` / `.otf` files in `app/assets/fonts/` and reference them by file na
 ```
 
 If you reference a font name that isn't present in `app/assets/fonts/` (and isn't a system font like `"System"`, `"sans-serif"`, `"serif"`, `"monospace"`), the build fails immediately.
+
+Custom fonts work on Android and iOS. On iOS, a family with no bold face draws its nearest face instead of a thickened one ([Platform Differences](platform-differences.md#components-and-props)).
