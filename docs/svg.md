@@ -380,7 +380,7 @@ TalkBack reads it once, as an image. The SVG's own `<title>` is ignored (design 
   trim wins (a shape's own trim over its group's). Lengths are measured on the first trimmed draw only.
 - **Code:** compiler [compile.ts](../compiler/src/compile.ts#L3316) (`timing`: timing options),
   [compile.ts](../compiler/src/compile.ts#L2626) (`partProp`, `partPivot`: part values and pivot), boxes in
-  [svg.ts](../compiler/src/svg.ts#L46) (`boxes`); phone [ZnAnimation.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnAnimation.kt)
+  [svg.ts](../compiler/src/svg.ts#L300) (`boxes`); phone [ZnAnimation.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnAnimation.kt)
   (`znMotion`: the clock for loops and keyframes, [motionAt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnAnimation.kt#L400)
   for the play position), [ZnSvg.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt)
   (`znSvgParts`: per-part readers), [ZnSvg.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt)
@@ -563,7 +563,7 @@ What is in (details in §9):
   [compile.test.ts](../compiler/test/compile.test.ts) (timing encodings, errors, old format unchanged), the registry format test,
   [ZnAnimationTest.kt](../android/runtime/src/test/java/dev/zeronative/runtime/ZnAnimationTest.kt) (options, play positions),
   [ZnSvgTest.kt](../android/runtime/src/test/java/dev/zeronative/runtime/ZnSvgTest.kt) (trim ranges). JS 385, Kotlin 142.
-- Lab: the Motion section of [SvgLab.tsx](../examples/sample/src/SvgLab.tsx#L176) (`MotionSection`): a spinner, a live pulse, a gauge (tap),
+- Lab: the Motion section of [SvgLab.tsx](../examples/sample/src/SvgLab.tsx) (`MotionSection`): a spinner, a live pulse, a gauge (tap),
   an ECG line, a paid badge whose ring and tick draw themselves (tap to replay), a wrong-OTP shake, a looping Pay button, one pause.
 
 Not checked yet: the lab on the phone, frame times while loops run, "Remove animations" (the rest values must show), TalkBack.

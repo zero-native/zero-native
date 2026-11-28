@@ -129,7 +129,7 @@ known at build time (section 0).
 | RN key | zero-native | Status | How to move |
 |---|---|---|---|
 | `flex`, `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `aspectRatio`, `gap`, `justifyContent`, `alignItems`, `alignSelf` | same | same | `width` / `height` take a number or `"N%"`. `alignItems` has no `baseline`. `justifyContent` has all six values. `gap` works with every `justifyContent` (before 2026-11-05 it was dropped unless `flex-start`); with `space-*` it is the smallest space, as in RN ([second-opinions 112](second-opinions.md)). |
-| `margin*`, `padding*` (`Horizontal`, `Vertical`, `Top`, `Bottom`) | same | same | Negative margins supported since batch 2 (2026-11-08) natively via Compose custom layout measurement, placing the element with relative offset and shrinking allocated parent size to match RN/Yoga overlap. Negative padding and border widths remain a build error (RN treats them as 0) ([second-opinions 113](second-opinions.md)). |
+| `margin*`, `padding*` (`Horizontal`, `Vertical`, `Top`, `Bottom`) | same | same | Negative margins supported since batch 2 (2026-11-08) natively: on Android a Compose custom layout places the element with the offset and shrinks the space the parent gives it, to match RN/Yoga overlap; on iOS SwiftUI padding takes the negative value (a code read, not measured on screen). Negative padding and border widths remain a build error (RN treats them as 0) ([second-opinions 113](second-opinions.md)). |
 | `marginLeft`, `marginRight`, `paddingLeft`, `paddingRight` | same, or `marginStart`, `marginEnd`, `paddingStart`, `paddingEnd` | same | Since 2026-11-05 the RN names work in a style. `Left` = `Start`, `Right` = `End`: the same in a left-to-right app; in right-to-left they flip (RN's don't). A `Start` / `End` key written too wins, as in RN. |
 | `left`, `right`, `top`, `bottom` | same, or `start`, `end` | same | `left` / `right` work since 2026-11-05 (= `start` / `end`). `position: "absolute"` only for children of `Stack` (a build error elsewhere, since 2026-11-05). |
 | `flexDirection` | `Row` / `Column`, or `<View>` | different | On `<View>` it picks Row or Column at build time (since 2026-11-05). On Touchable / Pressable with `flexDirection: "row"`, compiler automatically wraps children in a `<Row>` (registry 23). On other elements: a build error with a hint. |
@@ -213,7 +213,7 @@ React Navigation. [`nav` in nav.ts](../packages/core/src/nav.ts), [routes.ts](..
 | `URL`, `URLSearchParams` | installed by the runtime ([url.ts](../packages/core/src/url.ts)) | same | The web standard, tested against Bun. Non-ASCII host names (`https://café.com`) throw a TypeError: no punycode. No `createObjectURL`. |
 | `atob`, `btoa` | Hermes | same | Built into Hermes V1. |
 | `crypto.getRandomValues`, `structuredClone` | none | missing | Not provided. |
-| `setTimeout`, `setInterval` | [`setTimeout` in timers.ts](../packages/core/src/timers.ts#L63) | different | Timers made in a screen **stop when the screen closes**. For work that must go on, use [`detached`](../packages/core/src/signals.ts#L351). `setImmediate`, `InteractionManager` are missing. |
+| `setTimeout`, `setInterval` | [`setTimeout` in timers.ts](../packages/core/src/timers.ts#L63) | different | Timers made in a screen **stop when the screen closes**. For work that must go on, use [`detached`](../packages/core/src/signals.ts#L351). `InteractionManager` is missing (`setImmediate` is there, see its row). |
 | `requestAnimationFrame`, `cancelAnimationFrame` | [`requestAnimationFrame` in timers.ts](../packages/core/src/timers.ts#L84) | different | A timer of about 16 ms, not a real frame; it stops with its screen. Fine for "after this frame"; don't animate with it (use `animate`). |
 | `TextEncoder` / `TextDecoder`, `Intl` | installed by the runtime ([`installText` in text.ts](../packages/core/src/text.ts#L78)) | same | |
 | `console.log` | installed by the runtime | same | |
@@ -448,7 +448,7 @@ From react-native-gesture-handler v2 and Reanimated 3 / 4. Our own short names; 
 | `scrollTo` in a worklet | `m.follow(v)` | Scroll, List, Carousel |
 | `useAnimatedRef` + `measure` | `m.measure()`, or `m.x / y / width / height` per frame | |
 | `useAnimatedKeyboard` | `env.keyboardHeight` | Route `keyboard: "none"` to place things yourself |
-| `KeyboardGestureArea` / iOS `keyboardDismissMode="interactive"` | `<List keyboardDismissMode="interactive">` (also `Scroll`) | The keyboard follows the finger; Android 11+. iOS: SwiftUI's interactive dismissal on a vertical scroll ("on-drag" on a horizontal one), with no frames to JS keyboard listeners |
+| `KeyboardGestureArea` / iOS `keyboardDismissMode="interactive"` | `<List keyboardDismissMode="interactive">` (also `Scroll`) | The keyboard follows the finger; Android 11+. iOS: the interactive dismissal (UIKit's on the default List, SwiftUI's on a Scroll) on a vertical scroll ("on-drag" on a horizontal one), with no frames to JS keyboard listeners |
 | `useWindowDimensions` in worklets | `env.width`, `env.height`, `self.*`, `parent.*` | |
 | `useAnimatedSensor(GRAVITY)` | `useTilt()` | x / y from -1 to 1 |
 | `useFrameCallback` | `useFrame` (JS) or a plugin `ZnMotionApi.onFrame` (native) | |
