@@ -1,0 +1,40 @@
+import { expect, test } from "bun:test"
+import { headingId, headingIds, linkProblem, linksIn } from "../check-links"
+
+const repo: Record<string, string> = {
+  "docs/a.md": "# Title\n\n## 3. Navigation (stack)\n\n## Notes\n\n## Notes\n",
+  "packages/core/src/tabs.ts": "line 1\nline 2\nline 3\n",
+}
+const dirs = new Set(["docs", "packages", "packages/core", "packages/core/src"])
+const exists = (p: string) => p in repo || dirs.has(p)
+const read = (p: string) => repo[p] ?? null
+const problem = (target: string, from = "docs/b.md") => linkProblem(from, target, exists, read)
+
+test("heading ids follow GitHub: lower case, punctuation dropped, spaces to dashes, repeats numbered", () => {
+  expect(headingId("3. Navigation (stack)")).toBe("3-navigation-stack")
+  expect(headingId("`useTabs` and [links](x.md)")).toBe("usetabs-and-links")
+  expect([...headingIds(repo["docs/a.md"])]).toEqual(["title", "3-navigation-stack", "notes", "notes-1"])
+})
+
+test("links in code spans and fenced code are skipped; reference links are read", () => {
+  const text = "see [a](a.md) and `[b](b.md)`\n```\n[c](c.md)\n```\n[d]: ../d.md\n"
+  expect(linksIn(text)).toEqual([
+    { line: 1, target: "a.md" },
+    { line: 5, target: "../d.md" },
+  ])
+})
+
+test("good links: a file, a folder, a heading, a line in range, a web link", () => {
+  for (const t of ["a.md", "../packages/core", "a.md#3-navigation-stack", "a.md#notes-1", "#title", "../packages/core/src/tabs.ts#L3", "https://example.com/x:1"]) {
+    expect(problem(t, t.startsWith("#") ? "docs/a.md" : "docs/b.md")).toBeNull()
+  }
+})
+
+test("bad links are each named", () => {
+  expect(problem("after-foundations.md")).toBe("no such file")
+  expect(problem("../packages/core/src/tabs.ts:2")).toMatch(/use #LNN/)
+  expect(problem("../packages/core/src/tabs.ts#L40")).toMatch(/past the end/)
+  expect(problem("a.md#4-bottom-tabs")).toBe("no heading #4-bottom-tabs")
+  expect(problem("file:///c:/work/x.md")).toMatch(/file: link/)
+  expect(problem("../../outside.md")).toBe("points outside the repo")
+})

@@ -1,0 +1,111 @@
+// Finds the relative links in the repo's markdown that don't open on GitHub (gate 3 of docs/publishing-plan.md §11).
+//
+//   bun run check:links      lists every bad link; exits 1 if there is one
+//
+// A link is bad when:
+// - its file or folder is not in the repo;
+// - it ends in :NN (GitHub gives a 404; write path#LNN for a line);
+// - its #LNN is past the end of the file;
+// - its #anchor is not a heading of the .md file it points to (GitHub's heading ids);
+// - it is a file: link (a path on someone's disk).
+// Web links (https:, mailto:, ...) are not fetched. Links inside code spans and fenced code are skipped.
+import { execFileSync } from "node:child_process"
+import { existsSync, readFileSync, statSync } from "node:fs"
+import { dirname, join, resolve } from "node:path"
+
+const root = resolve(import.meta.dir, "..")
+
+/** GitHub's id for a heading: lower case, punctuation dropped, spaces to dashes. */
+export function headingId(heading: string): string {
+  return heading
+    .replace(/`/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]+>/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N} _-]/gu, "")
+    .replace(/ /g, "-")
+}
+
+/** The ids of a markdown file's headings; a repeated heading gets -1, -2, ... as on GitHub. */
+export function headingIds(text: string): Set<string> {
+  const ids = new Set<string>()
+  const seen = new Map<string, number>()
+  let fence = false
+  for (const line of text.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence
+    const m = fence ? null : /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line)
+    if (!m) continue
+    const id = headingId(m[1].replace(/\*\*|__/g, ""))
+    const n = seen.get(id) ?? 0
+    seen.set(id, n + 1)
+    ids.add(n ? `${id}-${n}` : id)
+  }
+  return ids
+}
+
+/** The link targets of a markdown text with their line numbers, outside code. */
+export function linksIn(text: string): { line: number; target: string }[] {
+  const out: { line: number; target: string }[] = []
+  let fence = false
+  text.split("\n").forEach((raw, i) => {
+    if (/^\s*(```|~~~)/.test(raw)) {
+      fence = !fence
+      return
+    }
+    if (fence) return
+    const line = raw.replace(/`[^`]*`/g, (s) => " ".repeat(s.length))
+    for (const m of line.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|^\s*\[[^\]]+\]:\s*(\S+)/g)) {
+      out.push({ line: i + 1, target: m[1] ?? m[2] })
+    }
+  })
+  return out
+}
+
+/** What is wrong with one link from `file` (a path in the repo), or null. `read` gives a repo file's text. */
+export function linkProblem(file: string, target: string, exists: (p: string) => boolean, read: (p: string) => string | null): string | null {
+  if (/^file:/i.test(target)) return "a file: link (a path on one disk)"
+  if (/^[a-z][a-z0-9+.-]*:/i.test(target)) return null
+  const hash = target.indexOf("#")
+  const pathPart = hash < 0 ? target : target.slice(0, hash)
+  const anchor = hash < 0 ? "" : target.slice(hash + 1)
+  let p = pathPart
+  try {
+    p = decodeURIComponent(p)
+  } catch {}
+  const to = p === "" ? file : join(p.startsWith("/") ? "" : dirname(file), p).replace(/^\/+/, "")
+  if (to.startsWith("..")) return "points outside the repo"
+  if (!exists(to)) {
+    const colon = /^(.*):\d+(-\d+)?$/.exec(to)
+    return colon && exists(colon[1]) ? "ends in :NN, which GitHub can't open: use #LNN" : "no such file"
+  }
+  if (!anchor) return null
+  const text = read(to)
+  if (text === null) return null
+  const line = /^L(\d+)(-L\d+)?$/.exec(anchor)
+  if (line) return +line[1] > text.split("\n").length ? `#${anchor} is past the end of the file` : null
+  if (!to.endsWith(".md")) return null
+  return headingIds(text).has(anchor.toLowerCase()) ? null : `no heading #${anchor}`
+}
+
+/** Every bad link in the repo's tracked markdown files, as "file:line: target (why)". */
+export function badLinks(): string[] {
+  const files = execFileSync("git", ["ls-files", "*.md"], { cwd: root }).toString().trim().split("\n")
+  const exists = (p: string) => existsSync(join(root, p))
+  const read = (p: string) => (statSync(join(root, p)).isFile() ? readFileSync(join(root, p), "utf8") : null)
+  const out: string[] = []
+  for (const file of files) {
+    for (const { line, target } of linksIn(readFileSync(join(root, file), "utf8"))) {
+      const why = linkProblem(file, target, exists, read)
+      if (why) out.push(`${file}:${line}: ${target} (${why})`)
+    }
+  }
+  return out
+}
+
+if (import.meta.main) {
+  const bad = badLinks()
+  for (const b of bad) console.log(b)
+  console.log(bad.length ? `${bad.length} bad links` : "no bad links")
+  process.exit(bad.length ? 1 : 0)
+}
