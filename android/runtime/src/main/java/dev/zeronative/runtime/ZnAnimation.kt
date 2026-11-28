@@ -329,6 +329,9 @@ internal class ZnTurnedShape(
  * A114: the clip layer of [ZnTurnedShape], put just before a turned node's own layer (ZnNodeSpec.buildChain, only
  * when ZnNodeSpec.turnClip). Reads the turn in the layer block, so an animated turn moves the shape with no
  * recomposition. Not turned now (a flip preset at rest): no clip, so the node draws and takes taps as before.
+ * A turned node that stops taps (pointerEvents "auto" / "box-only", or an absolute layer) has its blocker inside this
+ * clip too (dynamicChain), so it stops them only where it is drawn. Limit: a turned Pressable's hitSlop is still
+ * measured on its unturned box (WithHitSlop sits outside the chain).
  */
 internal fun Modifier.znTurnClip(layer: ZnLayer, origin: TransformOrigin): Modifier = graphicsLayer {
     val rx = layer.rotateX()

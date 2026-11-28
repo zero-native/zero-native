@@ -175,7 +175,9 @@ private fun ZnNode(
     // takes the hit with its see-through layer (ZnNativeView, A113). Each element up to the "none" shares that hit, so
     // a Pressable under the "none" still gets the tap (Compose only asks the element it hit at each level).
     val noTouches = touchOff || pe == Registry.PointerEvents.NONE
-    val blocked = if (selfTouch && stops) outer.znBlockTouches() else if (noTouches) outer.znShareTouches() else outer
+    // A node that can turn in 3D (turnClip) gets its blocker inside its turn clip instead (dynamicChain, A114), so it
+    // stops taps only where it is drawn, as on iOS. Every other node: on the outer box, as before.
+    val blocked = if (selfTouch && stops && !s.turnClip) outer.znBlockTouches() else if (noTouches) outer.znShareTouches() else outer
     val own = if (s.hasImpression) impression(s, inst).then(chain) else chain
     val mod = blocked.then(own)
     val kidsOff = touchOff || pe == Registry.PointerEvents.NONE || pe == Registry.PointerEvents.BOX_ONLY
@@ -1320,8 +1322,16 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
     // Registry 24: a shared element between two screens (`sharedTag`), outermost so the whole element moves.
     val shared = znSharedModifier(s, inst)
     val siteUsed = needsSite && s.siteSlots().any { it >= 0 && ZnMotion.ref(inst.slot(it).value)?.usesSite == true }
+    // A114: a node that can turn in 3D and stops taps (the same test as ZnNode's `stops`, written out so no new
+    // function runs for every node): its blocker goes inside the turn clip (with the gesture, buildChain), so a tap
+    // outside the drawn shape reaches what is under it. False for every node that can't turn (turnClip, which always
+    // has a layer: hasDepth; the layer test first only skips the rest for most nodes).
+    val turnStops = layer != null && s.turnClip && touchable && run {
+        val pe = if (s.pointerEvents == POINTER_EVENTS_UNSET && s.pointerEventsSlot < 0) POINTER_EVENTS_UNSET else pointerEventsOf(s, inst)
+        pe == Registry.PointerEvents.AUTO || pe == Registry.PointerEvents.BOX_ONLY || (pe == POINTER_EVENTS_UNSET && s.absoluteLayer)
+    }
 
-    return remember(s, inst, disabled, indication, layer, background, aLabel, longPressSet, touchable, reorderRow, density, dynamicMargin, dynamicShape, sizeLayout, gesture, siteUsed, element, shared, staticBackground) {
+    return remember(s, inst, disabled, indication, layer, background, aLabel, longPressSet, touchable, reorderRow, density, dynamicMargin, dynamicShape, sizeLayout, gesture, siteUsed, element, shared, staticBackground, turnStops) {
         val press = if (s.type == Registry.Component.PRESSABLE) {
             Modifier.znPress(s, inst, enabled = !disabled, view, interactions, indication, touchable, reorderRow)
         } else null
@@ -1348,6 +1358,7 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
         }
         if (element != null) gestureMod = (gestureMod ?: Modifier).znElementBox(element, view)
         if (layoutAnim != null) gestureMod = (gestureMod ?: Modifier).znAnimateLayout(layoutAnim)
+        if (turnStops) gestureMod = Modifier.znBlockTouches().then(gestureMod ?: Modifier)
         val chain = s.buildChain(layer, background, press, pad, accessibility, border, layout, sizeLayout, dynamicShape, dynamicMargin, gestureMod, staticBackground)
         if (shared != null) shared.then(chain) else chain
     }
