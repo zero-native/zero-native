@@ -55,7 +55,7 @@ final class SnapToKeyboardTests: ZnUITestCase {
         }
         // Closing the keyboard (return ends the field's editing): it goes back down to the corner.
         app.typeText("\n")
-        guard !appears(keyboard, timeout: 0) || waitsGone(keyboard) else { return }
+        XCTAssertTrue(waitsGone(keyboard), "the keyboard didn't close (keyboard \(keyboard.frame))")
         eventually("the card is back in the corner (card \(card.frame), first \(low))") {
             abs(card.frame.minY - low.minY) < 2
         }
