@@ -711,8 +711,9 @@ What compiles now that failed before ([svg.ts](../compiler/src/svg.ts), tokens i
   Refused with a hint: turbulence, displacement, lighting, morphology, convolve, component transfer, `feImage`,
   `feTile`, and arithmetic with other numbers ("export the effect as a PNG").
 - **Masks** ("MK", [mask](../compiler/src/svg.ts#L1543)): luminance and alpha, `maskUnits` / `maskContentUnits`.
-  A mask of plain white shapes still becomes a clip (cheaper), as before; not when a shape has a filter or a blend
-  mode, which a clip would lose (A55).
+  A mask of plain white shapes still becomes a clip (cheaper), as before; not when a shape has a filter, or a
+  `difference` / `exclusion` blend mode (white over white turns black there), which a clip would lose (A55). Other
+  blend modes keep white as white inside a mask, so those stay a clip.
 - **Patterns** ("PT", [pattern](../compiler/src/svg.ts#L1187)) as fill or stroke paint, with `patternUnits`,
   `patternContentUnits`, `patternTransform`, `viewBox` and `href` inheritance.
 - **Radial gradients with a focal point** ("RF"): `fx`, `fy`, `fr`. A focal point outside the circle moves onto its

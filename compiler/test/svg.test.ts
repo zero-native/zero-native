@@ -222,8 +222,9 @@ describe("the supported subset", () => {
       .toContain("K KP 0 M3 0A3 3 0 0 1-3 0 3 3 0 0 1 3 0z; KP 1 M0 0H1V1H0z; G 1 0 S")
     const m = data('<mask id="m" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><path d="M0 0h24v24H0z" fill="white"/></mask><g mask="url(#m)"><path d="M0 0h9v9z"/></g>')
     expect(m).toContain("K KP 0 M0 0H24V24H0z; G 1 0 S")
-    // A55: a white shape with a filter or a blend mode is not a plain clip: it stays a mask, so the effect is kept.
-    for (const fx of ['filter="url(#f)"', 'style="mix-blend-mode:multiply"']) {
+    // A55: a white shape with a filter, or with difference / exclusion blending, is not a plain clip: it stays a mask,
+    // so the effect is kept.
+    for (const fx of ['filter="url(#f)"', 'style="mix-blend-mode:difference"', 'style="mix-blend-mode:exclusion"']) {
       const fm = data(
         '<filter id="f"><feGaussianBlur stdDeviation="1"/></filter>' +
           `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><path d="M2 2h20v20H2z" fill="white" ${fx}/></mask><g mask="url(#m)"><path d="M0 0h9v9z"/></g>`,
@@ -231,6 +232,11 @@ describe("the supported subset", () => {
       expect(fm).toContain("MK ")
       expect(fm).not.toContain("KP 0 M2 2H22V22H2z") // the shape itself is not a clip (the mask's region still is)
     }
+    // Other blend modes leave white over an empty backdrop white, so the mask is still a clip (a mask would turn black
+    // on Android, which fills a luminance mask with black first).
+    expect(data(
+      '<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><path d="M2 2h20v20H2z" fill="white" style="mix-blend-mode:multiply"/></mask><g mask="url(#m)"><path d="M0 0h9v9z"/></g>',
+    )).toContain("K KP 0 M2 2H22V22H2z;")
     // Registry 13: any other mask is a real mask ("MK").
     expect(data('<mask id="m"><path d="M0 0h1v1z" fill="#888"/></mask><g mask="url(#m)"><path d="M0 0h9v9z"/></g>')).toContain("MK 0 0 ")
     // Registry 13: an objectBoundingBox clip on a group uses the group's box.

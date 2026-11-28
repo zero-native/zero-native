@@ -1600,11 +1600,14 @@ class SvgCompiler {
       if (this.prop(k, "display")?.value === "none") return true
       const kInh = this.inherit(k, inh)
       if (this.prop(k, "clip-path") || this.prop(k, "mask")) return false
-      // A filter or a blend mode changes what the shape draws: as a clip it would be lost (A55).
+      // A filter changes what the shape draws: as a clip it would be lost (A55).
       const filter = this.prop(k, "filter")
       if (filter && filter.value !== "none") return false
-      const blend = this.prop(k, "mix-blend-mode")
-      if (blend && blend.value !== "normal") return false
+      // Mask content is blended over an empty backdrop, so most blend modes leave white as white and the clip is right.
+      // Only difference and exclusion change it: white over white gives black where shapes overlap (A55). Android fills
+      // a luminance mask with black first, so the other modes (multiply, darken...) would turn it black there.
+      const blend = this.prop(k, "mix-blend-mode")?.value.trim()
+      if (blend === "difference" || blend === "exclusion") return false
       if (k.tag === "g") return this.opacity(k) === 1 && k.children.every((kk) => ok(kk, kInh))
       if (k.tag === "use") {
         const href = k.attrs.get("href") ?? k.attrs.get("xlink:href")
