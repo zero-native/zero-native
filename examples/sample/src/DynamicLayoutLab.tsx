@@ -217,6 +217,19 @@ export function DynamicLayoutLabScreen() {
                 </Text>
               </Column>
             </Column>
+            {/* A27: the same % in a Row, after an 80 dp box: of the whole 280 dp Row (33% = 92 dp, 50% = 140 dp), not
+                of the 200 dp left; never more than the 200 dp left (75% and 100% stop there). */}
+            <Row testID="dl3-row" style={{ width: 280, height: 28, backgroundColor: "#F3F4F6", borderRadius: 6 }}>
+              <Box style={{ width: 80, height: 28, backgroundColor: "#A7F3D0", borderRadius: 4 }} />
+              <Column
+                testID="dl3-row-bar"
+                style={{ width: pcts[pctIndex()], height: 28, backgroundColor: "#059669", borderRadius: 4, justifyContent: "center", paddingHorizontal: 6 }}
+              >
+                <Text fontSize={11} fontWeight={700} color={c.white}>
+                  {pcts[pctIndex()]} of the Row
+                </Text>
+              </Column>
+            </Row>
             <Pressable
               onPress={togglePct}
               style={{ backgroundColor: c.primary, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, alignSelf: "flex-start" }}

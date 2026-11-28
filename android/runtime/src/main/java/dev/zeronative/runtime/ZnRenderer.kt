@@ -147,16 +147,20 @@ private fun addChildRefs(out: ArrayList<ChildRef>, f: List<ZnTemplate>, t: ZnTem
  * [definiteWidth]: this node's width is fixed by something other than its content (a width prop, or its parent
  * stretches it). zn flex rule 4: a Column only stretches its children when its own width is definite; otherwise it
  * wraps its content, as in React Native (a stretch must never push a shrink-wrapped parent wider).
+ * [rowWidth]: set by a Row for a child whose width comes from a slot, so a "%" there is of the whole Row (A27).
  */
 @Composable
-private fun ZnNode(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, n: Int, outer: Modifier, definiteWidth: Boolean) {
+private fun ZnNode(
+    f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, n: Int, outer: Modifier, definiteWidth: Boolean,
+    rowWidth: IntArray? = null,
+) {
     val s = t.nodes[n]
     if (ZnDebug.countRecompositions) SideEffect { ZnDebug.hit("${ZnDebug.componentName(s.type)}#${inst.id}.$n") }
     // pointerEvents (registry 15, ZnTouch.kt): does this node take taps, and do its children?
     val touchOff = LocalTouchOff.current
     val pe = if (s.pointerEvents == POINTER_EVENTS_UNSET && s.pointerEventsSlot < 0) POINTER_EVENTS_UNSET else pointerEventsOf(s, inst)
     val selfTouch = !touchOff && pe != Registry.PointerEvents.NONE && pe != Registry.PointerEvents.BOX_NONE
-    val chain = if (s.hasDynamicChain) dynamicChain(s, inst, root = n == 0, touchable = selfTouch) else s.staticChain
+    val chain = if (s.hasDynamicChain) dynamicChain(s, inst, root = n == 0, touchable = selfTouch, rowWidth = rowWidth) else s.staticChain
     // Written "auto" or "box-only": taps stop here, as on a React Native view. Not written: they go through, except
     // on an absolute layer (ZnNodeSpec.absoluteLayer), which stops them as RN does.
     val stops = pe == Registry.PointerEvents.AUTO || pe == Registry.PointerEvents.BOX_ONLY ||
@@ -211,7 +215,8 @@ private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, 
             // A child's static "48%" is 48% of this Row (RN), not of what the children before it left (2026-11-09,
             // found by the RN gaps pack). Only Rows with such a child get the extra layout step.
             val rowWidth = remember { IntArray(1) }
-            val anyPercent = refs.any { r -> r.template.nodes[r.node].let { it.width is ZnPercent && it.widthSlot < 0 } }
+            // A width from a slot may be a "%" too (A27), known only while measuring, so such a child counts as well.
+            val anyPercent = refs.any { r -> r.template.nodes[r.node].let { (it.width is ZnPercent && it.widthSlot < 0) || it.widthSlot >= 0 } }
             Row(
                 modifier = if (anyPercent) mod.znSaveRowWidth(rowWidth) else mod,
                 // B1 (2026-11-08): justifyContent is kept with a gap, as in RN; spacedBy alone dropped it.
@@ -240,7 +245,8 @@ private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, 
                     if (child.alignSelf != -1) m = m.align(verticalAlignment(child.alignSelf))
                     child.zIndex?.let { m = m.zIndex(it) } // RN zIndex on any child (registry 16)
                     // In a Row, a child's width is definite when it is set or shared out by flex.
-                    ZnNode(f, ref.template, ref.instance, ref.node, m, definiteWidth = child.width != null || child.widthSlot >= 0 || childFlex > 0f)
+                    ZnNode(f, ref.template, ref.instance, ref.node, m, definiteWidth = child.width != null || child.widthSlot >= 0 || childFlex > 0f,
+                        rowWidth = if (child.widthSlot >= 0 && childFlex <= 0f) rowWidth else null)
                 }
             }
         }
@@ -1059,7 +1065,8 @@ private fun RowScope.ZnGridCell(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInst
     if (pct != null && flex <= 0f && root.widthSlot < 0) m = m.znPercentOfRow(rowWidth, pct)
     if (root.alignSelf != -1) m = m.align(verticalAlignment(root.alignSelf))
     if (ghost) m = m.alpha(0f).clearAndSetSemantics {}
-    ZnNode(f, t, inst, 0, m, definiteWidth = root.width != null || root.widthSlot >= 0 || flex > 0f)
+    ZnNode(f, t, inst, 0, m, definiteWidth = root.width != null || root.widthSlot >= 0 || flex > 0f,
+        rowWidth = if (root.widthSlot >= 0 && flex <= 0f) rowWidth else null) // A27, as in a Row
 }
 
 /**
@@ -1185,7 +1192,7 @@ private fun imageModel(src: String?, context: Context): Any? = when {
 }
 
 @Composable
-private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchable: Boolean): Modifier {
+private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchable: Boolean, rowWidth: IntArray? = null): Modifier {
     val disabled = if (s.disabledSlot >= 0) inst.slot(s.disabledSlot).value == true else s.disabled
     val view = LocalView.current
     val indication = when (s.pressFeedback) {
@@ -1232,7 +1239,7 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
     if (element != null && s.type == Registry.Component.PRESSABLE) ZnPressMotion(element, interactions)
 
     // Dynamic sizes & offsets (registry 23, brief H1): read inside layout pass (no recomposition!)
-    val sizeLayout = if (s.hasDynamicSize) dynamicSize(s, inst, density) else null
+    val sizeLayout = if (s.hasDynamicSize) dynamicSize(s, inst, density, rowWidth) else null
 
     // Registry 24: the gesture JS gave this node (core motion.ts), and its size for `self` in bound formulas.
     val gestureId = if (s.gestureSlot >= 0) (inst.slot(s.gestureSlot).value as? Double)?.toInt() else null
@@ -1448,8 +1455,9 @@ private val loggedDevWarnings = java.util.concurrent.ConcurrentHashMap.newKeySet
 /**
  * Dynamic size modifier (registry 23, brief H1): reads size and min/max slots inside the layout phase.
  * A size change re-measures and needs NO recomposition (making Animated width/height work at 60fps).
+ * [rowWidth]: the parent Row's saved width when this node sits in a Row ([znPercentWidthBase], A27).
  */
-internal fun dynamicSize(s: ZnNodeSpec, inst: ZnInstance, density: Float): Modifier {
+internal fun dynamicSize(s: ZnNodeSpec, inst: ZnInstance, density: Float, rowWidth: IntArray? = null): Modifier {
     val wCell = if (s.widthSlot >= 0) inst.slot(s.widthSlot) else null
     val hCell = if (s.heightSlot >= 0) inst.slot(s.heightSlot) else null
     val minWCell = if (s.minWidthSlot >= 0) inst.slot(s.minWidthSlot) else null
@@ -1468,7 +1476,9 @@ internal fun dynamicSize(s: ZnNodeSpec, inst: ZnInstance, density: Float): Modif
 
         // 2. Resolve width
         val wRaw = wCell?.value ?: s.width
-        val wPx = resolveSizePx(wRaw, constraints.maxWidth, constraints.hasBoundedWidth, density, s, "width")
+        // A "%" is of the whole Row in a Row (A27); step 4 still keeps it within the room left, as znPercentOfRow.
+        val wBase = znPercentWidthBase(rowWidth, constraints.maxWidth, constraints.hasBoundedWidth)
+        val wPx = resolveSizePx(wRaw, wBase, constraints.hasBoundedWidth, density, s, "width")
 
         // 3. Resolve height
         val hRaw = hCell?.value ?: s.height
@@ -1538,6 +1548,16 @@ internal fun dynamicSize(s: ZnNodeSpec, inst: ZnInstance, density: Float): Modif
             placeable.placeRelative(0, 0)
         }
     }
+}
+
+/**
+ * What a "%" width from a slot is taken of (A27): in a Row, the Row's saved content width ([znSaveRowWidth]), as a
+ * static "%" is ([znPercentOfRow]); Compose's Row gives a child only what the children before it left. Elsewhere, or
+ * before the Row is measured, or with no bound: [maxWidth], the room the parent gives.
+ */
+internal fun znPercentWidthBase(rowWidth: IntArray?, maxWidth: Int, bounded: Boolean): Int {
+    val full = rowWidth?.get(0) ?: 0
+    return if (bounded && full > 0 && full != Constraints.Infinity) full else maxWidth
 }
 
 internal fun resolveSizePx(

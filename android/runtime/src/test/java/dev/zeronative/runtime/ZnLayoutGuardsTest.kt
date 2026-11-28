@@ -111,6 +111,20 @@ class ZnLayoutGuardsTest {
         assertEquals((1 shl 18) - 1, resolveSizePx(1e9, 1000, true, 2f, s, "width"))
     }
 
+    // ---- A27: a "%" width from a slot in a Row is of the whole Row, as a static "%" (znPercentOfRow) ----
+
+    @Test
+    fun aSlotPercentInARowIsOfTheWholeRow() {
+        // In a Row: the Row's saved width (1000), not what the children before it left (920).
+        assertEquals(1000, znPercentWidthBase(intArrayOf(1000), 920, bounded = true))
+        // Not in a Row, or the Row not measured yet: the room the parent gives, as before.
+        assertEquals(920, znPercentWidthBase(null, 920, bounded = true))
+        assertEquals(920, znPercentWidthBase(intArrayOf(0), 920, bounded = true))
+        // A Row in a horizontal Scroll (no bound): as before.
+        assertEquals(Constraints.Infinity, znPercentWidthBase(intArrayOf(Constraints.Infinity), Constraints.Infinity, bounded = false))
+        assertEquals(Constraints.Infinity, znPercentWidthBase(intArrayOf(1000), Constraints.Infinity, bounded = false))
+    }
+
     @Test
     fun aBadGapIsNoGap() {
         assertEquals(Arrangement.Center, znHorizontalArrangement(Registry.JustifyContent.CENTER, Float.NaN))
