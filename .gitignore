@@ -31,6 +31,8 @@ local.properties
 **/*.log
 
 # Generated JS / bytecode / templates
+# tools/pack.ts copies the app templates here while it packs @zeronative/cli
+tools/templates/
 examples/*/build/
 examples/*/src/generated/
 android/sample/src/main/assets/*.hbc

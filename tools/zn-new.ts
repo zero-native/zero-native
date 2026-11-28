@@ -31,10 +31,13 @@ import { parseArgs } from "node:util"
 
 // Real paths: macOS's temp folder (/var/...) is a link to /private/var/..., and CMake and Gradle read the real one.
 const here = realpathSync(import.meta.dir)
-/** True when this file comes from npm (@zeronative/cli): the templates are next to it. */
-export const packaged = existsSync(join(here, "templates/app"))
 /** The zero-native checkout, when this runs in one. */
 const root = realpathSync(resolve(here, ".."))
+/**
+ * True when this file comes from npm (@zeronative/cli), with the templates next to it. Judged by the checkout, not by
+ * tools/templates: tools/pack.ts makes that folder in a checkout while it packs, and a stopped pack can leave it.
+ */
+export const packaged = !(existsSync(join(root, "templates/app")) && existsSync(join(root, "tools/zn-new.ts")))
 const templates = packaged ? join(here, "templates") : join(root, "templates")
 const template = join(templates, "app")
 /** The Swift package iOS host: replaces templates/app's ios/CMakeLists.txt and tools/ios.ts. */
@@ -59,7 +62,10 @@ export interface NewAppOptions {
   from?: From
   /** Tests only: the version a published app asks for, instead of this CLI's own. */
   version?: string
-  /** The Swift package's git URL (default: env ZN_SWIFT_PACKAGE_URL, for a local test tag; else PACKAGE_URL). */
+  /**
+   * Tests only: the Swift package's git URL, instead of PACKAGE_URL. Also env ZN_TEST_SWIFT_PACKAGE_URL, a file:// URL
+   * only (a local test tag, tools/test-published-new.ts).
+   */
   packageUrl?: string
 }
 
@@ -71,6 +77,8 @@ export interface NewApp {
   znDir?: string
   /** The zero-native version the app asks for (published apps). */
   version?: string
+  /** The Swift package's git URL the Xcode project names (published apps). */
+  packageUrl?: string
   ios: IosHost
   from: From
   /**
@@ -145,6 +153,11 @@ export function newApp(dirArg: string, opts: NewAppOptions = {}): NewApp {
   if (version !== undefined && (!/^\d+\.\d+\.\d+$/.test(version) || version === "0.0.0")) {
     throw new Error(`zero-native ${version} isn't a released version, and an app on the published packages needs one. Run zn new from npm (bunx @zeronative/cli new my-app), or make an app on this checkout (--from checkout).`)
   }
+  const testUrl = process.env.ZN_TEST_SWIFT_PACKAGE_URL
+  if (from === "npm" && testUrl && !testUrl.startsWith("file://")) {
+    throw new Error(`ZN_TEST_SWIFT_PACKAGE_URL is "${testUrl}": it is for a local test tag, a file:// URL only. Unset it.`)
+  }
+  const packageUrl = from === "npm" ? (opts.packageUrl ?? (testUrl || PACKAGE_URL)) : undefined
   if (existsSync(dir) && readdirSync(dir).length > 0) throw new Error(`${dir} is not empty`)
   // The app's folder as a real path (from the closest folder that exists). In a checkout: is it inside zero-native?
   let probe = dir
@@ -164,7 +177,7 @@ export function newApp(dirArg: string, opts: NewAppOptions = {}): NewApp {
     __ZN_DIR__: paths?.znDir,
     __ZN_DIR_SUB__: paths?.znDirSub,
     __ZN_VERSION__: version,
-    __ZN_PACKAGE_URL__: from === "npm" ? (opts.packageUrl ?? (process.env.ZN_SWIFT_PACKAGE_URL || PACKAGE_URL)) : undefined,
+    __ZN_PACKAGE_URL__: packageUrl,
   }
   // A token this mode has no value for stays as it is, and is found below.
   const fill = (s: string) =>
@@ -192,6 +205,9 @@ export function newApp(dirArg: string, opts: NewAppOptions = {}): NewApp {
   const notReady: string[] = []
   const wrong = from === "npm" ? /__ZN_DIR(_SUB)?__/ : /__ZN_(VERSION|PACKAGE_URL)__/
   for (const f of out) {
+    // A marker left over is one the block rules didn't match (text after it, or a block not closed).
+    const marker = f.text?.match(/<!-- \/?(ios|zn):[^>]*-->.*/)
+    if (marker) throw new Error(`the template's ${f.file} has "${marker[0].trim()}" left: a block marker is a whole line of its own, and each block is closed`)
     const hit = f.text?.match(wrong)
     if (!hit) continue
     if (from === "npm" && f.file.startsWith("android/")) notReady.push(f.file)
@@ -207,7 +223,7 @@ export function newApp(dirArg: string, opts: NewAppOptions = {}): NewApp {
     else writeFileSync(dst, f.text!)
     chmodSync(dst, f.mode) // gradlew stays executable (tools/pack.ts packs it as 0755)
   }
-  return { dir, name, id, znDir: paths?.znDir, version, ios, from, notReady }
+  return { dir, name, id, znDir: paths?.znDir, version, packageUrl, ios, from, notReady }
 }
 
 if (import.meta.main) {
@@ -234,6 +250,7 @@ if (import.meta.main) {
   }
   const shown = positionals[0]!
   console.log(`zn new: made ${app.name} (${app.id}) in ${shown}, using ${app.from === "npm" ? `zero-native ${app.version}` : `zero-native at ${app.znDir}`}`)
+  if (app.packageUrl && app.packageUrl !== PACKAGE_URL) console.log(`(the Xcode project names zero-native at ${app.packageUrl}, from ZN_TEST_SWIFT_PACKAGE_URL: for a test only)`)
   if (app.notReady.length) {
     console.log(`\nThe Android host can't build from the published packages yet: ${app.notReady.join(", ")} still names a zero-native checkout. iOS can.`)
   }

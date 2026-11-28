@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, relative, resolve, sep } from "node:path"
-import { className, keepFromBlocks, keepIosBlocks, newApp, PACKAGE_URL, title, znPaths } from "../zn-new"
+import { className, keepFromBlocks, keepIosBlocks, newApp, PACKAGE_URL, packaged, title, znPaths } from "../zn-new"
 
 const root = resolve(import.meta.dir, "../..")
 
@@ -20,7 +20,7 @@ test("zn new fills every name in templates/app", () => {
   const all = files(app.dir)
   for (const f of all) {
     if (f.endsWith(".jar")) continue
-    expect({ file: rel(app.dir, f), left: readFileSync(f, "utf8").match(/__[A-Z_]+__/g) }).toEqual({ file: rel(app.dir, f), left: null })
+    expect({ file: rel(app.dir, f), left: readFileSync(f, "utf8").match(/__[A-Z_]+__|<!-- \/?(ios|zn):/g) }).toEqual({ file: rel(app.dir, f), left: null })
   }
   expect(all.map((f) => rel(app.dir, f))).toContain("android/app/src/main/java/com/example/myapp/MainActivity.kt")
   // gradlew stays executable (NTFS has no exec bit, so not on Windows)
@@ -69,7 +69,7 @@ test("--ios packages: a plain Xcode project on the Swift package, no CMake, ever
   for (const f of files(app.dir)) {
     if (f.endsWith(".jar")) continue
     const text = readFileSync(f, "utf8")
-    expect({ file: rel(app.dir, f), left: text.match(/__[A-Z_]+__|<!-- \/?ios:/g) }).toEqual({ file: rel(app.dir, f), left: null })
+    expect({ file: rel(app.dir, f), left: text.match(/__[A-Z_]+__|<!-- \/?(ios|zn):/g) }).toEqual({ file: rel(app.dir, f), left: null })
   }
   const pbx = readFileSync(join(app.dir, "ios/PkgApp.xcodeproj/project.pbxproj"), "utf8")
   expect(pbx).toContain("XCLocalSwiftPackageReference")
@@ -198,7 +198,8 @@ test("--from npm: exact versions, zn build and zn dev, the Swift package by URL 
   expect(pkg.scripts["app:js"]).toBe("zn build app --name pub-app --assets android/app/src/main/assets")
   expect(pkg.scripts["app:js:ios"]).toBe("zn build app --name pub-app --assets ios/bundle")
   expect(pkg.scripts.dev).toBe("zn dev app --name pub-app")
-  const pbx = readFileSync(join(app.dir, "ios/PubApp.xcodeproj/project.pbxproj"), "utf8")
+  // As "\n" on every OS: a Windows checkout with git's autocrlf has the template with "\r\n".
+  const pbx = readFileSync(join(app.dir, "ios/PubApp.xcodeproj/project.pbxproj"), "utf8").replaceAll("\r\n", "\n")
   expect(pbx).not.toContain("XCLocalSwiftPackageReference")
   expect(pbx).toContain(`/* XCRemoteSwiftPackageReference "zero-native" */ = {\n\t\t\tisa = XCRemoteSwiftPackageReference;\n\t\t\trepositoryURL = "${PACKAGE_URL}";\n\t\t\trequirement = {\n\t\t\t\tkind = exactVersion;\n\t\t\t\tversion = 0.1.0;\n\t\t\t};`)
   expect(PACKAGE_URL).toBe("https://github.com/zero-native/zero-native.git")
@@ -212,9 +213,29 @@ test("--from npm: exact versions, zn build and zn dev, the Swift package by URL 
   expect(readme).toContain("zero-native 0.1.0")
   expect(readme).toContain("/zero-native/blob/v0.1.0/docs/guides/plugins.md")
   expect(readme).not.toContain("checkout")
-  // A test tag in a local clone (tools/test-published-new.ts) is reached through ZN_SWIFT_PACKAGE_URL / packageUrl.
+  // A test tag in a local clone (tools/test-published-new.ts) is reached through ZN_TEST_SWIFT_PACKAGE_URL / packageUrl.
   const local = newApp(join(mkdtempSync(join(tmpdir(), "zn-new-")), "url-app"), { from: "npm", version: "0.1.0", packageUrl: "file:///tmp/zn/zero-native.git" })
   expect(readFileSync(join(local.dir, "ios/UrlApp.xcodeproj/project.pbxproj"), "utf8")).toContain('repositoryURL = "file:///tmp/zn/zero-native.git";')
+})
+
+test("ZN_TEST_SWIFT_PACKAGE_URL: a file:// URL only, and the app says it names it", () => {
+  const base = mkdtempSync(join(tmpdir(), "zn-new-"))
+  const was = process.env.ZN_TEST_SWIFT_PACKAGE_URL
+  try {
+    process.env.ZN_TEST_SWIFT_PACKAGE_URL = "https://example.com/zero-native.git"
+    expect(() => newApp(join(base, "a"), { from: "npm", version: "0.1.0" })).toThrow(/a file:\/\/ URL only/)
+    process.env.ZN_TEST_SWIFT_PACKAGE_URL = "file:///tmp/zn/zero-native.git"
+    expect(newApp(join(base, "b"), { from: "npm", version: "0.1.0" }).packageUrl).toBe("file:///tmp/zn/zero-native.git")
+    delete process.env.ZN_TEST_SWIFT_PACKAGE_URL
+    expect(newApp(join(base, "c"), { from: "npm", version: "0.1.0" }).packageUrl).toBe(PACKAGE_URL)
+  } finally {
+    if (was === undefined) delete process.env.ZN_TEST_SWIFT_PACKAGE_URL
+    else process.env.ZN_TEST_SWIFT_PACKAGE_URL = was
+  }
+})
+
+test("in a checkout, zn new is the checkout's, even while tools/pack.ts has the templates in tools/templates", () => {
+  expect(packaged).toBe(false)
 })
 
 test("--from npm refuses the CMake host and a version that was never released, and writes nothing", () => {

@@ -17,7 +17,7 @@
 // - a clone of this checkout's HEAD (commit first: changes not committed aren't in it), with the version set by
 //   check-release.ts --set and committed there, packed by tools/pack.ts;
 // - a bare clone of it with the tag v<version>, which the app's Xcode project names by a file:// URL
-//   (ZN_SWIFT_PACKAGE_URL, read by zn new);
+//   (ZN_TEST_SWIFT_PACKAGE_URL, read by zn new);
 // - Verdaccio (pinned below) on 127.0.0.1 with its own storage: @zeronative/* only from there, everything else
 //   from npmjs through it;
 // - Bun's install cache and temp folder in the work folder. Bun keys its cache and bunx's installs by name and
@@ -235,7 +235,7 @@ try {
     BUN_INSTALL_CACHE_DIR: join(work, "bun-cache"),
     TMPDIR: join(work, "tmp"),
     BUN_TMPDIR: join(work, "tmp"),
-    ZN_SWIFT_PACKAGE_URL: `file://${bare}`,
+    ZN_TEST_SWIFT_PACKAGE_URL: `file://${bare}`,
   }
 
   step(`bunx @zeronative/cli@${version}: does it run the package's only bin, zn?`)
@@ -281,7 +281,7 @@ try {
   }
 
   if (ios) {
-    step(`iOS: the simulator build (the Swift package from the tag v${version}, by ${env.ZN_SWIFT_PACKAGE_URL})`)
+    step(`iOS: the simulator build (the Swift package from the tag v${version}, by ${env.ZN_TEST_SWIFT_PACKAGE_URL})`)
     run([...lock, "bun", "run", "ios", "--build-only"], { cwd: app, env })
 
     step(`iOS: ${device}, zn dev, a change reaches the app`)

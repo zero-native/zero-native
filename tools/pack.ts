@@ -148,7 +148,8 @@ if (import.meta.main) {
       .map((f) => f.replace(/^package\//, ""))
     const packed = JSON.parse(Bun.spawnSync(["tar", "-xzOf", tarName, "package/package.json"], { cwd: out }).stdout.toString())
     const problems = packProblems(packed, list, templates.map((t) => t.to))
-    if (templates.length) {
+    // Not on Windows: NTFS has no exec bit, so a pack made there has no 0755 to check. The release packs on Linux.
+    if (templates.length && process.platform !== "win32") {
       const listing = Bun.spawnSync(["tar", "-tvzf", tarName], { cwd: out }).stdout.toString()
       for (const f of notExecutable(listing, templates.filter((t) => t.executable).map((t) => t.to))) problems.push(`${f} is not executable`)
     }
