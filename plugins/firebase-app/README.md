@@ -30,7 +30,9 @@ The base of every zero-native Firebase plugin, like RN Firebase's `app` module. 
    ```
 
    An app on the published packages (made by `zn new` from npm) skips step 3. It takes the plugin from Maven
-   Central and the Gradle file from this npm package, at the same version as the rest of zero-native:
+   Central and the Gradle file from this npm package, at the same version as the rest of zero-native. The other
+   Firebase plugins don't bring this npm package, so add it even when JS doesn't use it
+   (`bun add --exact @zeronative/firebase-app@0.1.0`), or Gradle can't read the file:
    ```kotlin
    implementation("io.github.zero-native:plugin-firebase-app:0.1.0")
    // At the end, after dependencies { }:

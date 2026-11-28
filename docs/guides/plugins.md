@@ -50,7 +50,8 @@ all at the app's zero-native version (say `0.1.0`; `zn build` stops when one dif
 2. **Android (`android/app/build.gradle.kts`):** `implementation("io.github.zero-native:plugin-<name>:0.1.0")`, from
    Maven Central. No `settings.gradle.kts` change. A Firebase plugin also applies the Gradle file from npm, at the end
    of that file: `apply(from = "../../node_modules/@zeronative/firebase-app/firebase.gradle.kts")`
-   ([its README](../../plugins/firebase-app/README.md)).
+   ([its README](../../plugins/firebase-app/README.md)). That file is only in `@zeronative/firebase-app`, which the
+   other Firebase plugins don't bring on npm, so add it too: `bun add --exact @zeronative/firebase-app@0.1.0`.
 3. **iOS:** in Xcode, the plugin's `ZnPlugin<Name>` product of the zero-native package on the app target. The Firebase
    plugins and Lottie come from `https://github.com/zero-native/zero-native-firebase` and
    `https://github.com/zero-native/zero-native-lottie`, added at the same exact version.
