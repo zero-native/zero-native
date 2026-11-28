@@ -736,7 +736,7 @@ What compiles now that failed before ([svg.ts](../compiler/src/svg.ts), tokens i
   `filter="url(#…)"` or a mask then hides the text, a CSS filter function (`filter: drop-shadow(…)` or `blur(…)`) is
   dropped with no warning, and `clipPathUnits="objectBoundingBox"` fails the build. Set `filterUnits`, `maskUnits` or
   `clipPathUnits` to `userSpaceOnUse` and give `x`, `y`, `width` and `height`, as
-  [filter-blend.svg](../examples/sample/src/svg/r13/filter-blend.svg:16) does.
+  [filter-blend.svg](../examples/sample/src/svg/r13/filter-blend.svg#L16) does.
 - **Clips** with `clipPathUnits="objectBoundingBox"` on a group now use the group's box.
 
 On the phone ([ZnSvgEffects.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvgEffects.kt)):
