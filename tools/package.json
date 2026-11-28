@@ -1,7 +1,7 @@
 {
   "name": "@zeronative/cli",
   "version": "0.0.0",
-  "description": "The zn command: build a zero-native app's JS bundle, live reload, and OTA releases (runs on Bun)",
+  "description": "The zn command: start a zero-native app, build its JS bundle, live reload, and OTA releases (runs on Bun)",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -17,6 +17,7 @@
     "zn.ts",
     "zn-build.ts",
     "zn-dev.ts",
+    "zn-new.ts",
     "hermesc.ts",
     "bundle-info.ts",
     "updates/cli.ts",
@@ -25,6 +26,7 @@
     "ota/decide.ts",
     "ota/signing.ts",
     "ota/store.ts",
+    "templates",
     "README.md",
     "LICENSE",
     "NOTICE"

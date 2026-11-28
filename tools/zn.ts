@@ -3,11 +3,13 @@
 // Each command runs the tool from this checkout, in the folder you are in.
 //
 // Two ways to have it:
-//   - from npm: `@zeronative/cli` as a dev dependency of the app (this folder is the package; `zn new`, `zn ota` and
-//     `zn server` need a zero-native checkout and say so);
+//   - from npm: `@zeronative/cli` as a dev dependency of the app (this folder is the package; `zn ota` and `zn server`
+//     need a zero-native checkout and say so), or `bunx --package @zeronative/cli zn new my-app` for a new app;
 //   - from a checkout, once per computer (from the zero-native root):  bun link  then  bun link zero-native -g
 // Then from an app folder:
-//   zn new <dir> [--name N] [--id ID] [--ios cmake|packages]   a new app outside this repo, from templates/app (tools/zn-new.ts)
+//   zn new <dir> [--name N] [--id ID] [--ios cmake|packages] [--from npm|checkout]
+//                              a new app outside this repo, from templates/app (tools/zn-new.ts): from npm, on the
+//                              published packages; from a checkout, on that checkout (or on npm with --from npm)
 //   zn dev [appDir] [--lan]    live reload to the phone or the iOS simulator (tools/zn-dev.ts); appDir defaults to this
 //                              folder; --lan: also a real iPhone on the same Wi-Fi (Bonjour)
 //   zn build <appDir> ...      build the app's JS bundle (tools/zn-build.ts)
@@ -21,7 +23,8 @@ import { existsSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 
 // The CLI's own files sit next to this one (tools/ in a checkout, the package's folder from npm). The checkout's root
-// is one up, and only a checkout has templates/app (zn new), tools/ota/cli.ts and server/.
+// is one up, and only a checkout has tools/ota/cli.ts and server/. zn new's templates are in both (from npm, in the
+// package: tools/pack.ts).
 const here = import.meta.dir
 const root = resolve(here, "..")
 const checkout = existsSync(join(root, "templates/app")) && existsSync(join(root, "server/src/local.ts"))
@@ -49,8 +52,8 @@ function run(script: string, args: string[]): never {
 function help(): never {
   console.log(`zn: zero-native tools (from ${checkout ? root : here})
 
-  zn new <dir> [--name N] [--id ID] [--ios cmake|packages]
-                             start a new app outside this repo (iOS and Android hosts, two screens)
+  zn new <dir> [--name N] [--id ID] [--ios cmake|packages] [--from npm|checkout]
+                             start a new app (iOS and Android hosts, two screens)
   zn dev [appDir] [--lan]    live reload to the phone or the iOS simulator; appDir defaults to this folder;
                              --lan: also a real iPhone on the same Wi-Fi
   zn build <appDir> ...      build the app's JS bundle
@@ -64,7 +67,7 @@ function help(): never {
 
 switch (cmd) {
   case "new":
-    run(repoTool("tools/zn-new.ts", "zn new"), rest)
+    run(tool("zn-new.ts"), rest)
   case "dev": {
     // zn-dev.ts defaults to the sample app; from an app folder, the app is this folder (or its app/ folder, as in ZeroBill).
     const cwd = process.cwd()
