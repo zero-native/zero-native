@@ -524,4 +524,13 @@ class ZnCanvasTest {
         assertEquals(1, parsed.ops.size)
         assertTrue(parsed.ops[0] is CanvasOp.PathOp)
     }
+
+    @Test
+    fun aBooleanFontWeightIsNormalWithAWarning() {
+        // A43: it was dropped with no warning.
+        val parsed = parseCanvasCommands("""[{"type": "text", "text": "a", "x": 0, "y": 10, "options": {"fontWeight": true}}]""")
+        assertEquals(1, parsed.ops.size)
+        assertNull((parsed.ops[0] as CanvasOp.TextOp).fontWeight)
+        assertEquals(listOf("command 0: fontWeight must be a number or a string; normal is used"), parsed.errors)
+    }
 }

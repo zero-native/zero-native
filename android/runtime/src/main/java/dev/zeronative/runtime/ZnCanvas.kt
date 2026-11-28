@@ -515,7 +515,11 @@ private class CanvasParser(private val d: Float) {
         "bold" -> 700
         is Number -> finite(fw.toDouble(), "fontWeight").toInt().coerceIn(1, 1000)
         is String -> fw.toIntOrNull()?.coerceIn(1, 1000) ?: run { error("fontWeight \"$fw\" is not known; normal is used"); null }
-        else -> null
+        // A boolean, an object or an array: normal, with a warning (it was dropped silently before, A43).
+        else -> {
+            error("fontWeight must be a number or a string; normal is used")
+            null
+        }
     }
 
     private fun fontSize(opts: JSONObject?): Float {
