@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.Density
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -109,20 +110,16 @@ class ZnMotionTest {
     }
 
     @Test
-    fun theLiftIsASampleSoAFingerHeldStillHasNoSpeed() {
-        // A67: PanRec adds the lift to its tracker. Compose's tracker (the one PanRec uses) then gives no speed after a
-        // still finger, and still gives the speed of a quick flick.
-        fun track(liftAt: Long, withLift: Boolean): Float {
-            val vt = androidx.compose.ui.input.pointer.util.VelocityTracker()
-            for (i in 0..5) vt.addPosition(i * 10L, androidx.compose.ui.geometry.Offset(i * 20f, 0f)) // 2000 dp/s
-            if (withLift) vt.addPosition(liftAt, androidx.compose.ui.geometry.Offset(100f, 0f))
-            return vt.calculateVelocity().x
-        }
-        // Held still 300 ms, then lifted: without the lift the last moves' speed is kept.
-        assertTrue(track(350L, false) > 1000f)
-        assertEquals(0f, track(350L, true), 0f)
-        // Lifted right after the moves: still a flick.
-        assertTrue(track(58L, true) > 1000f)
+    fun aFingerLiftedAfterAPauseHasNoSpeed() {
+        // A67: PanRec gives no speed when the lift comes more than 40 ms after the last move (a finger held still).
+        // The lift is not a tracker sample: its movement is in the element's old place, so a quick flick pointed
+        // backward (seen on the emulator 2026-11-28).
+        assertTrue(znPanLiftIsStill(liftAt = 1350L, lastMoveAt = 1050L)) // held 300 ms
+        assertTrue(znPanLiftIsStill(liftAt = 1091L, lastMoveAt = 1050L))
+        assertFalse(znPanLiftIsStill(liftAt = 1090L, lastMoveAt = 1050L))
+        assertFalse(znPanLiftIsStill(liftAt = 1058L, lastMoveAt = 1050L)) // a flick: lifted right after the moves
+        assertFalse(znPanLiftIsStill(liftAt = 0L, lastMoveAt = 1050L)) // no lift seen (cancel)
+        assertFalse(znPanLiftIsStill(liftAt = 1350L, lastMoveAt = 0L)) // no move after the start
     }
 
     private fun pan(o: String): ZnGesture = ZnGesture.make(800, JSONObject(o)).also { it.site.update(80f, 60f, 400f, 800f) }
