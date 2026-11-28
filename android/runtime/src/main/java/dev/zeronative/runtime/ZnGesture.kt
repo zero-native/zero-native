@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.onClick
@@ -1519,9 +1520,10 @@ private class ZnArbiter(root: ZnGesture, downAt: Long) {
 /**
  * The modifier for a node with `gesture={g}`: its size for "%" coordinates, the pointer handling, the Back-edge
  * exclusion for horizontal drags, nested scroll for "after-edge", and TalkBack actions. Placed inside the node's
- * graphicsLayer, so the touch area moves with the node.
+ * graphicsLayer, so the touch area moves with the node. [hasOwnLabel]: the node has its own accessibilityLabel (then a
+ * slider reads that, not the gesture's a11yLabel).
  */
-internal fun Modifier.znGesture(g: ZnGesture, view: View, layer: ZnLayer?): Modifier {
+internal fun Modifier.znGesture(g: ZnGesture, view: View, layer: ZnLayer?, hasOwnLabel: Boolean = false): Modifier {
     var m = this.onPlaced { c ->
         g.coords = c
         for (leaf in g.leaves) leaf.coords = c
@@ -1680,6 +1682,9 @@ internal fun Modifier.znGesture(g: ZnGesture, view: View, layer: ZnLayer?): Modi
                 val v = (if (onX) s.x else s.y) ?: return@let
                 val p = ((v.value - lo) / (hi - lo)).let { if (onX) it else 1f - it }
                 progressBarRangeInfo = ProgressBarRangeInfo((p * 100f).coerceIn(0f, 100f), 0f..100f, steps = 9)
+                // Its name, as iOS (the node's label, else the gesture's): setProgress's label only names the action.
+                // Not when the node has its own label: descriptions add up, and TalkBack would read both.
+                if (!hasOwnLabel) s.a11yLabel?.let { contentDescription = it }
                 setProgress(s.a11yLabel) { percent ->
                     val q = percent.coerceIn(0f, 100f) / 100f
                     val to = (lo + (if (onX) q else 1f - q) * (hi - lo)).coerceIn(min(lo, hi), max(lo, hi))

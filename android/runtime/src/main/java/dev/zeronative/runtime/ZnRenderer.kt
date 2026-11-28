@@ -1314,7 +1314,7 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
         val layout = if (s.onLayout != 0) ZnOnLayoutElement(inst.id, s.onLayout, density) else null
         val site = layer?.site?.takeIf { siteUsed }
         var gestureMod: Modifier? = when {
-            gesture != null -> Modifier.znGesture(gesture, view, layer).then(if (site != null) Modifier.znSite(site, view) else Modifier)
+            gesture != null -> Modifier.znGesture(gesture, view, layer, hasOwnLabel = (aLabel ?: s.accessibilityLabel) != null).then(if (site != null) Modifier.znSite(site, view) else Modifier)
             site != null -> Modifier.znSite(site, view)
             else -> null
         }
