@@ -349,4 +349,33 @@ class ZnMotionTest {
             ZnMotion.dispose(971)
         }
     }
+
+    /**
+     * useTilt's last user going (or a reload) forgets the lean and lets go of the activity (A78): the next user starts
+     * from flat, as on iOS, and the lifecycle observer doesn't stay on an old activity.
+     */
+    @Test
+    fun theLastTiltUserGoingForgetsTheLeanAndTheActivity() {
+        fun field(name: String) = ZnTilt::class.java.getDeclaredField(name).apply { isAccessible = true }
+        val removed = ArrayList<androidx.lifecycle.LifecycleObserver>()
+        val owner = object : androidx.lifecycle.LifecycleOwner {
+            override val lifecycle = object : androidx.lifecycle.Lifecycle() {
+                override val currentState = State.RESUMED
+                override fun addObserver(observer: androidx.lifecycle.LifecycleObserver) {}
+                override fun removeObserver(observer: androidx.lifecycle.LifecycleObserver) { removed.add(observer) }
+            }
+        }
+        for (end in listOf<() -> Unit>({ ZnTilt.remove(981) }, { ZnTilt.reset() })) {
+            removed.clear()
+            ZnTilt.add(981, ZnValue(982, 0f), ZnValue(983, 0f))
+            field("sx").setFloat(ZnTilt, 0.6f)
+            field("sy").setFloat(ZnTilt, -0.4f)
+            field("observing").set(ZnTilt, owner)
+            end()
+            assertEquals(0f, field("sx").getFloat(ZnTilt), 0f)
+            assertEquals(0f, field("sy").getFloat(ZnTilt), 0f)
+            assertNull(field("observing").get(ZnTilt))
+            assertEquals(1, removed.size)
+        }
+    }
 }

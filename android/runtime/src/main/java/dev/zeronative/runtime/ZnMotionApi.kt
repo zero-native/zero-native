@@ -148,7 +148,19 @@ internal object ZnTilt : SensorEventListener {
 
     fun remove(id: Int) {
         users.remove(id)
-        if (users.isEmpty()) stop()
+        if (users.isEmpty()) idle()
+    }
+
+    /**
+     * No users left: stop listening, forget the lean (the next useTilt starts from flat, not from this one's lean, as on
+     * iOS) and let go of the activity, so the observer doesn't stay on it (A78).
+     */
+    private fun idle() {
+        stop()
+        sx = 0f
+        sy = 0f
+        observing?.lifecycle?.removeObserver(lifecycle)
+        observing = null
     }
 
     private fun update() {
@@ -189,6 +201,6 @@ internal object ZnTilt : SensorEventListener {
 
     fun reset() {
         users.clear()
-        stop()
+        idle()
     }
 }
