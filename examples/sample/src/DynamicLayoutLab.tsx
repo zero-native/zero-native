@@ -31,6 +31,11 @@ function DataCard(props: { loading: boolean; error: boolean; data: { items: numb
   )
 }
 
+// A26: a component whose root flex comes from its own prop (a slot in the component's instance, not the parent's).
+function FlexCard(props: { wide: boolean }) {
+  return <Box style={{ flex: props.wide ? 3 : 1, minWidth: 28, minHeight: 28, backgroundColor: "#A5B4FC", borderRadius: 4 }} />
+}
+
 export function DynamicLayoutLabScreen() {
   const expanded = signal(false)
   const animWidth = signal(40)
@@ -355,6 +360,15 @@ export function DynamicLayoutLabScreen() {
               <Box style={{ flex: 1, height: 28, backgroundColor: "#6366F1", borderRadius: 4 }} />
               <Box style={{ flex: wideAll() ? 3 : 1, height: 28, backgroundColor: "#A5B4FC", borderRadius: 4 }} />
             </Row>
+            {/* A26: the same 1:1 or 1:3, with a component (FlexCard) as the second child, in a Row and in a Column. */}
+            <Row testID="dl7-flex-comp" style={{ gap: 4, height: 28 }}>
+              <Box style={{ flex: 1, height: 28, backgroundColor: "#6366F1", borderRadius: 4 }} />
+              <FlexCard wide={wideAll()} />
+            </Row>
+            <Column testID="dl7-flex-comp-col" style={{ gap: 4, height: 120 }}>
+              <Box style={{ flex: 1, backgroundColor: "#6366F1", borderRadius: 4 }} />
+              <FlexCard wide={wideAll()} />
+            </Column>
             {/* An absolute dot whose start moves on a timer (the Stack never changes size); top / bottom toggle. */}
             <Stack testID="dl7-track" style={{ height: 48, backgroundColor: "#F1F5F9", borderRadius: 8 }}>
               <Box
