@@ -332,24 +332,28 @@ after that. Firebase stopped publishing to CocoaPods in October 2026. SwiftPM on
 
 ## 7. The release workflow
 `.github/workflows/release.yml` (written 2026-11-20; how to use it: [releasing.md](releasing.md)), run on a pushed tag
-`v*`, or by hand as a dry run that uploads nothing. Helpers: `tools/check-release.ts` (the version and Hermes checks,
-and `--set` to write a version), `tools/publish-npm.ts` (dependency order, skips what npm has), `tools/release-notes.ts`.
-The existing CI (`ci.yml`) stays as it is.
+`v*`, or by hand as a dry run that uploads nothing. Helpers: `tools/check-release.ts` (the version, Hermes and
+CHANGELOG.md checks, and `--set` to write a version), `tools/publish-npm.ts` (dependency order, skips what npm has),
+`tools/release-notes.ts`. The existing CI (`ci.yml`) is separate; since 2026-11-28 its js job also runs
+`bun run check:links`.
 
 1. **check** (Linux): `bun install --frozen-lockfile`, `bun run sample:js`, `bun run test`, the version script (§6).
-2. **npm** (Linux, environment `release`, after check and ios): `npm publish --access public` for each package, in
-   dependency order: core, template, ui, compiler, plugins, cli. Provenance comes with trusted publishing.
+2. **npm** (Linux, environment `release`, after check, ios and maven): `npm publish --access public` for each package,
+   in dependency order: core, template, ui, compiler, plugins, cli. Provenance comes with trusted publishing. It waits
+   for maven because an npm version can never be used again and the signed Maven files are first made at a release.
 3. **maven** (Linux, environment `release`, after check and ios): JDK 21, the Android SDK as in `ci.yml`, then
    `./gradlew publishToMavenCentral` for the runtime and the 19 plugins, release variant, all four CPU types. The
    deployment waits in the portal until it is published (by hand at first).
 4. **ios** (macOS, Xcode 26): build the sample (`ios/SamplePackage`) from the Swift packages, for the simulator and
    an iPhone. Nothing is uploaded for the main repo: its tag is its SwiftPM release.
    It also makes and checks the plugin package copies. The publishing jobs (2, 3, 5) start only after check and ios
-   pass. A fix after the tag ships as the next patch ([releasing.md](releasing.md), "If a release fails partway").
+   pass; npm (2) also after maven (3). A Central Portal rejection after maven is green is still caught by hand. A fix
+   after the tag ships as the next patch ([releasing.md](releasing.md), "If a release fails partway").
 5. **plugin-packages** (macOS, environment `release`, after the main tag exists):
    `bun run tools/make-plugin-packages.ts --version <version>`, check each copy in `build/plugin-packages/<name>`
    with `swift package dump-package` (no copy is built before it is pushed), then commit it to `zero-native-<name>`
    (`zero-native-firebase`, `zero-native-lottie`) and tag it with the same version. Needs a token or deploy keys that can push to those two repos (§4).
+   On a re-run, a repo whose tag already has the same files is skipped; one whose tag has other files stops the job.
 6. **github-release**: notes with the four contract numbers, links to the npm packages, Maven artifacts and the Swift
    packages.
 
@@ -421,8 +425,8 @@ done. Until then the versions stay `0.0.0`.
 1. CI green for Android, iOS and JS.
 2. Core tests pass on a real Android phone. **Done 2026-11-20** (Lava: 167 checks, 0 failed).
 3. Docs re-checked, no dead links. **Links done 2026-11-28:** `bun run check:links` (tools/check-links.ts) finds no
-   bad link in the repo's markdown. The README's and the guides' "Android only" and "iOS planned" lines were checked
-   against ios/ the same day. Run it again before the tag.
+   bad link in the repo's markdown, and CI's js job runs it on every push and pull request. The README's and the
+   guides' "Android only" and "iOS planned" lines were checked against ios/ the same day. Run it again before the tag.
 4. npm pack check passes (`bun run tools/pack.ts`). **Done** (CI runs it).
 5. Maven local check: an app outside the repo builds from `mavenLocal()`. **Done 2026-11-20** (Windows, §2.2).
 6. Hermes zip released, `Package.swift` on its url ([releasing.md](releasing.md)). **Done 2026-11-20**
@@ -438,8 +442,8 @@ done. Until then the versions stay `0.0.0`.
    secrets): the checks and tests passed ("ready to release 0.0.0: 25 packages ... Hermes 260318099.0.5 everywhere"),
    `npm publish --dry-run` for all 25, "20 artifacts in mavenLocal", the package sample built for the simulator and
    an iPhone from the released Hermes, both plugin package copies valid; the GitHub Release skipped. `release.yml`
-   changed on 2026-11-28 (npm, maven and plugin-packages after ios; ios checks the plugin copies): run the dry run
-   again.
+   changed on 2026-11-28 (npm, maven and plugin-packages after ios; ios checks the plugin copies; then npm after
+   maven, and a plugin-packages re-run skips a repo already tagged with the same files): run the dry run again.
 10. **Done (2026-11-21).** Pavan put the six secrets in the GitHub `release` environment (NPM_TOKEN, SIGNING_KEY, SIGNING_KEY_PASSWORD, CENTRAL_USERNAME, CENTRAL_PASSWORD, PLUGIN_REPOS_TOKEN).
 11. Pavan decides the version and gives the go for the first real publish. The version is **0.1.0** (decided
     2026-11-28); the go is still to come.
