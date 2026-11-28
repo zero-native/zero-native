@@ -210,12 +210,96 @@ final class ChecksLabTests: ZnUITestCase {
         }
     }
 
+    /// h) A Switch turned 40° about Y and a Checkbox scaled 1.5 times take taps in their touch area as drawn: one turn
+    /// for a tap 4 pt inside each drawn edge (8 pt at the turned one's top and bottom: its near edge is 52 pt tall, its
+    /// middle less), none 12 or 24 pt past it. The watch maps the finger to the area through the transforms
+    /// (location(in:)), as SwiftUI does for the Button.
+    func testTurnedAndScaledTakeTapsInTheirAreaAsDrawn() {
+        let reach = id("reach-drawn-status")
+        var turns = [0, 0]
+        for (n, (testID, size)) in [("reach-turned-switch", CGSize(width: 37, height: 52)),
+                                    ("reach-scaled-check", CGSize(width: 72, height: 72))].enumerated() {
+            let ctl = reveal(id(testID))
+            let f = ctl.frame
+            // The element's frame is the area as drawn: 48 x 48 turned (37 wide, its near edge 52 tall), or 72 x 72.
+            XCTAssertTrue(abs(f.width - size.width) < 3 && abs(f.height - size.height) < 3, "\(testID)'s frame is \(f)")
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            func tap(_ x: CGFloat, _ y: CGFloat) { origin.withOffset(CGVector(dx: x, dy: y)).tap() }
+            func said() -> String { "turned \(turns[0]) · scaled \(turns[1])" }
+            for d: CGFloat in [12, 24] {
+                for (side, x, y) in [("left of", f.minX - d, f.midY), ("right of", f.maxX + d, f.midY),
+                                     ("above", f.midX, f.minY - d), ("below", f.midX, f.maxY + d)] {
+                    tap(x, y)
+                    Thread.sleep(forTimeInterval: 0.3)
+                    XCTAssertEqual(reach.label, said(), "a tap \(Int(d)) pt \(side) \(testID)'s drawn area turned it")
+                }
+            }
+            let v: CGFloat = n == 0 ? 8 : 4
+            for (side, x, y) in [("left", f.minX + 4, f.midY), ("right", f.maxX - 4, f.midY),
+                                 ("top", f.midX, f.minY + v), ("bottom", f.midX, f.maxY - v)] {
+                tap(x, y)
+                turns[n] += 1
+                waitLabel(reach, said(), timeout: 3)
+                Thread.sleep(forTimeInterval: 0.4)
+                XCTAssertEqual(reach.label, said(), "a tap inside \(testID)'s drawn \(side) edge turned it more than once")
+            }
+        }
+    }
+
+    /// h) The halo shows only for a press that will turn it: none while a finger is held 12 pt left of or 16 pt above
+    /// the touch area (which turns nothing), and it shows while one is held 4 pt inside its left or top edge (which
+    /// turns it at the lift). Read from the screen's pixels 16 pt above the control's middle: in the halo (radius 20)
+    /// but off the drawn switch (20 pt tall) and box (20 x 20); black at 16 % on the section's white is about 214.
+    func testHaloOnlyForATouchThatTurnsIt() {
+        let reach = id("reach-status")
+        var turns = [0, 0]
+        for (n, testID) in ["reach-switch", "reach-check"].enumerated() {
+            let f = reveal(id(testID)).frame
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            for (place, x, y, turnsIt) in [("12 pt left of", f.minX - 12, f.midY, false), ("16 pt above", f.midX, f.minY - 16, false),
+                                           ("4 pt inside the left edge of", f.minX + 4, f.midY, true),
+                                           ("4 pt inside the top edge of", f.midX, f.minY + 4, true)] {
+                let grey = pressedGrey(origin.withOffset(CGVector(dx: x, dy: y)), at: CGPoint(x: f.midX, y: f.midY - 16))
+                if turnsIt {
+                    XCTAssertTrue(grey < 232, "no halo while held \(place) \(testID)'s touch area (\(grey))")
+                    turns[n] += 1
+                } else {
+                    XCTAssertTrue(grey > 246, "a halo while held \(place) \(testID)'s touch area (\(grey))")
+                }
+                waitLabel(reach, "switch \(turns[0]) · check \(turns[1])", timeout: 3)
+                Thread.sleep(forTimeInterval: 0.5)  // the halo has gone
+            }
+        }
+    }
+
+    /// The brightest channel at [p] (points) in a screenshot taken 0.6 s into a 1.2 s press at [c]: on another
+    /// thread, as press(forDuration:) holds this one until the lift.
+    private func pressedGrey(_ c: XCUICoordinate, at p: CGPoint) -> Int {
+        var shot: XCUIScreenshot?
+        let taken = DispatchSemaphore(value: 0)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.6) {
+            shot = XCUIScreen.main.screenshot()
+            taken.signal()
+        }
+        c.press(forDuration: 1.2)
+        taken.wait()
+        guard let image = shot?.image, let cg = image.cgImage, let data = cg.dataProvider?.data,
+              let bytes = CFDataGetBytePtr(data) else {
+            XCTFail("no screenshot")
+            return 0
+        }
+        let scale = CGFloat(cg.width) / image.size.width
+        let i = Int(p.y * scale) * cg.bytesPerRow + Int(p.x * scale) * (cg.bitsPerPixel / 8)
+        return max(Int(bytes[i]), Int(bytes[i + 1]), Int(bytes[i + 2]))
+    }
+
     /// h) A drag that starts on the Switch or the Checkbox scrolls the page and turns nothing (down: h) is at the end of
     /// the page); one that starts on it and leaves sideways turns nothing either.
     func testDragFromASwitchOrCheckboxTurnsNothing() {
         let reach = id("reach-status")
         // Sideways 150 pt toward the middle: far past the touch area. (90 pt from its middle still turns it, before this
-        // fix and after, as UIKit's buttons, which cancel ~70 pt out; Android cancels at its bounds.)
+        // fix and after (checked once, 2026-11-28), as UIKit's buttons, which cancel ~70 pt out; Android cancels at its
+        // bounds.)
         for (testID, dx) in [("reach-switch", CGFloat(150)), ("reach-check", -150)] {
             let ctl = reveal(id(testID))
             let y0 = ctl.frame.minY

@@ -39,7 +39,7 @@ private struct ZnToggleTap: ViewModifier {
         // a Button touches near it where nothing else takes them (up to 16 pt past the 48 pt area, 2026-11-28), and
         // its action gets no touch point. ZnToggleTouch notes where the finger went down.
         Button {
-            guard takes, touch.mayTurn else { return }
+            guard takes, touch.mayTurn() else { return }
             ctx.send(inst.id, s.onValueChange, .bool(!on))
         } label: {
             content
@@ -70,24 +70,55 @@ private struct ZnToggleTap: ViewModifier {
     }
 }
 
-/// Where the finger went down for a Switch / Checkbox: in its touch area (the probe's bounds, where it is drawn) or
-/// not. A SwiftUI gesture can't note it: a drag of no distance beside the Button stopped a Scroll from scrolling when
-/// the finger went down on the control (2026-11-28). So a recognizer on the window that only watches, as ZnTouchWatch.
+/// Where each finger went down for a Switch / Checkbox: in its touch area (the probe's bounds, where it is drawn) or
+/// near it (40 pt round it, where SwiftUI may still give its Button the touch: it took them up to 16 pt past it).
+/// Fingers further away tell nothing. A SwiftUI gesture can't note it: a drag of no distance beside the Button stopped
+/// a Scroll from scrolling when the finger went down on the control (2026-11-28). So a recognizer on the window that
+/// only watches, as ZnTouchWatch.
 @Observable
 final class ZnToggleTouch {
-    /// A finger went down in the touch area and is still down (the halo shows only then).
-    var downIn = false
-    /// Whether the last finger went down in the area; nil: none yet.
-    @ObservationIgnored var lastIn: Bool?
-    /// When it lifted; nil while it is down.
-    @ObservationIgnored var upAt: CFTimeInterval?
+    /// A finger that went down in the touch area is still down (the halo shows only then).
+    private(set) var downIn = false
+    /// The fingers now down near it, each with whether it went down in the area.
+    @ObservationIgnored private var down: [ObjectIdentifier: Bool] = [:]
+    /// The last of them to lift: whether it went down in the area, and when it lifted (nil once an action used it).
+    @ObservationIgnored private var lastIn = false
+    @ObservationIgnored private var upAt: CFTimeInterval?
 
-    /// The Button's action may turn the control: its finger went down in the area, or no finger lifted in the last
-    /// 0.5 s (a press with no touch point: a keyboard's).
-    var mayTurn: Bool {
-        guard let lastIn else { return true }
-        if let upAt, CACurrentMediaTime() - upAt > 0.5 { return true }
-        return lastIn
+    func began(_ t: UITouch, inArea: Bool) {
+        down[ObjectIdentifier(t)] = inArea
+        changed()
+    }
+
+    func ended(_ t: UITouch) {
+        guard let inArea = down.removeValue(forKey: ObjectIdentifier(t)) else { return }
+        lastIn = inArea
+        upAt = CACurrentMediaTime()
+        changed()
+    }
+
+    /// No finger is down any more (the watch was reset, or moved to another window).
+    func clear() {
+        down.removeAll()
+        changed()
+    }
+
+    private func changed() {
+        let v = down.values.contains(true)
+        if downIn != v { downIn = v }
+    }
+
+    /// The Button's action may turn the control: a finger that went down in the area is still down, or is the one
+    /// that just lifted (SwiftUI may run the action before or after the watch sees the lift). Not for one that went
+    /// down beside it. With no finger near it now and none lifted in the last 0.5 s, it is a press with no touch
+    /// point (a keyboard's): it turns. A lift is used once, so a keyboard press right after a tap beside it turns too.
+    func mayTurn() -> Bool {
+        if downIn { return true }
+        if let upAt, CACurrentMediaTime() - upAt <= 0.5 {
+            self.upAt = nil
+            return lastIn
+        }
+        return down.isEmpty
     }
 }
 
@@ -122,6 +153,7 @@ final class ZnToggleTouchProbeView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        watch.touch?.clear()
         watch.view?.removeGestureRecognizer(watch)
         window?.addGestureRecognizer(watch)
     }
@@ -130,7 +162,6 @@ final class ZnToggleTouchProbeView: UIView {
 final class ZnToggleTouchWatch: UIGestureRecognizer {
     weak var probe: UIView?
     var touch: ZnToggleTouch?
-    private var first: UITouch?
 
     init() {
         super.init(target: nil, action: nil)
@@ -139,29 +170,31 @@ final class ZnToggleTouchWatch: UIGestureRecognizer {
         delaysTouchesEnded = false
     }
 
-    // The first finger only (a second one doesn't move where the press began).
+    // Every finger (a second one, while another rests anywhere, still turns it). location(in:) follows the
+    // transforms between the window and the probe (a turned or scaled parent).
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        guard first == nil, let t = touches.first, let probe, let touch else { return }
-        first = t
-        let inArea = probe.bounds.contains(t.location(in: probe))
-        touch.lastIn = inArea
-        touch.upAt = nil
-        touch.downIn = inArea
+        guard let probe, let touch else { return }
+        let area = probe.bounds
+        for t in touches {
+            let p = t.location(in: probe)
+            guard area.insetBy(dx: -40, dy: -40).contains(p) else { continue }
+            touch.began(t, inArea: area.contains(p))
+        }
     }
 
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { lifted(touches) }
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { lifted(touches) }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { lifted(touches, event) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { lifted(touches, event) }
 
-    private func lifted(_ touches: Set<UITouch>) {
-        guard let t = first, touches.contains(t) else { return }
-        touch?.upAt = CACurrentMediaTime()
-        touch?.downIn = false
-        state = .failed
+    // It watches until the last finger is up; then it fails, so it is reset for the next touch.
+    private func lifted(_ touches: Set<UITouch>, _ event: UIEvent) {
+        for t in touches { touch?.ended(t) }
+        let up = (event.allTouches ?? touches).allSatisfy { $0.phase == .ended || $0.phase == .cancelled }
+        if up { state = .failed }
     }
 
     override func reset() {
         super.reset()
-        first = nil
+        touch?.clear()
     }
 
     override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
