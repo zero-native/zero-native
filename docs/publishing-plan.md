@@ -290,8 +290,8 @@ requests never sees them.
   whether `bun publish` supports OIDC and provenance yet.
 - The trusted publisher is set in each package's settings on npmjs.com. So the package must exist first: the very
   first publish of each name needs a token, made by an owner by hand (granular tokens last at most 90 days). The docs
-  don't say this outright; it follows from where the setting lives. [check] That token's settings are in
-  [releasing.md](releasing.md) (`NPM_TOKEN`).
+  don't say this outright; it follows from where the setting lives. [check]
+- That token's settings are in [releasing.md](releasing.md) (`NPM_TOKEN`).
 - Classic npm tokens were turned off in late 2025, so a long-lived token is not an option anyway.
 
 ### 5.2 Maven: GPG
@@ -342,14 +342,14 @@ The existing CI (`ci.yml`) stays as it is.
 3. **maven** (Linux, environment `release`, after check and ios): JDK 21, the Android SDK as in `ci.yml`, then
    `./gradlew publishToMavenCentral` for the runtime and the 19 plugins, release variant, all four CPU types. The
    deployment waits in the portal until it is published (by hand at first).
-4. **ios** (macOS, Xcode 26): build the Swift packages for the simulator and a device (`xcodebuild` on the packages'
-   products), and build the sample from them. Nothing is uploaded for the main repo: its tag is its SwiftPM release.
+4. **ios** (macOS, Xcode 26): build the sample (`ios/SamplePackage`) from the Swift packages, for the simulator and
+   an iPhone. Nothing is uploaded for the main repo: its tag is its SwiftPM release.
    It also makes and checks the plugin package copies. The publishing jobs (2, 3, 5) start only after check and ios
    pass. A fix after the tag ships as the next patch ([releasing.md](releasing.md), "If a release fails partway").
 5. **plugin-packages** (macOS, environment `release`, after the main tag exists):
-   `bun run tools/make-plugin-packages.ts --version <version>`, build each copy in `build/plugin-packages/<name>`
-   against the tagged main repo, then commit it to `zero-native-<name>` (`zero-native-firebase`, `zero-native-lottie`)
-   and tag it with the same version. Needs a token or deploy keys that can push to those two repos (§4).
+   `bun run tools/make-plugin-packages.ts --version <version>`, check each copy in `build/plugin-packages/<name>`
+   with `swift package dump-package` (no copy is built before it is pushed), then commit it to `zero-native-<name>`
+   (`zero-native-firebase`, `zero-native-lottie`) and tag it with the same version. Needs a token or deploy keys that can push to those two repos (§4).
 6. **github-release**: notes with the four contract numbers, links to the npm packages, Maven artifacts and the Swift
    packages.
 
@@ -437,7 +437,9 @@ done. Until then the versions stay `0.0.0`.
 9. `release.yml` dry-run. **Done 2026-11-20** (run 44740469600 on 73bdc61, by hand, so a dry run on this repo with no
    secrets): the checks and tests passed ("ready to release 0.0.0: 25 packages ... Hermes 260318099.0.5 everywhere"),
    `npm publish --dry-run` for all 25, "20 artifacts in mavenLocal", the package sample built for the simulator and
-   an iPhone from the released Hermes, both plugin package copies valid; the GitHub Release skipped.
+   an iPhone from the released Hermes, both plugin package copies valid; the GitHub Release skipped. `release.yml`
+   changed on 2026-11-28 (npm, maven and plugin-packages after ios; ios checks the plugin copies): run the dry run
+   again.
 10. **Done (2026-11-21).** Pavan put the six secrets in the GitHub `release` environment (NPM_TOKEN, SIGNING_KEY, SIGNING_KEY_PASSWORD, CENTRAL_USERNAME, CENTRAL_PASSWORD, PLUGIN_REPOS_TOKEN).
 11. Pavan decides the version and gives the go for the first real publish. The version is **0.1.0** (decided
     2026-11-28); the go is still to come.
