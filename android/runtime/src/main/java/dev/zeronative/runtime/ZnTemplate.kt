@@ -533,6 +533,13 @@ class ZnNodeSpec internal constructor(
     /** Something of registry 24's layer is used: the layer sets 3D turns and blur too. */
     val hasDepth = rotateX != 0f || rotateY != 0f || blurRadius != 0f || rotateXSlot != NONE || rotateYSlot != NONE ||
         cameraDistanceSlot != NONE || blurRadiusSlot != NONE || enter?.turns == true || exit?.turns == true
+    /**
+     * A114: it can turn in 3D (rotateX / rotateY, or a turning enter / exit preset) and has no shadow or blur, so its
+     * chain gets a clip layer of the drawn shape ([ZnTurnedShape]) and takes taps only where it is drawn. Not with a
+     * shadow or blur: the clip would cut them off (those keep the old, too wide touch area).
+     */
+    val turnClip = (rotateX != 0f || rotateY != 0f || rotateXSlot != NONE || rotateYSlot != NONE ||
+        enter?.turns == true || exit?.turns == true) && elevation == 0f && blurRadius == 0f && blurRadiusSlot == NONE
     val hasTransformSlots = scaleSlot != NONE || scaleXSlot != NONE || scaleYSlot != NONE || translateXSlot != NONE ||
         translateYSlot != NONE || rotateSlot != NONE || rotateXSlot != NONE || rotateYSlot != NONE ||
         cameraDistanceSlot != NONE || blurRadiusSlot != NONE
@@ -794,6 +801,23 @@ class ZnNodeSpec internal constructor(
         if (layer != null) {
             // Values that change at runtime (slots, animations): read here, in the draw phase (step 3.6).
             val origin = transformOrigin
+            // A114: an untransformed layer around the turning one, clipped to where the node is drawn, so a tap
+            // outside that shape misses the node (and a TextField in it) and goes to what is under it. Off while
+            // the node is not turned (a flip preset at rest), so it then draws and takes taps as any other node.
+            // Limit: while turned, children drawn outside the node's box are cut off at its drawn edge.
+            if (turnClip) m = m.graphicsLayer {
+                val rx = layer.rotateX()
+                val ry = layer.rotateY()
+                if (rx == 0f && ry == 0f) {
+                    clip = false
+                } else {
+                    clip = true
+                    shape = ZnTurnedShape(
+                        rx, ry, layer.cameraDistance(), layer.rotate(), layer.scaleX(), layer.scaleY(),
+                        layer.translateX(), layer.translateY(), origin,
+                    )
+                }
+            }
             m = m.graphicsLayer {
                 this.alpha = layer.alpha()
                 this.scaleX = layer.scaleX()

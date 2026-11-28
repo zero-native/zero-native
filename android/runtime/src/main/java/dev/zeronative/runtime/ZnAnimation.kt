@@ -46,6 +46,18 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import kotlin.math.cos
+import kotlin.math.sin
 
 // Animation (ARCHITECTURE §10, step 3.6). JS only ever sends target values; native animates to them with the
 // element's own spring or tween. Every animated value is read in the draw phase (graphicsLayer / drawBehind), so a
@@ -242,6 +254,75 @@ internal class ZnLayer(
     /** The node's size, for `self` / `parent` in formulas bound on it (ZnMotion.kt). */
     val site: ZnSite? = null,
 )
+
+/**
+ * A114: where a node turned in 3D is drawn, as its 4 corners in px of its own box (x0, y0 … x3, y3: top-left,
+ * top-right, bottom-right, bottom-left), or null when a corner is at or behind the camera (a huge node turned far).
+ * The same maths as HWUI draws a graphicsLayer with (and iOS's znDepthMatrix, ZnDepth.swift): scale about the origin,
+ * then turn about z ([rotate]), y ([rotateY]: a positive one takes the right edge away), then x ([rotateX]: the top
+ * edge away), the camera [cameraDistance] × 72 px away, back to the origin, then the translation.
+ * [ox], [oy]: the transform origin, 0…1 of the size. Angles in degrees, sizes and translations in px.
+ */
+internal fun znTurnedQuad(
+    w: Float, h: Float, rotateX: Float, rotateY: Float, cameraDistance: Float, rotate: Float,
+    scaleX: Float, scaleY: Float, translateX: Float, translateY: Float, ox: Float, oy: Float,
+): FloatArray? {
+    val d = cameraDistance.coerceAtLeast(0.1f) * 72f
+    val px = w * ox
+    val py = h * oy
+    val ax = Math.toRadians(rotateX.toDouble())
+    val ay = Math.toRadians(rotateY.toDouble())
+    val az = Math.toRadians(rotate.toDouble())
+    val out = FloatArray(8)
+    val xs = floatArrayOf(0f, w, w, 0f)
+    val ys = floatArrayOf(0f, 0f, h, h)
+    for (i in 0 until 4) {
+        // y down, z away from the viewer.
+        val x0 = (xs[i] - px) * scaleX.toDouble()
+        val y0 = (ys[i] - py) * scaleY.toDouble()
+        val x1 = x0 * cos(az) - y0 * sin(az)
+        val y1 = x0 * sin(az) + y0 * cos(az)
+        val x2 = x1 * cos(ay)
+        val z2 = x1 * sin(ay)
+        val y3 = y1 * cos(ax) + z2 * sin(ax)
+        val z3 = -y1 * sin(ax) + z2 * cos(ax)
+        val wp = 1.0 + z3 / d
+        if (wp <= 0.001) return null
+        out[i * 2] = (x2 / wp + px + translateX).toFloat()
+        out[i * 2 + 1] = (y3 / wp + py + translateY).toFloat()
+    }
+    return out
+}
+
+/**
+ * A114: the drawn shape of a node turned in 3D, for an untransformed clip layer around the turning one
+ * (ZnNodeSpec.buildChain). Compose finds the finger's place under a turned layer with a matrix that leaves out the
+ * camera's depth, so a node turned 40° about y took taps over its unturned width / cos 40° (wider than even the
+ * unturned box). Compose does check a clipping layer's outline (isInLayer), so with this around it, a tap outside the
+ * drawn shape goes to what is under the node. A null quad (a corner behind the camera): the whole box, as before.
+ */
+internal class ZnTurnedShape(
+    private val rotateX: Float, private val rotateY: Float, private val cameraDistance: Float, private val rotate: Float,
+    private val scaleX: Float, private val scaleY: Float, private val translateX: Float, private val translateY: Float,
+    private val origin: TransformOrigin,
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val q = with(density) {
+            znTurnedQuad(
+                size.width, size.height, rotateX, rotateY, cameraDistance, rotate, scaleX, scaleY,
+                translateX.dp.toPx(), translateY.dp.toPx(), origin.pivotFractionX, origin.pivotFractionY,
+            )
+        } ?: return Outline.Rectangle(Rect(Offset.Zero, size))
+        val path = Path().apply {
+            moveTo(q[0], q[1])
+            lineTo(q[2], q[3])
+            lineTo(q[4], q[5])
+            lineTo(q[6], q[7])
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
 
 private fun lerp(from: Float, to: Float, t: Float) = from + (to - from) * t
 
