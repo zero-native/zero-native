@@ -55,12 +55,15 @@ class PerfPlugin(
             Log.i(TAG, "Firebase isn't set up in this app (no google-services.json): Performance is off")
             return
         }
-        ZnBundles.watchRunning { label -> PerfState.bundle = PerfRules.attributeValue(label) }
+        val traces = if (screens) ScreenTraces(perf) else null
+        ZnBundles.watchRunning { label ->
+            PerfState.bundle = PerfRules.attributeValue(label)
+            traces?.bundleKnown() // the first screen can come before the label does
+        }
         if (network && !ZnFetch.addInterceptor(NetworkTraces(perf, url))) {
             Log.w(TAG, "a fetch ran before PerfPlugin was registered: no network traces in this process")
         }
-        if (screens) {
-            val traces = ScreenTraces(perf)
+        if (traces != null) {
             traces.watch()
             // The window can come after the first route, and is new when Android makes the Activity again.
             r.activityEvents(object : ZnActivityEvents {
@@ -107,6 +110,7 @@ private class ScreenTraces(private val perf: FirebasePerformance) {
     private val slow = AtomicInteger()
     private val frozen = AtomicInteger()
     private var current: Trace? = null
+    private var labelled = false // the current trace has its zn_bundle
     private var window: Window? = null
     private val frames by lazy { Handler(HandlerThread("zn-perf-frames").apply { start() }.looper) }
     private val listener = Window.OnFrameMetricsAvailableListener { _, m, _ ->
@@ -136,9 +140,23 @@ private class ScreenTraces(private val perf: FirebasePerformance) {
         val name = route?.let(PerfRules::screenTrace) ?: return
         total.set(0); slow.set(0); frozen.set(0)
         current = perf.newTrace(name).apply {
-            PerfState.bundle?.let { putAttribute(PerfRules.ATTR_BUNDLE, it) }
+            val bundle = PerfState.bundle
+            labelled = bundle != null
+            bundle?.let { putAttribute(PerfRules.ATTR_BUNDLE, it) }
             start()
         }
+    }
+
+    /**
+     * The running bundle's label came (main thread): the open screen trace gets it if it started without one. A trace
+     * that has one keeps it when the bundle changes, as iOS does.
+     */
+    fun bundleKnown() {
+        val t = current ?: return
+        if (labelled) return
+        val bundle = PerfState.bundle ?: return
+        t.putAttribute(PerfRules.ATTR_BUNDLE, bundle)
+        labelled = true
     }
 
     /** The listener on the Activity's window (again after the Activity was made anew). Main thread. */
