@@ -133,11 +133,11 @@ Each entry says:
 | A117 | 2026-11-28 | WebSocket (Android) | After 64 open WebSockets, every fetch and every new socket waited until the app restarted (the lab's 80-socket burst showed it) | fixed on Android 2026-11-28 (84183d2, 09e7ab4); API 33 emulator: pass |
 | A118 | 2026-11-28 | Text input (Android) | Next on the last field of a screen moves focus back to the first field (wraps) instead of closing the keyboard | fixed on Android 2026-11-29 |
 | A119 | 2026-11-28 | Motion (Android) | useTilt stops for good after a rotation; leaving its screen never stops the sensor, and the old Activity stays in memory | fixed on Android 2026-11-29 |
-| A120 | 2026-11-28 | Gestures (Android) | pan.snapTo() sends no settle, so onSettle never runs: the cards lab's like / skip buttons leave the card off screen | fixed on branch fix/r3-gesture, waiting for Pavan |
+| A120 | 2026-11-28 | Gestures (Android) | pan.snapTo() sends no settle, so onSettle never runs: the cards lab's like / skip buttons leave the card off screen | fixed 2026-11-29 (Android checked; iOS needs the Mac) |
 | A121 | 2026-11-28 | Sample (shared) | ImpressionsLab's clip-40 counts on a cold open, but the lab says it must never count | held until after the ZeroBill release; answered 2026-11-29: a layout difference (Pavan to decide) |
 | A122 | 2026-11-28 | OTA (Android, dev) | Reinstalling a debug APK with the same versionCode keeps a newer downloaded bundle, so the APK's own JS never runs | fixed on Android 2026-11-29 |
 | A123 | 2026-11-28 | Dev overlay (Android) | Back on a screen's dev error overlay pops the screen under it and leaves the overlay up | fixed on Android 2026-11-29 |
-| A124 | 2026-11-28 | WebSocket (Android) | After our close(), OkHttp's next ping (every 10 s, PAY-5) fails the socket: a server that answers the close late gets error + 1006 instead of a clean close | open: Pavan to decide (pings find dead sockets) |
+| A124 | 2026-11-28 | WebSocket (Android) | After our close(), OkHttp's next ping (every 10 s, PAY-5) fails the socket: a server that answers the close late gets error + 1006 instead of a clean close | won't fix: the pings stay (Pavan 2026-11-29); documented |
 | A125 | 2026-11-28 | Gestures (Android) | A system cancel (a parent takes the touch, a dialog steals focus) ends a pan as a normal release, with speed, and onEnd says cancelled: false | fixed on Android 2026-11-29 |
 | A126 | 2026-11-28 | WebSocket (Android) | Since A117 there is no limit on open WebSockets (one thread each): a JS leak uses threads and file descriptors with no cap | fixed on Android 2026-11-29 |
 | A127 | 2026-11-29 | Maven (Android) | An app on the Maven runtime never had BuildConfig.DEBUG in its debug build | fixed on Android 2026-11-29 |
@@ -1223,7 +1223,7 @@ Each entry says:
   ZnTilt; `dumpsys meminfo` Activities 1.
 
 ## A120. pan.snapTo() sends no settle event, so onSettle never runs (found on Android)
-- **Status:** fixed on branch fix/r3-gesture (2026-11-29, Android and iOS): every way a gesture comes to rest on an anchor sends settle. Not merged: waits for Pavan's answer (settle whenever a card lands, or only after a drag). · iOS 2026-11-28: the same on iOS (snapTo sends no `end` and no `settle`); Pavan to choose (a) or (b) below. *(Earlier: open. Found on the API 33 emulator 2026-11-28; the 77314e5 code is the same (not from the fixes))*
+- **Status:** fixed 2026-11-29 (55ff215, Android and iOS; Pavan chose (a): settle whenever a card lands, whatever moved it): every way a gesture comes to rest on an anchor sends settle: snapTo when it finished (not when cut short), the TalkBack / VoiceOver anchor action, and an after-edge release. Checked on the API 33 emulator in the cards lab: the like and skip buttons count (before: stayed 0), a fast flick counts once, a short drag goes back with no count, and two quick likes count once. The Swift side needs the Mac. · iOS 2026-11-28: the same on iOS (snapTo sends no `end` and no `settle`); Pavan to choose (a) or (b) below. *(Earlier: open. Found on the API 33 emulator 2026-11-28; the 77314e5 code is the same (not from the fixes))*
 - **Problem:** MotionCardsLab's like and skip buttons call `snapTo('right' / 'left')`. The card flies off, but no
   `settle` event comes, so onSettle (which counts and brings the next card) never runs: Liked / Skipped stay 0 and more
   taps do nothing until a restart. A flick that ends on the same anchor does send settle.
@@ -1277,8 +1277,8 @@ Each entry says:
   build or iOS.
 
 ## A124. After our close(), OkHttp's ping fails the socket, so a late close answer becomes an error (found on Android)
-- **Status:** open, Pavan to decide (2026-11-29): turning off the 10 s ping fixes this, but the ping is how an idle socket on a dead mobile connection is found (docs/fetch.md, 3 lab cases). Choose: no pings and a 30 s close wait, or keep the pings and document the late close. *(Earlier: open, Pavan to decide. Found on the API 33 emulator 2026-11-28 (the WebSocket lab's "our close never
-  answered" case ends after about 10 s, not 60 s); the cause was read in the OkHttp 5.5.1 sources by a reviewer.)*
+- **Status:** won't fix (Pavan, 2026-11-29): the 10 s pings stay, since they are how a dead socket is found. Documented in docs/fetch.md §8: after close(), Android waits for the server's answer only until the next ping, so a late answer gives error, then close 1006. The lab's "our close never answered" case now expects that and passes on the API 33 emulator (error, close 1006 after 10 s). *(Earlier: open, Pavan to decide (2026-11-29): turning off the 10 s ping fixes this, but the ping is how an idle socket on a dead mobile connection is found (docs/fetch.md, 3 lab cases). Choose: no pings and a 30 s close wait, or keep the pings and document the late close. *(Earlier: open, Pavan to decide. Found on the API 33 emulator 2026-11-28 (the WebSocket lab's "our close never
+  answered" case ends after about 10 s, not 60 s); the cause was read in the OkHttp 5.5.1 sources by a reviewer.)*)*
 - **Problem:** the shared OkHttp client pings every 10 s (PAY-5), and WebSockets use it. Once our close frame is sent,
   OkHttp's writer is closed (WebSocketWriter.writeClose sets writerClosed), so the next ping throws and the socket
   fails: JS gets error, then close 1006 (not clean). A server that answers our close a few seconds late (after a ping
