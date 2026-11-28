@@ -1606,6 +1606,10 @@ internal fun Modifier.znGesture(g: ZnGesture, view: View, layer: ZnLayer?): Modi
                     val label = leaf.o.optJSONObject("a11yActions")?.optString(a.id)?.takeIf { it.isNotEmpty() } ?: "${leaf.a11yLabel}: ${a.id}"
                     list += CustomAccessibilityAction(label) {
                         val (ax, ay) = leaf.anchorPoint(a)
+                        // As snapTo: the old anchor lets go first, else its moving point (the keyboard) cancels this
+                        // settle and the panel stays there, while onEnd said this anchor.
+                        leaf.touch?.cancel()
+                        leaf.detach()
                         leaf.settle(ZnGesture.Target(a.id, ax, ay), 0f, 0f)
                         leaf.send("end", JSONObject().put("anchor", a.id).put("cancelled", false).put("accessibility", true))
                         true
