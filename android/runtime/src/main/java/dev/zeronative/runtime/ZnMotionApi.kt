@@ -169,7 +169,11 @@ internal object ZnTilt : SensorEventListener {
     private fun update() {
         if (users.isEmpty() || listening) return
         val ctx: Context = ZnActivity.current ?: return
-        val m = manager ?: (ctx.getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.also { manager = it } ?: return
+        // From the app context: a SensorManager made from an Activity keeps that Activity, and this object keeps the
+        // manager for good (A78). The rotation is read from ZnActivity.current in onSensorChanged, not from here.
+        val m = manager
+            ?: (ctx.applicationContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.also { manager = it }
+            ?: return
         val s = sensor ?: (m.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: m.getDefaultSensor(Sensor.TYPE_ACCELEROMETER))?.also { sensor = it } ?: return
         listening = m.registerListener(this, s, SensorManager.SENSOR_DELAY_GAME)
     }
