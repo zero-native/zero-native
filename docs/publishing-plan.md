@@ -430,7 +430,9 @@ done. Until then the versions stay `0.0.0`.
    "Android only" and "iOS planned" lines were checked against ios/ the same day, then rn-compatibility.md's platform
    rows (against ios/, plugins/*/ios and packages/core). Stale lines fixed: links whose text said `file.ts:NN` but
    opened a line that had moved (the checker can't see that) now point at the symbol's definition, or at the file for
-   android/'s Kotlin, whose lines will move. Run `bun run check:links` again before the tag.
+   android/'s Kotlin, whose lines will move. Before the tag, run `bun run check:links` again and re-check the `#LNN`
+   line links into packages/, compiler/ and examples/ by hand (or by a script): the checker can't see a line that
+   moved, and later commits move them.
 4. npm pack check passes (`bun run tools/pack.ts`). **Done** (CI runs it).
 5. Maven local check: an app outside the repo builds from `mavenLocal()`. **Done 2026-11-20** (Windows, §2.2).
 6. Hermes zip released, `Package.swift` on its url ([releasing.md](releasing.md)). **Done 2026-11-20**
