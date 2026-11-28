@@ -393,6 +393,32 @@ class ZnMotionTest {
         }
     }
 
+    /**
+     * useTilt in landscape (A77): the same reference as iOS (ios/tests/motion/main.swift tiltReference, from Android's
+     * AccelerometerPlay sample): sensor (v0, v1) gives upright (-v0, v1), ROTATION_90 (v1, v0), 180 (v0, -v1),
+     * 270 (-v1, -v0). Before the fix both landscape turns were the opposite.
+     */
+    @Test
+    fun theTiltTurnsWithTheScreenAsOnIos() {
+        fun reference(v0: Float, v1: Float, rotation: Int): Pair<Float, Float> = when (rotation) {
+            android.view.Surface.ROTATION_90 -> v1 to v0
+            android.view.Surface.ROTATION_180 -> v0 to -v1
+            android.view.Surface.ROTATION_270 -> -v1 to -v0
+            else -> -v0 to v1
+        }
+        val turns = listOf(android.view.Surface.ROTATION_0, android.view.Surface.ROTATION_90, android.view.Surface.ROTATION_180, android.view.Surface.ROTATION_270)
+        for (r in turns) {
+            for ((v0, v1) in listOf(0.6f to 0f, 0f to 0.6f, 0.3f to -0.5f)) {
+                val want = reference(v0, v1, r)
+                val got = ZnTilt.lean(v0, v1, r)
+                assertEquals("x, rotation $r, sensor ($v0, $v1)", want.first, got.first, 1e-6f)
+                assertEquals("y, rotation $r, sensor ($v0, $v1)", want.second, got.second, 1e-6f)
+            }
+        }
+        assertEquals(-0.3f, ZnTilt.lean(0.3f, 0.5f, null).first, 1e-6f)
+        assertEquals(0.5f, ZnTilt.lean(0.3f, 0.5f, null).second, 1e-6f)
+    }
+
     /** A plugin Handle's second onDispose adds to the first (A79), as on iOS: both run once when JS drops the value. */
     @Test
     fun everyOnDisposeOfAHandleRunsOnce() {

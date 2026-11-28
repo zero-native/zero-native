@@ -186,15 +186,8 @@ internal object ZnTilt : SensorEventListener {
 
     override fun onSensorChanged(e: SensorEvent) {
         val g = SensorManager.GRAVITY_EARTH
-        var ax = -e.values[0] / g
-        var ay = e.values[1] / g
-        // The sensor's axes are the phone's natural ones: turn them with the screen.
         @Suppress("DEPRECATION")
-        when (ZnActivity.current?.windowManager?.defaultDisplay?.rotation) {
-            Surface.ROTATION_90 -> { val t = ax; ax = -ay; ay = t }
-            Surface.ROTATION_180 -> { ax = -ax; ay = -ay }
-            Surface.ROTATION_270 -> { val t = ax; ax = ay; ay = -t }
-        }
+        val (ax, ay) = lean(e.values[0] / g, e.values[1] / g, ZnActivity.current?.windowManager?.defaultDisplay?.rotation)
         // A light low-pass: the hand's shake goes, the lean stays.
         sx += (ax.coerceIn(-1f, 1f) - sx) * 0.2f
         sy += (ay.coerceIn(-1f, 1f) - sy) * 0.2f
@@ -202,6 +195,23 @@ internal object ZnTilt : SensorEventListener {
             x.value = sx
             y.value = sy
         }
+    }
+
+    /**
+     * The lean on the screen (x, y) from the sensor's x / y in g ([v0], [v1]: the phone's natural axes), turned with the
+     * screen's [rotation] (a Surface.ROTATION_*, null as upright).
+     */
+    internal fun lean(v0: Float, v1: Float, rotation: Int?): Pair<Float, Float> {
+        var ax = -v0
+        var ay = v1
+        // The sensor's axes are the phone's natural ones: turn them with the screen. ROTATION_90 is the phone's top on
+        // the left: its bottom going down leans right (x = v1). Before A77 both landscape turns had the wrong sign.
+        when (rotation) {
+            Surface.ROTATION_90 -> { val t = ax; ax = ay; ay = -t }
+            Surface.ROTATION_180 -> { ax = -ax; ay = -ay }
+            Surface.ROTATION_270 -> { val t = ax; ax = -ay; ay = t }
+        }
+        return ax to ay
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}

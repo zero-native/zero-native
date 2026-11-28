@@ -845,16 +845,17 @@ for (name, turn) in tiltTurns {
         check("iOS lean = the reference, \(name), g (\(gx), \(gy))", "\(got)", "\(want)")
     }
 }
-// Android's turn today (ZnMotionApi.kt ZnTilt.onSensorChanged) is the reference's opposite in landscape (reported as an
-// Android issue, W3-C). This reads its lines, so a change there shows here: then check it against the reference above.
+// Android's turn (ZnMotionApi.kt ZnTilt.lean) was the reference's opposite in landscape (reported as an Android issue,
+// W3-C / A77); since A77 it matches the reference (Android's own check: ZnMotionTest.theTiltTurnsWithTheScreenAsOnIos).
+// This reads its lines, so a change there shows here: then check it against the reference above.
 let ktPath = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent(
     "../../../android/runtime/src/main/java/dev/zeronative/runtime/ZnMotionApi.kt").standardizedFileURL.path
 if let kt = try? String(contentsOfFile: ktPath, encoding: .utf8) {
     let turns = kt.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("Surface.ROTATION_") }
-    check("Android's tilt turn is unchanged since the iOS check (landscape: the reference's opposite)", turns, [
-        "Surface.ROTATION_90 -> { val t = ax; ax = -ay; ay = t }",
+    check("Android's tilt turn is unchanged since the iOS check (A77: the same as the reference)", turns, [
+        "Surface.ROTATION_90 -> { val t = ax; ax = ay; ay = -t }",
         "Surface.ROTATION_180 -> { ax = -ax; ay = -ay }",
-        "Surface.ROTATION_270 -> { val t = ax; ax = ay; ay = -t }",
+        "Surface.ROTATION_270 -> { val t = ax; ax = -ay; ay = t }",
     ])
 }
 
