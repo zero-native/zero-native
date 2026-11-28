@@ -93,7 +93,8 @@ marked **gap**.
 - **`<Row>`:** a child with a `"%"` width is that percent of the whole Row on both platforms. When it is wider than
   the room left after the children before it, iOS draws it at full width, sticking out past the Row's end (as RN,
   where nothing shrinks by default); Android squeezes it into the room left. DynamicLayoutLab section 3: 75% and 100%
-  of a 280 pt Row after an 80 pt box are 210 and 280 pt on iOS, 200 dp on Android (2026-11-28).
+  of a 280 pt Row after an 80 pt box are 210 and 280 pt on iOS (measured on screen; the Row stays 280 pt), 200 dp on
+  Android (2026-11-28).
 - **`<Text>`:**
   - `selectable` is a whole-text Copy / Share menu (part of the text can't be selected, unlike Android). Not on a Text
     with `onPress` / `onLongPress`.
@@ -115,8 +116,8 @@ marked **gap**.
 - **`<TextField>`:**
   - `autoCapitalize` / `autoCorrect` follow Android's rules; spell checking follows `autoCorrect`. A written
     `autoCapitalize` is used as written, with a `keyboardType` too (A32). Except on a secure field: iOS's keyboard
-    starts in small letters there whatever is written (`"sentences"` checked on the iOS 26 simulator, 2026-11-28),
-    while Android starts in capitals.
+    starts in small letters there whatever is written (`"sentences"` checked on the iOS 26 simulator with the UIKit
+    and SwiftUI fields, 2026-11-28), while Android starts in capitals.
   - `placeholderColor` is `#9CA3AF` when not written, single-line and multiline.
   - `selectionColor` tints the cursor, the handles and the highlight (the highlight is UIKit's lighter shade, not
     Android's 30% alpha). When not written it is currently the app's tint (Android uses the text colour).
@@ -263,8 +264,9 @@ marked **gap**.
   - `self` / `parent` work; a child of a vertical `<Scroll>` reads the content size as `parent` (as Android); inside a
     horizontal Scroll, List or Carousel, `parent` is the viewport.
   - `blurRadius`: iOS blurs on every version; Android only from 12.
-  - A motion value in a `<Text>`: `v.format()` shows the number; a raw value shows "" (Android prints control
-    characters, A46).
+  - A motion value in a `<Text>`: `v.format()` shows the number. A raw value currently shows
+    "function read() { [bytecode] }" on both platforms (JS turns it into text before native sees it): use `.format()`
+    until packages/core is fixed (A46).
   - Animations off: iOS Reduce Motion counts as Android's "Remove animations". With it on, `animate` and enter jump to
     their end and exit removes the element at once; self-playing values (Svg parts too) show their resting value;
     motion commands finish at once.
