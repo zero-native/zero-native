@@ -567,7 +567,9 @@ Each entry says:
 ## A32. An explicit `autoCapitalize="sentences"` gives no capitals with a keyboardType or a secure field (from iOS work)
 - **Status:** open, not run on Android. Found on the Mac 2026-11-21 (iOS round 1).
 - **Problem:** `ZnTextField.kt` ~147-152 maps `autoCapitalize`; an explicit `"sentences"` falls into the `else` branch
-  and gives `None` on a field that has a `keyboardType` or is secure. iOS (and RN) capitalise sentences there.
+  and gives `None` on a field that has a `keyboardType` or is secure. RN capitalises sentences there. (Correction
+  2026-11-28: iOS did not; its `ZnFieldRules.autocap` copied this Android rule. Both now use a written `"sentences"`
+  as written: Android `ZnTextFieldCaps.kt`, iOS `ZnUIRules.swift`.)
 - **Fix:** map `"sentences"` to `KeyboardCapitalization.Sentences` whatever the keyboard type; keep the default
   (not written) as today.
 - **Check on Android (Windows):** `<TextField autoCapitalize="sentences" keyboardType="email-address">`: the keyboard

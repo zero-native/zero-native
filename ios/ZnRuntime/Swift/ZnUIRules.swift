@@ -28,14 +28,16 @@ func znTextMinScale(autoFit: Bool, maxLines: Int?, minimumFontScale: CGFloat?) -
 enum ZnAutocap: Equatable { case none, sentences, words, characters }
 
 enum ZnFieldRules {
-    /// autoCapitalize (Registry.AutoCapitalize, -1 when not written). Not written or "sentences": none for a secure
-    /// field or one with a keyboardType (numbers, email, phone, URL), else sentences, as Android.
+    /// autoCapitalize (Registry.AutoCapitalize, -1 when not written). A written value is used as written, even with a
+    /// keyboardType or on a secure field. Not written: none for a secure field or one with a keyboardType (numbers,
+    /// email, phone, URL), else sentences, as Android (ZnTextFieldCaps.kt, A32).
     static func autocap(_ written: Int, secure: Bool, keyboardType: Int) -> ZnAutocap {
         switch written {
         case Registry.AutoCapitalize.none: return .none
+        case Registry.AutoCapitalize.sentences: return .sentences
         case Registry.AutoCapitalize.words: return .words
         case Registry.AutoCapitalize.characters: return .characters
-        // "sentences" or not written (Android maps only the other three).
+        // Not written.
         default: return secure || keyboardType > 0 ? .none : .sentences
         }
     }

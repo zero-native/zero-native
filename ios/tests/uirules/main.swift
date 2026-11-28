@@ -40,7 +40,7 @@ check("written", znTextMinScale(autoFit: true, maxLines: 2, minimumFontScale: 0.
 check("clamped low", znTextMinScale(autoFit: true, maxLines: 1, minimumFontScale: 0), 0.01)
 check("clamped high", znTextMinScale(autoFit: true, maxLines: 1, minimumFontScale: 3), 1)
 
-// Capitalization: none / words / characters as written; "sentences" or not written: none for secure or a keyboardType.
+// Capitalization: a written value as written; not written: none for secure or a keyboardType (A32, as Android).
 typealias A = Registry.AutoCapitalize
 typealias K = Registry.KeyboardType
 check("none", ZnFieldRules.autocap(A.none, secure: false, keyboardType: 0), .none)
@@ -51,7 +51,9 @@ check("not written", ZnFieldRules.autocap(-1, secure: false, keyboardType: 0), .
 check("not written, secure", ZnFieldRules.autocap(-1, secure: true, keyboardType: 0), .none)
 check("not written, email", ZnFieldRules.autocap(-1, secure: false, keyboardType: K.emailAddress), .none)
 check("sentences", ZnFieldRules.autocap(A.sentences, secure: false, keyboardType: 0), .sentences)
-check("sentences on a phone pad (Android: none)", ZnFieldRules.autocap(A.sentences, secure: false, keyboardType: K.phonePad), .none)
+check("sentences on a phone pad", ZnFieldRules.autocap(A.sentences, secure: false, keyboardType: K.phonePad), .sentences)
+check("sentences, email", ZnFieldRules.autocap(A.sentences, secure: false, keyboardType: K.emailAddress), .sentences)
+check("sentences, secure", ZnFieldRules.autocap(A.sentences, secure: true, keyboardType: 0), .sentences)
 
 // Autocorrect: on unless written false, never on a secure field.
 check("autocorrect default", ZnFieldRules.autocorrect(true, secure: false), true)
