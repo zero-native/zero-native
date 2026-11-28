@@ -99,6 +99,10 @@ internal fun ZnCheckbox(s: ZnNodeSpec, inst: ZnInstance, mod: Modifier) {
                             interactions.tryEmit(press)
                             val up = waitForUpOrCancellation()
                             if (up != null) {
+                                // The innermost wins (Pavan's decision, A53; iOS does the same): taking the up makes a
+                                // Pressable around this one see a cancel, so only onValueChange runs. The down stays
+                                // free, so a scroll or rail around it can still take a drag that starts here.
+                                up.consume()
                                 interactions.tryEmit(PressInteraction.Release(press))
                                 ZnRuntime.dispatchEvent(inst.id, s.onValueChange, !currentValue)
                             } else {
