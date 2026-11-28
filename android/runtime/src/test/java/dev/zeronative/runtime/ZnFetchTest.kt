@@ -11,12 +11,15 @@ import java.net.UnknownServiceException
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
 import okhttp3.Interceptor
+import okhttp3.MediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.BufferedSink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -98,6 +101,35 @@ class ZnFetchTest {
         val client = clientWith({ throw SocketTimeoutException("plugin timeout") }, sent)
         val e = assertThrows(IOException::class.java) { client.newCall(request).execute() }
         assertEquals("timeout", code(e))
+    }
+
+    // ---- A FormData file part that can't be opened (ZnFetch.UnreadablePart, A36) ----
+
+    @Test
+    fun anUnreadableFilePartFailsBeforeConnectingAsInvalidRequest() {
+        // What UriBody does for a missing file: contentLength throws UnreadablePart, and writeTo would fail too.
+        var lengthAsked = 0
+        var written = 0
+        val part = object : okhttp3.RequestBody() {
+            override fun contentType(): MediaType? = null
+            override fun contentLength(): Long {
+                lengthAsked++
+                throw ZnFetch.UnreadablePart("form part \"f\": can't read file:///no/such/file.jpg (ENOENT)")
+            }
+            override fun writeTo(sink: BufferedSink) {
+                written++
+            }
+        }
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("f", "a.jpg", part).build()
+        val body = ZnFetch.CountingRequestBody(ZnFetch.Guarded(form, oneShot = true), onProgress = { _, _ -> })
+        // Port 1 on this machine has no server: a call that got as far as connecting would fail as "connect".
+        val post = Request.Builder().url("http://127.0.0.1:1/upload").post(body).build()
+        val e = assertThrows(IOException::class.java) { OkHttpClient().newCall(post).execute() }
+        assertTrue(e is ZnFetch.UnreadablePart)
+        assertEquals("invalid_request", code(e))
+        assertEquals("invalid_request", code(e, online = false))
+        assertEquals(1, lengthAsked) // not retried
+        assertEquals(0, written)
     }
 
     // ---- Upload and Download Progress (ZnFetch.CountingRequestBody, ProgressThrottler) ----

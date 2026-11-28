@@ -424,6 +424,10 @@ object ZnFetch : ZnModuleBase("Fetch") {
             override fun onFailure(c: Call, e: IOException) {
                 if (call.isCancelled) return // JS aborted; nobody is waiting for this answer
                 val code = errorCode(e, isOnline())
+                if (code == "invalid_request") { // a FormData file part that can't be opened; nothing was sent (A36)
+                    debugLog("$where → refused ($code) in ${SystemClock.elapsedRealtime() - t0} ms")
+                    return call.reject(code, "$where: ${e.message}")
+                }
                 val reason = when (code) {
                     "timeout" -> "no complete answer within $timeoutMs ms"
                     "cleartext_blocked" -> "plain HTTP is blocked on Android 9+. Use https://, or allow this host " +
@@ -589,15 +593,10 @@ object ZnFetch : ZnModuleBase("Fetch") {
                 builder.addFormDataPart(name, p.getString(1))
             } else {
                 val uri = Uri.parse(p.getString(1))
-                // A file part that can't be opened is refused here, before anything is sent, as on iOS (A36). Without
-                // this, UriBody's writeTo fails during the call and JS gets connection_lost. send() turns the
-                // IllegalArgumentException into invalid_request.
-                try {
-                    (appContext.contentResolver.openInputStream(uri) ?: throw FileNotFoundException("no stream")).close()
-                } catch (e: Exception) {
-                    throw IllegalArgumentException("form part \"$name\": can't read $uri (${e.message})")
-                }
-                builder.addFormDataPart(name, p.getString(2), UriBody(appContext, uri, p.getString(3).toMediaTypeOrNull()))
+                // The URI is not opened here: this runs on the one zn-fetch thread, and a slow provider (a cloud
+                // Photos or Drive item) would hold every other fetch. UriBody opens it on OkHttp's thread, before
+                // anything is sent, and refuses a part it can't open with invalid_request, as on iOS (A36).
+                builder.addFormDataPart(name, p.getString(2), UriBody(appContext, name, uri, p.getString(3).toMediaTypeOrNull()))
             }
         }
         return builder.build()
@@ -611,6 +610,7 @@ object ZnFetch : ZnModuleBase("Fetch") {
 
     /** Maps a network failure to the error code JS gets (FetchErrorCode in fetch.ts). */
     internal fun errorCode(e: IOException, online: Boolean): String = when {
+        e is UnreadablePart -> "invalid_request"
         e is TooLarge -> "too_large"
         e is SocketTimeoutException -> "timeout"
         e is InterruptedIOException && e.message == "timeout" -> "timeout" // OkHttp's call timeout
@@ -641,13 +641,43 @@ object ZnFetch : ZnModuleBase("Fetch") {
         override fun writeTo(sink: BufferedSink) = inner.writeTo(sink)
     }
 
+    /**
+     * A FormData file part that can't be opened (missing file, no permission). Thrown by [UriBody.contentLength],
+     * which OkHttp calls (BridgeInterceptor) before it connects or sends a byte; JS gets invalid_request (A36).
+     * A FileNotFoundException, so OkHttp never retries the call for it.
+     */
+    internal class UnreadablePart(message: String) : FileNotFoundException(message)
+
     /** A file part streamed from a content:// or file:// URI; its bytes never enter memory as a whole. */
-    private class UriBody(private val context: Context, private val uri: Uri, private val type: MediaType?) : RequestBody() {
+    private class UriBody(
+        private val context: Context,
+        private val name: String,
+        private val uri: Uri,
+        private val type: MediaType?,
+    ) : RequestBody() {
+        // OkHttp asks for the length more than once (BridgeInterceptor, upload progress, and a MultipartBody with a
+        // part of unknown length asks again each time): the URI is opened for it once.
+        @Volatile private var length: Long? = null
+
         override fun contentType() = type
-        override fun contentLength(): Long = try {
-            context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
-        } catch (e: Exception) {
-            -1L // unknown: sent without a length
+        override fun contentLength(): Long = length ?: readLength().also { length = it }
+
+        /** Runs on OkHttp's thread, never on zn-fetch. -1 = unknown: sent without a length. */
+        private fun readLength(): Long {
+            val error: Exception = try {
+                val fd = context.contentResolver.openAssetFileDescriptor(uri, "r")
+                if (fd != null) return fd.use { it.length }
+                FileNotFoundException("no file descriptor")
+            } catch (e: Exception) {
+                e
+            }
+            // No file descriptor (a compressed android.resource file has none): the stream may still open.
+            try {
+                (context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException("no stream")).close()
+                return -1L
+            } catch (e: Exception) {
+                throw UnreadablePart("form part \"$name\": can't read $uri (${error.message})")
+            }
         }
 
         override fun writeTo(sink: BufferedSink) {
