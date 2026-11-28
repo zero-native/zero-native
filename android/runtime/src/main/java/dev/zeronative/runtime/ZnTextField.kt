@@ -148,6 +148,10 @@ internal fun ZnTextField(s: ZnNodeSpec, inst: ZnInstance, n: Int, mod: Modifier)
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     val style = s.effectiveTextStyle(fontScale).copy(color = color)
     val editable = if (s.editableSlot >= 0) inst.slot(s.editableSlot).value != false else s.editable
+    // A106: another field's Next key passes over a read-only field (editable={false}), as iOS's focusNext does. Only
+    // while Next moves focus ([ZnKeyboard.imeNextRunning]): a tap, hardware Tab or ref.focus() still focus it. Placed
+    // last in the chain, so the field's own focus target is the next one below it.
+    val fieldMod = focusMod.focusProperties { canFocus = editable || !ZnKeyboard.imeNextRunning }
     val placeholder = if (s.placeholderSlot >= 0) text(inst.slot(s.placeholderSlot).value) else s.placeholder.orEmpty()
     val options = KeyboardOptions(
         capitalization = keyboardCapitalization(s.autoCapitalize, s.secure, s.keyboardType),
@@ -214,7 +218,7 @@ internal fun ZnTextField(s: ZnNodeSpec, inst: ZnInstance, n: Int, mod: Modifier)
         if (s.secure) {
             BasicSecureTextField(
                 state = state,
-                modifier = focusMod,
+                modifier = fieldMod,
                 readOnly = !editable,
                 inputTransformation = limit,
                 textStyle = style,
@@ -226,7 +230,7 @@ internal fun ZnTextField(s: ZnNodeSpec, inst: ZnInstance, n: Int, mod: Modifier)
         } else {
             BasicTextField(
                 state = state,
-                modifier = focusMod,
+                modifier = fieldMod,
                 readOnly = !editable,
                 inputTransformation = limit,
                 textStyle = style,
