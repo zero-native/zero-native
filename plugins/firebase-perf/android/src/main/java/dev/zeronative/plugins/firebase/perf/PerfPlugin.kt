@@ -21,7 +21,6 @@ import dev.zeronative.runtime.boolean
 import dev.zeronative.runtime.doubleOrNull
 import dev.zeronative.runtime.string
 import dev.zeronative.runtime.stringOrNull
-import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -87,7 +86,9 @@ private class NetworkTraces(private val perf: FirebasePerformance, private val u
         metric.start()
         val response = try {
             chain.proceed(request)
-        } catch (e: IOException) {
+        } catch (e: Throwable) {
+            // Any failure, not only an IOException: a RuntimeException from OkHttp or an app's network interceptor
+            // would leave the metric started forever.
             metric.stop() // no response code: Firebase counts it as a network error
             throw e
         }
