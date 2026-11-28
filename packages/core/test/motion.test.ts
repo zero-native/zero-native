@@ -279,6 +279,20 @@ test("links between elements, manual activation, drop zones", () => {
   expect(zones).toEqual([0])
 })
 
+test("useTilt's own id is disposed with the component, so native stops the sensor (A119)", () => {
+  let dispose = () => {}
+  const t = createRoot((d) => {
+    dispose = d
+    return useTilt()
+  })
+  const id = motionCalls().at(-1)!.args.id as number
+  dispose()
+  // Native's dispose of the tilt id is what removes the tilt user (ZnMotion.dispose, ZnMotionModule disposeHooks).
+  const sent = motionCalls().at(-1)!
+  expect(sent.method).toBe("dispose")
+  expect([...(sent.args.ids as number[])].sort()).toEqual([id, t.x.__znMotion, t.y.__znMotion].sort())
+})
+
 test("plugin values, drivers, tilt, and motion values in native view props", () => {
   const seen: number[] = []
   const v = nativeMotion((id) => seen.push(id), 3)

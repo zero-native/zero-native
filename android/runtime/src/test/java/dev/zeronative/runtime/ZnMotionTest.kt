@@ -394,6 +394,56 @@ class ZnMotionTest {
     }
 
     /**
+     * A119: a new Activity (a rotation) is watched while useTilt has users, so its onResume starts the sensor again;
+     * the destroyed one is let go. With no users (an app without useTilt) nothing is watched.
+     */
+    @Test
+    fun theTiltFollowsANewActivityAndLetsGoOfTheOld() {
+        fun field(name: String) = ZnTilt::class.java.getDeclaredField(name).apply { isAccessible = true }
+        class Owner : androidx.lifecycle.LifecycleOwner {
+            val added = ArrayList<androidx.lifecycle.LifecycleObserver>()
+            val removed = ArrayList<androidx.lifecycle.LifecycleObserver>()
+            override val lifecycle = object : androidx.lifecycle.Lifecycle() {
+                override val currentState = State.CREATED
+                override fun addObserver(observer: androidx.lifecycle.LifecycleObserver) { added.add(observer) }
+                override fun removeObserver(observer: androidx.lifecycle.LifecycleObserver) { removed.add(observer) }
+            }
+        }
+        try {
+            // No users: nothing is watched or let go.
+            val idle = Owner()
+            ZnTilt.onActivity(idle)
+            ZnTilt.forget(idle)
+            assertTrue(idle.added.isEmpty() && idle.removed.isEmpty())
+            assertNull(field("observing").get(ZnTilt))
+
+            val old = Owner()
+            ZnTilt.add(985, ZnValue(986, 0f), ZnValue(987, 0f))
+            ZnTilt.onActivity(old)
+            assertEquals(1, old.added.size)
+            ZnTilt.onActivity(old)
+            assertEquals("the same one is not watched twice", 1, old.added.size)
+            // The rotation: the old one is destroyed, then the new one attaches.
+            ZnTilt.forget(old)
+            assertEquals(1, old.removed.size)
+            assertNull(field("observing").get(ZnTilt))
+            val new = Owner()
+            ZnTilt.forget(new)
+            assertTrue("not watched: nothing to let go", new.removed.isEmpty())
+            ZnTilt.onActivity(new)
+            assertEquals(1, new.added.size)
+            assertTrue(field("observing").get(ZnTilt) === new)
+            // A new one while the old is still alive moves the watch.
+            val third = Owner()
+            ZnTilt.onActivity(third)
+            assertEquals(1, new.removed.size)
+            assertEquals(1, third.added.size)
+        } finally {
+            ZnTilt.reset()
+        }
+    }
+
+    /**
      * useTilt in landscape (A77): the same reference as iOS (ios/tests/motion/main.swift tiltReference, from Android's
      * AccelerometerPlay sample): sensor (v0, v1) gives upright (-v0, v1), ROTATION_90 (v1, v0), 180 (v0, -v1),
      * 270 (-v1, -v0). Before the fix both landscape turns were the opposite.

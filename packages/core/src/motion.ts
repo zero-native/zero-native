@@ -588,6 +588,9 @@ export function useTilt(): { x: MotionSource; y: MotionSource } {
   const x = nextId++
   const y = nextId++
   send("tilt", { id, x, y, on: true })
+  // The tilt id needs an entry too: disposeIds sends only ids it knows, and native stops the sensor when this id is
+  // disposed (A119: before, only x and y went, so the sensor ran on after the screen closed).
+  entry(id, 0)
   owned([id, x, y])
   return { x: makeSource(entry(x, 0)), y: makeSource(entry(y, 0)) }
 }

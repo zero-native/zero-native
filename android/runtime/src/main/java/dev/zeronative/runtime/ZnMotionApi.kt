@@ -155,6 +155,25 @@ internal object ZnTilt : SensorEventListener {
     }
 
     /**
+     * A new Activity (ZnActivity.attach), for example after a rotation: while useTilt has users, watch the new one, so
+     * its onResume starts the sensor again (A119: before, the sensor stopped in the old one's onPause for good). No
+     * users: nothing to do.
+     */
+    fun onActivity(a: LifecycleOwner) {
+        if (users.isEmpty() || observing === a) return
+        observing?.lifecycle?.removeObserver(lifecycle)
+        observing = a
+        a.lifecycle.addObserver(lifecycle)
+    }
+
+    /** [a] is destroyed: let go of it, so this object doesn't keep an old Activity (A119). */
+    fun forget(a: LifecycleOwner) {
+        if (observing !== a) return
+        a.lifecycle.removeObserver(lifecycle)
+        observing = null
+    }
+
+    /**
      * No users left: stop listening, forget the lean (the next useTilt starts from flat, not from this one's lean, as on
      * iOS) and let go of the activity, so the observer doesn't stay on it (A78).
      */

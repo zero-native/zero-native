@@ -85,6 +85,8 @@ object ZnActivity {
 
     fun attach(activity: ComponentActivity) {
         current = activity
+        // useTilt follows the new Activity (A119). Does nothing when no useTilt runs.
+        ZnTilt.onActivity(activity)
         val registry = activity.activityResultRegistry
         permissions = registry.register("zn.permissions", activity, ActivityResultContracts.RequestMultiplePermissions()) {
             ZnPermissions.onResult(activity, it.keys)
@@ -109,6 +111,7 @@ object ZnActivity {
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
+                ZnTilt.forget(activity)
                 if (activity.isFinishing) {
                     ZnLaunch.onHostFinished()
                     ZnPermissions.onHostFinished()
