@@ -319,4 +319,34 @@ class ZnMotionTest {
             ZnMotion.dispose(961)
         }
     }
+
+    /**
+     * A motion corner whose slot is null falls back (A44), as on iOS and in the static path (ZnRenderer dynamicShape):
+     * the corner's written value, else borderRadius's value. Before, it read 0 (a square corner).
+     */
+    @Test
+    fun aNullMotionCornerFallsBackToTheWrittenCornerThenBorderRadius() {
+        fun topStart(staticCorner: Double?): Float {
+            val props = if (staticCorner == null) emptyMap() else mapOf<Int, Any?>(Registry.Prop.BORDER_TOP_LEFT_RADIUS to staticCorner)
+            val s = ZnTemplate(RawTemplate(
+                component = intArrayOf(Registry.Component.BOX),
+                parent = intArrayOf(-1),
+                props = arrayOf(props),
+                slots = listOf(SlotDef(0, Registry.Prop.BORDER_RADIUS, null), SlotDef(0, Registry.Prop.BORDER_TOP_LEFT_RADIUS, null)),
+                events = emptyList(),
+            )).nodes[0]
+            val inst = ZnInstance(1, templateId = 0, parent = 0, anchor = 0)
+            inst.slot(s.borderRadiusSlot).value = "\u0000m971"
+            inst.slot(s.borderTopStartRadiusSlot).value = null
+            val shape = znMotionShape(s, inst)!!.now() as androidx.compose.foundation.shape.RoundedCornerShape
+            return shape.topStart.toPx(androidx.compose.ui.geometry.Size(100f, 100f), Density(1f))
+        }
+        ZnMotion.putValue(971, 12f)
+        try {
+            assertEquals(12f, topStart(null), 0f)
+            assertEquals(5f, topStart(5.0), 0f)
+        } finally {
+            ZnMotion.dispose(971)
+        }
+    }
 }

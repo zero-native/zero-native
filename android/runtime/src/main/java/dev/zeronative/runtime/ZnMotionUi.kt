@@ -126,21 +126,26 @@ internal fun znMotionShape(s: ZnNodeSpec, inst: ZnInstance): ZnMotionShape? {
         s.borderBottomStartRadiusSlot,
     )
     if (slots.none { it >= 0 && ZnMotion.isRef(inst.slot(it).value) }) return null
-    fun read(slot: Int): (() -> Float)? {
+    // A slot's number now, or null when it holds neither a number nor a motion value (a null included): then the
+    // corner falls back, as in the static path below and on iOS (A44; before, a null read 0, a square corner).
+    fun read(slot: Int): (() -> Float?)? {
         if (slot < 0) return null
         val cell = inst.slot(slot)
         return {
-            val v = when (val x = cell.value) {
-                is Number -> x.toFloat()
-                is String -> ZnMotion.ref(x)?.read(null) ?: 0f
-                else -> 0f
+            when (val x = cell.value) {
+                is Number -> x.toFloat().takeIf { it.isFinite() }
+                is String -> ZnMotion.ref(x)?.read(null)
+                else -> null
             }
-            if (v.isFinite()) v.coerceAtLeast(0f) else 0f
         }
     }
     val all = read(s.borderRadiusSlot)
-    fun corner(slot: Int, own: Int, own2: Int, static: Float): () -> Float =
-        read(slot) ?: if (s.has(own) || s.has(own2)) ({ static }) else all ?: { static }
+    fun corner(slot: Int, own: Int, own2: Int, static: Float): () -> Float {
+        val mine = read(slot)
+        val written = s.has(own) || s.has(own2)
+        // The corner's own slot, else its written value, else borderRadius's slot, else the static corner (ZnRenderer).
+        return { (mine?.invoke() ?: (if (written) static else null) ?: all?.invoke() ?: static).coerceAtLeast(0f) }
+    }
     return ZnMotionShape(
         corner(s.borderTopStartRadiusSlot, Registry.Prop.BORDER_TOP_START_RADIUS, Registry.Prop.BORDER_TOP_LEFT_RADIUS, s.topStart),
         corner(s.borderTopEndRadiusSlot, Registry.Prop.BORDER_TOP_END_RADIUS, Registry.Prop.BORDER_TOP_RIGHT_RADIUS, s.topEnd),
