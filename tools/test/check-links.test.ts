@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { headingId, headingIds, linkProblem, linksIn } from "../check-links"
+import { headingId, headingIds, linkProblem, linksIn, trackedPaths } from "../check-links"
 
 const repo: Record<string, string> = {
   "docs/a.md": "# Title\n\n## 3. Navigation (stack)\n\n## Notes\n\n## Notes\n",
@@ -55,4 +55,23 @@ test("a README published to npm takes only absolute links and #anchors", () => {
   expect(npm("#api")).toBeNull()
   expect(npm("#setup")).toBe("no heading #setup")
   expect(npm("https://github.com/zero-native/zero-native/blob/main/docs/a.md")).toBeNull()
+})
+
+test("a line of a .md file opens only with ?plain=1 (GitHub renders the .md)", () => {
+  expect(problem("a.md#L3")).toMatch(/on a \.md file: GitHub renders it, so use \?plain=1#L3/)
+  expect(problem("a.md?plain=1#L3")).toBeNull()
+  expect(problem("a.md?plain=1#L40")).toMatch(/past the end/)
+})
+
+test("only tracked paths count, with git's case: an untracked or wrong-case file is missing", () => {
+  const t = trackedPaths(["docs/README.md", "packages/core/src/tabs.ts"])
+  const has = (p: string) => t.all.has(p)
+  expect(["docs", "packages", "packages/core", "packages/core/src", "docs/README.md"].every(has)).toBe(true)
+  expect(has("docs/readme.md")).toBe(false)
+  expect(has("test-kit/offers-data.json")).toBe(false)
+  expect(t.files.has("packages/core")).toBe(false)
+  const exists = (p: string) => t.all.has(p.replace(/\/+$/, ""))
+  expect(linkProblem("docs/b.md", "readme.md", exists, () => null)).toBe("no such file")
+  expect(linkProblem("docs/b.md", "README.md", exists, () => null)).toBeNull()
+  expect(linkProblem("docs/b.md", "../packages/core/", exists, () => null)).toBeNull()
 })

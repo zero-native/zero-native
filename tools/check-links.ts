@@ -3,9 +3,10 @@
 //   bun run check:links      lists every bad link; exits 1 if there is one
 //
 // A link is bad when:
-// - its file or folder is not in the repo;
 // - it ends in :NN (GitHub gives a 404; write path#LNN for a line);
+// - its file or folder is not tracked by git, or its case differs (GitHub's paths are case-sensitive);
 // - its #LNN is past the end of the file;
+// - its #LNN is on a .md file without ?plain=1 (GitHub renders the .md, so the line doesn't open);
 // - its #anchor is not a heading of the .md file it points to (GitHub's heading ids);
 // - it is a file: link (a path on someone's disk);
 // - it is relative (not only #anchor) in the README of a package published to npm (tools/pack.ts publishable()):
@@ -14,7 +15,7 @@
 // Links to this repo on GitHub (blob/main, tree/main) are checked as repo files too. Other web links (https:,
 // mailto:, ...) are not fetched. Links inside code spans and fenced code are skipped.
 import { execFileSync } from "node:child_process"
-import { existsSync, readFileSync, statSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { publishable } from "./pack"
 
@@ -88,8 +89,11 @@ export function linkProblem(
   if (/^[a-z][a-z0-9+.-]*:/i.test(target)) return null
   if (npm && !target.startsWith("#")) return `a relative link in a README published to npm: use ${REPO_URL}blob/main/...`
   const hash = target.indexOf("#")
-  const pathPart = hash < 0 ? target : target.slice(0, hash)
+  const beforeHash = hash < 0 ? target : target.slice(0, hash)
   const anchor = hash < 0 ? "" : target.slice(hash + 1)
+  const q = beforeHash.indexOf("?")
+  const pathPart = q < 0 ? beforeHash : beforeHash.slice(0, q)
+  const query = q < 0 ? "" : beforeHash.slice(q + 1)
   let p = pathPart
   try {
     p = decodeURIComponent(p)
@@ -104,16 +108,31 @@ export function linkProblem(
   const text = read(to)
   if (text === null) return null
   const line = /^L(\d+)(-L\d+)?$/.exec(anchor)
-  if (line) return +line[1] > text.split("\n").length ? `#${anchor} is past the end of the file` : null
+  if (line) {
+    if (to.endsWith(".md") && !/(^|&)plain=1(&|$)/.test(query)) return `#${anchor} on a .md file: GitHub renders it, so use ?plain=1#${anchor} or a heading`
+    return +line[1] > text.split("\n").length ? `#${anchor} is past the end of the file` : null
+  }
   if (!to.endsWith(".md")) return null
   return headingIds(text).has(anchor.toLowerCase()) ? null : `no heading #${anchor}`
 }
 
+/** The repo's tracked files and every folder above them, with git's spelling (GitHub only serves these). */
+export function trackedPaths(files: string[]): { files: Set<string>; all: Set<string> } {
+  const all = new Set<string>([""])
+  for (const f of files) {
+    all.add(f)
+    for (let d = dirname(f); d !== "." && !all.has(d); d = dirname(d)) all.add(d)
+  }
+  return { files: new Set(files), all }
+}
+
 /** Every bad link in the repo's tracked markdown files, as "file:line: target (why)". */
 export function badLinks(): string[] {
-  const files = execFileSync("git", ["ls-files", "*.md"], { cwd: root }).toString().trim().split("\n")
-  const exists = (p: string) => existsSync(join(root, p))
-  const read = (p: string) => (statSync(join(root, p)).isFile() ? readFileSync(join(root, p), "utf8") : null)
+  const listed = execFileSync("git", ["ls-files", "-z"], { cwd: root }).toString().split("\0").filter(Boolean)
+  const tracked = trackedPaths(listed)
+  const files = listed.filter((f) => f.endsWith(".md"))
+  const exists = (p: string) => tracked.all.has(p.replace(/\/+$/, ""))
+  const read = (p: string) => (tracked.files.has(p) ? readFileSync(join(root, p), "utf8") : null)
   const npmReadmes = new Set(publishable().map((p) => `${p.dir}/README.md`))
   const out: string[] = []
   for (const file of files) {
