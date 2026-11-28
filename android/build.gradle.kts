@@ -42,10 +42,29 @@ subprojects {
             Regex("\"description\"\\s*:\\s*\"([^\"]+)\"").find(packageJson.readText())?.groupValues?.get(1)
                 ?: error("${p.name}: no description in $packageJson")
         }
+        // In a publish run, the debug AAR gets all four CPU types too, as the release one has (never a build with
+        // -PznArm64Only): an app's debug build on a 32-bit phone or an x86 Chromebook needs its own. Other builds
+        // (this repo's sample, an app that builds the runtime from source) keep debug at arm64 + x86_64, so they
+        // build as fast as before.
+        val publishRun = p.gradle.startParameter.taskNames.any { it.contains("publish", ignoreCase = true) }
+        if (publishRun) {
+            p.extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+                buildTypes.getByName("debug").ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            }
+        }
         p.extensions.configure<com.vanniktech.maven.publish.MavenPublishBaseExtension> {
-            // Only the release variant (all four CPU types; never a build with -PznArm64Only), with a sources jar and
-            // an empty javadoc jar (Central accepts an empty one).
-            configure(com.vanniktech.maven.publish.AndroidSingleVariantLibrary(variant = "release"))
+            // The debug and the release variant (Pavan, 2026-11-29): Gradle gives an app's debug build the debug AAR,
+            // where BuildConfig.DEBUG is true (zn dev, the error screen with details), and its release build the
+            // release AAR, where R8 drops that code. With the release AAR alone, BuildConfig.DEBUG was false in every
+            // app build, so zn dev could never connect to an app on the Maven runtime. Each with a sources jar and an
+            // empty javadoc jar (Central accepts an empty one).
+            configure(
+                com.vanniktech.maven.publish.AndroidMultiVariantLibrary(
+                    com.vanniktech.maven.publish.JavadocJar.Empty(),
+                    com.vanniktech.maven.publish.SourcesJar.Sources(),
+                    setOf("debug", "release"),
+                ),
+            )
             coordinates(znGroup, p.name, znVersion)
             publishToMavenCentral()
             // Signed only when the release key is given (the release job's secrets, as ORG_GRADLE_PROJECT_ variables:
