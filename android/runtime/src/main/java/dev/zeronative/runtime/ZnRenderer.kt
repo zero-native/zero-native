@@ -1174,11 +1174,13 @@ private val FOLLOW_SLOP = 24.dp
 
 /**
  * [FollowNewestRow]'s test: is the newest row (lazy item [newest]: 1 with a header, else 0) in view, scrolled up at
- * most [slop] px? An item before it on screen (the header, still partly shown) means the newest row is right below it,
- * so that counts too. Before A40 it tested item 0 only: once the header scrolled out, a new message stayed hidden.
+ * most [slop] px? With a header, the header first on screen within [slop] counts too (as before A40). A header
+ * scrolled further than [slop] does not: Compose keeps it in place by key and the new row goes in right above it,
+ * so a follow would only pull a tall header back to its start on every new message. Before A40 it tested item 0
+ * only: once the header scrolled out, a new message stayed hidden.
  */
 internal fun isAtNewestRow(firstIndex: Int, firstOffset: Int, newest: Int, slop: Int): Boolean =
-    firstIndex < newest || (firstIndex == newest && firstOffset <= slop)
+    firstIndex <= newest && firstOffset <= slop
 
 /** "1,30" → the sorted, distinct row indices (bad entries dropped). */
 internal fun parseSticky(text: String?): IntArray =

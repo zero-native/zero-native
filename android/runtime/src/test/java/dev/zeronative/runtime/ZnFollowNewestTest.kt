@@ -17,8 +17,10 @@ class ZnFollowNewestTest {
 
     @Test fun headerShownFollows() {
         assertTrue(isAtNewestRow(0, 0, newest = 1, slop = slop))
-        // Header scrolled more than the slop, but still partly on screen: the newest row is right below it.
-        assertTrue(isAtNewestRow(0, 500, newest = 1, slop = slop))
+        assertTrue(isAtNewestRow(0, slop, newest = 1, slop = slop))
+        // Header scrolled more than the slop (a tall header being read): no follow, so it is not pulled back to its
+        // start; Compose keeps it in place by key and the new row goes in right above it (A40-1).
+        assertFalse(isAtNewestRow(0, 500, newest = 1, slop = slop))
     }
 
     @Test fun headerGoneNewestRowInViewFollows() {

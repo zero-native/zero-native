@@ -210,7 +210,9 @@ marked **gap**.
   - The scroll extras (`onScroll`, begin / end drag, momentum, `pagingEnabled`, `snapTo*`, `decelerationRate`,
     `keyboardDismissMode`) work as on `<Scroll>`. Offsets are exact on iOS (Android estimates them from item sizes,
     A81) and leave out the refresh spinner. An inverted list's fling velocity follows the content direction.
-  - An inverted List at its newest row follows a new newest row: both platforms.
+  - An inverted List at its newest row follows a new newest row: both platforms. With a `header`, iOS still measures
+    from the start of the content (the header comes first there), so once a header taller than 24 pt has scrolled
+    out, a new row does not follow; Android tests the newest row itself (A40).
   - A List has no safe area inside, the same as Android: under unsafe edges rows draw under the bars and the screen's
     `safeArea` decides. Not yet in the SwiftUI variant (`ZN_IOS_LIST=swiftui`).
   - The SwiftUI List variant (`ZN_IOS_LIST=swiftui`, for comparison) has the same features as the UIKit list,
