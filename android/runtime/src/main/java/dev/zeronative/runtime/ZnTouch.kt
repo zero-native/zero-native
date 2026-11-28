@@ -10,6 +10,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.ModifierNodeElement
@@ -87,6 +88,19 @@ internal fun phoneTouchConfig(c: ViewConfiguration): ViewConfiguration = (c as? 
 /** [c] with the minimum touch size [min], built on the phone's configuration ([phoneTouchConfig]). */
 internal fun touchConfigWithMinimum(c: ViewConfiguration, min: DpSize): ViewConfiguration =
     ZnTouchConfig(phoneTouchConfig(c), min)
+
+/**
+ * A Switch or Checkbox took this finger (A53). It marks the finger at the down, before the Pressables around it see it
+ * (Compose gives the down to the inner element first), and [znPress] then skips that finger: no onPressIn, no
+ * highlight, no onLongPress or onPressRepeat, no onPress, as on iOS, where the Pressable's hit test leaves the
+ * toggle's box to it. The down itself stays free, so a scroll, a rail or a Gesture pan around the toggle can still take
+ * a drag that starts there. Main thread only (pointer input runs there).
+ */
+internal object ZnToggleTouch {
+    private var finger: PointerId? = null
+    fun take(id: PointerId) { finger = id }
+    fun takenBy(id: PointerId): Boolean = finger == id
+}
 
 /**
  * RN hitSlop on a Pressable: taps up to [slop] dp past its edges count (start, top, end, bottom). Done with Compose's

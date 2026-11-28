@@ -93,6 +93,9 @@ internal fun Modifier.znPress(
         coroutineScope {
             awaitEachGesture {
                 val down = awaitFirstDown()
+                // A Switch or Checkbox inside this Pressable took the finger (A53): not pressed at all, as on iOS.
+                // Returning waits for the finger to lift before the next touch.
+                if (ZnToggleTouch.takenBy(down.id)) return@awaitEachGesture
                 val press = PressInteraction.Press(down.position)
                 interactions.tryEmit(press)
                 send(s.onPressIn)

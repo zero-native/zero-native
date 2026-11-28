@@ -95,13 +95,17 @@ internal fun ZnCheckbox(s: ZnNodeSpec, inst: ZnInstance, mod: Modifier) {
                     Modifier.pointerInput(inst.id, currentValue) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
+                            // The innermost wins (A53): a Pressable around this one leaves this finger alone (no
+                            // press-in, highlight, long press or repeat), as on iOS ([ZnToggleTouch]).
+                            ZnToggleTouch.take(down.id)
                             val press = PressInteraction.Press(down.position)
                             interactions.tryEmit(press)
                             val up = waitForUpOrCancellation()
                             if (up != null) {
-                                // The innermost wins (Pavan's decision, A53; iOS does the same): taking the up makes a
-                                // Pressable around this one see a cancel, so only onValueChange runs. The down stays
-                                // free, so a scroll or rail around it can still take a drag that starts here.
+                                // The innermost wins (Pavan's decision, A53; iOS does the same): taking the up also makes
+                                // other handlers around this one (a tappable Text, a Gesture tap) see a cancel, so only
+                                // onValueChange runs. The down stays free, so a scroll or rail around it can still take a
+                                // drag that starts here.
                                 up.consume()
                                 interactions.tryEmit(PressInteraction.Release(press))
                                 ZnRuntime.dispatchEvent(inst.id, s.onValueChange, !currentValue)
