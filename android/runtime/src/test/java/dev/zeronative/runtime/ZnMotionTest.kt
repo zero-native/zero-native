@@ -122,6 +122,34 @@ class ZnMotionTest {
         assertFalse(znPanLiftIsStill(liftAt = 1350L, lastMoveAt = 0L)) // no move after the start
     }
 
+    @Test
+    fun aSystemCancelIsToldFromARealLift() {
+        // A125: when the system cancels a touch, Compose makes up an event with every finger up, already consumed, at
+        // the last event's time and place. The gesture loop ends the pan as cancelled for it (no speed, no anchor).
+        fun change(id: Long, t: Long, x: Float, pressed: Boolean, prevT: Long, prevX: Float, prevPressed: Boolean, consumed: Boolean) =
+            androidx.compose.ui.input.pointer.PointerInputChange(
+                androidx.compose.ui.input.pointer.PointerId(id), t, androidx.compose.ui.geometry.Offset(x, 0f), pressed,
+                prevT, androidx.compose.ui.geometry.Offset(prevX, 0f), prevPressed, consumed,
+            )
+        // The made-up cancel: up, consumed, same time and place as before.
+        assertTrue(znIsSystemCancel(listOf(change(1, 1050, 30f, false, 1050, 30f, true, true))))
+        // Two fingers, both cancelled.
+        assertTrue(znIsSystemCancel(listOf(change(1, 1050, 30f, false, 1050, 30f, true, true), change(2, 1050, 90f, false, 1050, 90f, true, true))))
+        // A real lift comes later than the last move.
+        assertFalse(znIsSystemCancel(listOf(change(1, 1058, 30f, false, 1050, 30f, true, true))))
+        // A real lift that a child did not consume.
+        assertFalse(znIsSystemCancel(listOf(change(1, 1050, 30f, false, 1050, 30f, true, false))))
+        // A real lift with a last move in it.
+        assertFalse(znIsSystemCancel(listOf(change(1, 1050, 34f, false, 1050, 30f, true, true))))
+        // A finger that was already up is not looked at; a finger still down means it is no cancel.
+        assertTrue(znIsSystemCancel(listOf(change(1, 1050, 30f, false, 1050, 30f, true, true), change(2, 1050, 90f, false, 1040, 90f, false, false))))
+        assertFalse(znIsSystemCancel(listOf(change(1, 1050, 30f, false, 1050, 30f, true, true), change(2, 1050, 90f, true, 1050, 90f, true, true))))
+        // A move, or nothing that was down (the first down): no.
+        assertFalse(znIsSystemCancel(listOf(change(1, 1066, 40f, true, 1050, 30f, true, false))))
+        assertFalse(znIsSystemCancel(listOf(change(1, 1000, 30f, true, 1000, 30f, false, false))))
+        assertFalse(znIsSystemCancel(emptyList()))
+    }
+
     private fun pan(o: String): ZnGesture = ZnGesture.make(800, JSONObject(o)).also { it.site.update(80f, 60f, 400f, 800f) }
 
     @Test

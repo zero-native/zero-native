@@ -731,6 +731,18 @@ internal const val PAN_STILL_MS = 40L
 /** A67: the finger was lifted more than [PAN_STILL_MS] after the last move, so it was still: the release has no speed. */
 internal fun znPanLiftIsStill(liftAt: Long, lastMoveAt: Long): Boolean = liftAt > 0L && lastMoveAt > 0L && liftAt - lastMoveAt > PAN_STILL_MS
 
+/**
+ * A125: the event Compose makes up when the system cancels the touch (a parent View takes it, a dialog takes focus):
+ * every finger that was down is up, already consumed, at the same time and place as before. A real lift comes later
+ * than the event before it (or moved). Fingers that were already up are not looked at.
+ */
+internal fun znIsSystemCancel(changes: List<PointerInputChange>): Boolean {
+    val was = changes.filter { it.previousPressed }
+    return was.isNotEmpty() && was.all {
+        !it.pressed && it.isConsumed && it.uptimeMillis == it.previousUptimeMillis && it.position == it.previousPosition
+    }
+}
+
 /** Pan (RNGH Pan): x / y follow the finger, with bounds, rubber edges, magnets; releases to anchors or decays. */
 private class PanRec(g: ZnGesture, private val downAt: Long) : ZnRecognizer(g) {
     private var tx = 0f // total movement since down (local px), for activation
@@ -1567,6 +1579,12 @@ internal fun Modifier.znGesture(g: ZnGesture, view: View, layer: ZnLayer?, hasOw
                 var takenByOther = false
                 while (true) {
                     if (touch.cancelled) break
+                    // The system cancelled the touch (A125): the pan ends as cancelled, with no speed and no anchor,
+                    // where the finger left it, as on iOS. Before, the made-up lift was a normal release (a fling).
+                    if (znIsSystemCancel(e.changes)) {
+                        takenByOther = true
+                        break
+                    }
                     // Someone else (a scroll, a child) used this event before us: we lose the touch.
                     val anyActive = arbiter.recs.any { it.state == ACTIVE }
                     // A gesture on another element linked by simultaneousWith took it: we keep going too.
