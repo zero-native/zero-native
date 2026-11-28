@@ -21,6 +21,7 @@ import dev.zeronative.runtime.boolean
 import dev.zeronative.runtime.doubleOrNull
 import dev.zeronative.runtime.string
 import dev.zeronative.runtime.stringOrNull
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -28,6 +29,12 @@ import kotlinx.coroutines.launch
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.Response
+import okhttp3.ResponseBody
+import okio.Buffer
+import okio.BufferedSource
+import okio.ForwardingSource
+import okio.Source
+import okio.buffer
 import org.json.JSONObject
 
 private const val TAG = "zn-perf"
@@ -94,10 +101,63 @@ private class NetworkTraces(private val perf: FirebasePerformance, private val u
         }
         metric.setHttpResponseCode(response.code)
         response.body.contentType()?.let { metric.setResponseContentType(it.toString()) }
-        (response.header("Content-Length")?.toLongOrNull() ?: response.body.contentLength()).takeIf { it >= 0 }
-            ?.let(metric::setResponsePayloadSize)
-        metric.stop()
-        return response
+        val declared = response.header("Content-Length")?.toLongOrNull() ?: response.body.contentLength()
+        if (response.code == 101) {
+            // A WebSocket's upgrade: there is no body to read, and OkHttp never closes it (the stream is the socket's).
+            declared.takeIf { it >= 0 }?.let(metric::setResponsePayloadSize)
+            metric.stop()
+            return response
+        }
+        // chain.proceed returns at the headers: the body is read later (by fetch, or Coil for an image). So the metric
+        // stops when the body ends or is closed, as iOS's does at the end of the fetch (A73). A gzip or chunked answer
+        // has no Content-Length (OkHttp unzips it before us): then the size is the bytes read, decoded, as on iOS.
+        val body = MeteredBody(response.body) { read ->
+            (if (declared >= 0) declared else read).takeIf { it >= 0 }?.let(metric::setResponsePayloadSize)
+            metric.stop()
+        }
+        return response.newBuilder().body(body).build()
+    }
+}
+
+/**
+ * [body] as it is (same type and length), counting the bytes read. [done] runs once with that count: at the end of
+ * the body, when a read fails, or when the body is closed before its end (fetch closes every body it gets).
+ */
+internal class MeteredBody(private val body: ResponseBody, done: (Long) -> Unit) : ResponseBody() {
+    private val counted = CountingSource(body.source(), done)
+    private val source by lazy { counted.buffer() }
+
+    override fun contentType() = body.contentType()
+    override fun contentLength() = body.contentLength()
+    override fun source(): BufferedSource = source
+}
+
+/** Counts the bytes read from [source]; calls [done] once with the count (end, failed read, or close). */
+internal class CountingSource(source: Source, private val done: (Long) -> Unit) : ForwardingSource(source) {
+    private val finished = AtomicBoolean()
+    @Volatile private var read = 0L
+
+    override fun read(sink: Buffer, byteCount: Long): Long {
+        val n = try {
+            super.read(sink, byteCount)
+        } catch (e: Throwable) {
+            finish()
+            throw e
+        }
+        if (n == -1L) finish() else read += n
+        return n
+    }
+
+    override fun close() {
+        try {
+            super.close()
+        } finally {
+            finish()
+        }
+    }
+
+    private fun finish() {
+        if (finished.compareAndSet(false, true)) done(read)
     }
 }
 
