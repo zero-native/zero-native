@@ -1213,6 +1213,19 @@ this checkout in `package.json`, `android/gradle.properties`, `ios/CMakeLists.tx
 (`../zero-native`) when the two folders share a parent, else by its full path. Move one of them, and change all four.
 CI makes an app this way on every push and builds it for Android and the iOS simulator (`.github/workflows/new-app.yml`).
 
+**From npm, after a release.** `bunx @zeronative/cli@0.1.0 new my-app` makes an app on the published packages, with
+no checkout: `@zeronative/core`, `ui` and `cli` at exactly that version (the scripts call `zn build` and `zn dev`), the
+Xcode project's Swift package by `https://github.com/zero-native/zero-native.git` at that exact version, and the
+runtime from Maven Central. The CLI carries the templates (`tools/pack.ts` packs the files git has in `templates/`).
+One template serves both kinds of app: lines between `<!-- zn:checkout -->` and `<!-- /zn:checkout -->` are for a
+checkout app, lines between `<!-- zn:npm -->` and `<!-- /zn:npm -->` for a published one (`tools/zn-new.ts`). A
+published app has the Xcode project on the Swift package only: the CMake host compiles a checkout's sources.
+**Do** keep every zero-native version in the app the same, and exact: `bun add --exact`. **Why:** the JS, the Swift
+package and the Maven runtime only work together at one version; `zn build` stops and lists the places that differ.
+**Know:** the Android template has no `zn:npm` blocks yet, so a published app's Android host still names a checkout
+(`zn new` says so). `bun run tools/test-published-new.ts --device "<simulator>"` makes and runs such an app from the
+current commit with nothing published (a local Verdaccio and a local tag).
+
 What it makes, and how to do the same by hand. Layout, in the app's repo:
 ```
 app/src/main.ts      the app's JS entry, with routes and screens

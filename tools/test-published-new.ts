@@ -22,9 +22,9 @@
 //   from npmjs through it;
 // - Bun's install cache and temp folder in the work folder. Bun keys its cache and bunx's installs by name and
 //   version, not by registry: with the real ones, a later real `bunx @zeronative/cli@0.1.0` could get these test
-//   packages. The end checks that none got out.
+//   packages. The end checks that none got into the real ones (cached()).
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 import { publishable } from "./pack"
@@ -116,11 +116,22 @@ async function freePort(): Promise<number> {
   return port
 }
 
-/** bunx's install folders for @zeronative packages in [dir] (Bun's temp folder). */
-const bunxLeft = (dir: string) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.startsWith("bunx-") && f.includes("@zeronative")) : [])
+/**
+ * Where a run could leave @zeronative packages for later real runs to pick up: bunx's install folders (in Bun's
+ * cache, .bunx-<uid>, and in older Bun in the temp folder, bunx-<uid>-<name>) and Bun's install cache.
+ */
+function cached(): string[] {
+  const cache = process.env.BUN_INSTALL_CACHE_DIR || join(homedir(), ".bun/install/cache")
+  const list = (dir: string, keep: (f: string) => boolean = () => true) => (existsSync(dir) ? readdirSync(dir).filter(keep).map((f) => join(dir, f)) : [])
+  return [
+    ...list(realTmp, (f) => f.startsWith("bunx-") && f.includes("@zeronative")),
+    ...list(cache, (f) => f.startsWith(".bunx-")).flatMap((d) => list(join(d, "@zeronative"))),
+    ...list(join(cache, "@zeronative")).flatMap((d) => list(d)),
+  ]
+}
 
 try {
-  const before = bunxLeft(realTmp)
+  const before = cached()
 
   step(`a clone of this checkout's HEAD at ${version}`)
   if (run(["git", "status", "--porcelain"], { cwd: repo }).trim()) console.log("  (this checkout has changes not committed: they are not in the test)")
@@ -180,7 +191,7 @@ try {
   step("npm publish every package there, dependencies first")
   for (const p of publishable()) {
     const tgz = join(npmDir, `${p.name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`)
-    run(["npm", "publish", tgz, "--registry", registry, "--userconfig", npmrc], { cwd: work })
+    run(["npm", "publish", tgz, "--registry", registry, "--userconfig", npmrc, "--loglevel", "warn"], { cwd: work })
   }
 
   // What an app author's computer would have: the registry, and a Bun with no cache of these versions.
@@ -270,9 +281,9 @@ try {
 
   verdaccio.p.kill()
   step("nothing got out")
-  const left = bunxLeft(realTmp).filter((f) => !before.includes(f))
-  if (left.length) throw new Error(`bunx left these in ${realTmp}: ${left.join(", ")}`)
-  console.log(`  no bunx @zeronative install in ${realTmp}; Bun's cache for this run was ${join(work, "bun-cache")}`)
+  const left = cached().filter((f) => !before.includes(f))
+  if (left.length) throw new Error(`new outside the work folder: ${left.join(", ")}`)
+  console.log(`  no @zeronative package new in Bun's own cache or temp folder (this run's cache: ${join(work, "bun-cache")})`)
   failed = false
   console.log(`\nPASS: an app made by bunx @zeronative/cli@${version} new builds${ios ? `, runs on ${device} and takes zn dev` : ""}${values.android ? "; Android builds" : ""}`)
 } catch (e) {

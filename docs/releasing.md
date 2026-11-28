@@ -57,6 +57,18 @@ tag.
    see "Signing" below) and the CHANGELOG.md section of step 1. On a pushed tag the workflow adds `--from-tag`, which
    refuses `0.0.0`: a tag `v0.0.0` would publish the placeholder version.
 
+   Then make an app the way an app author will, from that commit with nothing published (a local Verdaccio, a local
+   tag through `file://`, Bun's cache in a work folder). On a Mac:
+
+   ```bash
+   bun run tools/test-published-new.ts --version 0.1.0 --device "<simulator name>"
+   ```
+
+   It runs `bunx @zeronative/cli@0.1.0 new`, `bun install`, the type check and the JS build, builds the app on the
+   Swift package from the tag, runs it on the simulator and checks a saved change reaches it through `zn dev`.
+   `--android` adds the Android build against the runtime published to a Maven folder in the work folder (`--no-ios`
+   on a computer without Xcode).
+
 3. Tag that commit and push the tag:
 
    ```bash

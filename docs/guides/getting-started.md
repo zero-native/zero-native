@@ -45,6 +45,27 @@ bun install
 
 *(Tip: you can run `bun link && bun link zero-native -g` once in the `zero-native` root so `zn` is available globally from any folder.)*
 
+### After the first release: no checkout
+
+The packages aren't published yet. Once `0.1.0` is out, one command makes an app on the published packages, with
+no clone of `zero-native`:
+
+```bash
+bunx @zeronative/cli@0.1.0 new my-app
+cd my-app
+bun install
+```
+
+That app asks for `@zeronative/core`, `@zeronative/ui` and `@zeronative/cli` at exactly `0.1.0` (its `bun run`
+scripts call `zn build` and `zn dev` from `node_modules/.bin`), the Swift package
+`https://github.com/zero-native/zero-native.git` at the exact version `0.1.0`, and the Android runtime
+`io.github.zero-native:runtime:0.1.0` from Maven Central. Its iOS host is the Xcode project on the Swift package
+(`--ios packages`); the CMake host needs a checkout. Keep every zero-native version the same: `zn build` stops with a
+message when one differs. A checkout of a release tag makes the same kind of app with `zn new --from npm` (on `main`
+the version is `0.0.0`, which it refuses).
+
+The Android host of such an app is not ready yet: its Gradle files still name a checkout, and `zn new` says so.
+
 ### Project structure
 
 ```
@@ -172,7 +193,7 @@ Notice there's no `useState`, no dependency arrays, and no re-rendering. `HomeSc
 
 | Command | What it does |
 |---|---|
-| `zn new <dir> [--name N] [--id ID]` | Scaffold a new Android + iOS app |
+| `zn new <dir> [--name N] [--id ID] [--ios cmake\|packages] [--from npm\|checkout]` | Scaffold a new Android + iOS app (on this checkout, or on the published packages) |
 | `zn dev [appDir]` | Watch & live-reload JS/templates to Android debug builds |
 | `zn build <appDir> --assets <dir> --name <app>` | Compile TSX + bytecode into a bundle |
 | `zn release` / `zn publish` / `zn rollout` | Release & manage OTA updates via `zn-updates` |

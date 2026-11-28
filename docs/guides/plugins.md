@@ -42,6 +42,21 @@ While building from a local `zero-native` checkout, wire a plugin in four places
 3. **iOS (`ios/CMakeLists.txt`):** Add the plugin folder name to `APP_ZN_PLUGINS` (or, when using SwiftPM, select the `ZnPlugin<Name>` product: from the zero-native package, except the Firebase plugins and Lottie, which come from the `zero-native-firebase` and `zero-native-lottie` packages at the same version; in a local checkout, `ios/packages/firebase` and `ios/packages/lottie`. See `docs/releasing.md`).
 4. **Register at startup:** Register the plugin in Android `MainApplication.kt` and iOS `AppDelegate.swift` (`ZnPlugins.register(...)`).
 
+In an app on the published packages (made by `zn new` from npm, once `0.1.0` is out), a plugin goes in three places,
+all at the app's zero-native version (say `0.1.0`; `zn build` stops when one differs):
+
+1. **JS:** `bun add --exact @zeronative/<name>@0.1.0`. Without `--exact`, Bun writes `^0.1.0`, which `zn build`
+   refuses: an update could then move the JS without the native side.
+2. **Android (`android/app/build.gradle.kts`):** `implementation("io.github.zero-native:plugin-<name>:0.1.0")`, from
+   Maven Central. No `settings.gradle.kts` change. A Firebase plugin also applies the Gradle file from npm, at the end
+   of that file: `apply(from = "../../node_modules/@zeronative/firebase-app/firebase.gradle.kts")`
+   ([its README](../../plugins/firebase-app/README.md)).
+3. **iOS:** in Xcode, the plugin's `ZnPlugin<Name>` product of the zero-native package on the app target. The Firebase
+   plugins and Lottie come from `https://github.com/zero-native/zero-native-firebase` and
+   `https://github.com/zero-native/zero-native-lottie`, added at the same exact version.
+
+Then register it at startup, as in step 4.
+
 ---
 
 ## 3. Core Plumbing Every Plugin Shares
