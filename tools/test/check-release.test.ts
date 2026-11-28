@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test"
-import { changelogSection, hermesPins, releaseProblems, type HermesPins } from "../check-release"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import { changelogHeading, changelogSection, hermesPins, hermesTag, releaseProblems, type HermesPins } from "../check-release"
 
 const pins: HermesPins = {
   fetchScript: "260318099.0.5",
@@ -7,6 +9,7 @@ const pins: HermesPins = {
   cliCompiler: "260318099.0.5",
   android: "260318099.0.5",
   packageSwift: "260318099.0.5",
+  packageSwiftTag: "hermes-260318099.0.5-signed.1",
   packageSwiftChecksum: "a".repeat(64),
 }
 const pkgs = [
@@ -15,14 +18,15 @@ const pkgs = [
 ]
 const at = (v: string) => pkgs.map((p) => ({ ...p, version: v }))
 const changelog = "# Changelog\n\n## 0.2.0 (unreleased)\n\n- Lists.\n\n## 0.1.0 (2026-12-01)\n\nThe first release.\n"
+const dated = changelog.replace("0.2.0 (unreleased)", "0.2.0 (2027-01-04)")
 const noSection = (v: string) => `CHANGELOG.md has no "## ${v}" section with text in it: the release notes take what changed from there`
 
-test("ready when every package has the version, Hermes is one release everywhere and CHANGELOG.md has the version", () => {
+test("ready when every package has the version, Hermes is one signed release everywhere and CHANGELOG.md has the version", () => {
   expect(releaseProblems("0.1.0", pkgs, pins, changelog)).toEqual([])
 })
 
 test("a package at another version, a Hermes mismatch, zeros for the checksum and a bad version are each named", () => {
-  expect(releaseProblems("0.2.0", pkgs, pins, changelog)).toEqual([
+  expect(releaseProblems("0.2.0", pkgs, pins, dated)).toEqual([
     "@zeronative/core (packages/core/package.json) is 0.1.0, not 0.2.0",
     "@zeronative/cli (tools/package.json) is 0.1.0, not 0.2.0",
   ])
@@ -50,8 +54,67 @@ test("a release needs CHANGELOG.md's section for its version, with text in it; t
   ])
 })
 
-test("the repo's own Hermes pins agree today", () => {
+test("a release's CHANGELOG heading must not still say unreleased; 0.0.0 is never asked", () => {
+  expect(releaseProblems("0.2.0", at("0.2.0"), pins, changelog)).toEqual([
+    `CHANGELOG.md's heading "## 0.2.0 (unreleased)" still says unreleased: make it "## 0.2.0 (YYYY-MM-DD)", with the release date`,
+  ])
+  expect(releaseProblems("0.2.0", at("0.2.0"), pins, changelog.replace("(unreleased)", "(Unreleased)"))[0]).toMatch(/still says unreleased/)
+  expect(releaseProblems("0.2.0", at("0.2.0"), pins, dated)).toEqual([])
+  expect(releaseProblems("0.0.0", at("0.0.0"), pins, "## 0.0.0 (unreleased)\n- x\n")).toEqual([])
+  expect(changelogHeading(changelog, "0.1.0")).toBe("## 0.1.0 (2026-12-01)")
+  expect(changelogHeading("## 0.1.00\n## 0x1x0", "0.1.0")).toBeNull()
+})
+
+test("Hermes tags: Meta's version, signed or not; any other name is null", () => {
+  expect(hermesTag("hermes-260318099.0.5")).toEqual({ version: "260318099.0.5", signed: null })
+  expect(hermesTag("hermes-260318099.0.5-signed.1")).toEqual({ version: "260318099.0.5", signed: 1 })
+  expect(hermesTag("hermes-260318099.0.5-signed.12")).toEqual({ version: "260318099.0.5", signed: 12 })
+  for (const t of ["hermes-260318099.0.5-signed", "hermes-260318099.0.5-signed.0", "hermes-260318099.0.5-rc.1", "v0.1.0"]) {
+    expect(hermesTag(t)).toBeNull()
+  }
+})
+
+test("Package.swift's Meta version is read without -signed.<n>; another suffix reads as a different version", () => {
+  const files = (tag: string) => (f: string) =>
+    ({
+      "Package.swift":
+        `url: "https://github.com/zero-native/zero-native/releases/download/${tag}/hermesvm.xcframework.zip",\n` +
+        `checksum: "${"b".repeat(64)}")`,
+      "tools/fetch-hermes-apple.ts": 'const VERSION = "260318099.0.5"',
+      "package.json": '{"devDependencies":{"hermes-compiler":"260318099.0.5"}}',
+      "tools/package.json": '{"dependencies":{"hermes-compiler":"260318099.0.5"}}',
+      "android/runtime/build.gradle.kts": '"com.facebook.hermes:hermes-android:260318099.0.5"',
+    })[f]!
+  const signed = hermesPins(files("hermes-260318099.0.5-signed.2"))
+  expect(signed.packageSwift).toBe("260318099.0.5")
+  expect(signed.packageSwiftTag).toBe("hermes-260318099.0.5-signed.2")
+  expect(releaseProblems("0.1.0", pkgs, signed, changelog)).toEqual([])
+  const other = hermesPins(files("hermes-260318099.0.5-rc"))
+  expect(other.packageSwift).toBe("260318099.0.5-rc")
+  expect(releaseProblems("0.1.0", pkgs, other, changelog).join("\n")).toMatch(/Hermes differs: .*Package\.swift's Hermes release = 260318099\.0\.5-rc/)
+})
+
+test("a real version needs a signed Hermes in Package.swift; the dry run's 0.0.0 doesn't", () => {
+  const unsigned = { ...pins, packageSwiftTag: "hermes-260318099.0.5" }
+  expect(releaseProblems("0.1.0", pkgs, unsigned, changelog)).toEqual([
+    "Package.swift's Hermes release hermes-260318099.0.5 is not a signed one (hermes-<version>-signed.<n>): run the " +
+      `Hermes release and put its url and checksum in Package.swift (docs/releasing.md, "Signing")`,
+  ])
+  expect(releaseProblems("0.0.0", at("0.0.0"), unsigned, null)).toEqual([])
+})
+
+test("a pushed tag never releases 0.0.0; any other version from a tag is checked as usual", () => {
+  expect(releaseProblems("0.0.0", at("0.0.0"), pins, changelog, { fromTag: true })).toEqual([
+    "a tag can't release 0.0.0, the version before the first release: --set the version, commit, and tag that commit",
+  ])
+  expect(releaseProblems("0.1.0", pkgs, pins, changelog, { fromTag: true })).toEqual([])
+})
+
+test("the repo's own Hermes pins agree today, and the dry run's 0.0.0 passes", () => {
   const p = hermesPins()
   expect(new Set([p.fetchScript, p.rootCompiler, p.cliCompiler, p.android, p.packageSwift]).size).toBe(1)
   expect(p.packageSwiftChecksum).toMatch(/^[0-9a-f]{64}$/)
+  expect(hermesTag(p.packageSwiftTag!)?.version).toBe(p.fetchScript!)
+  const version = JSON.parse(readFileSync(join(import.meta.dir, "../../packages/core/package.json"), "utf8")).version
+  if (version === "0.0.0") expect(releaseProblems("0.0.0")).toEqual([])
 })
