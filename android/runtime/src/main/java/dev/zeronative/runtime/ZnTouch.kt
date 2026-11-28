@@ -75,6 +75,20 @@ private class ShareTouchesNode : Modifier.Node(), PointerInputModifierNode {
 }
 
 /**
+ * A [ViewConfiguration] zn changed for a part of the screen: only the minimum touch size differs. [original] is the
+ * configuration before any zn change (the phone's), so a change inside another one starts from the phone's again.
+ */
+private class ZnTouchConfig(val original: ViewConfiguration, override val minimumTouchTargetSize: DpSize) :
+    ViewConfiguration by original
+
+/** The configuration before any zn change ([ZnTouchConfig]): the phone's own, with its 48 dp minimum. */
+internal fun phoneTouchConfig(c: ViewConfiguration): ViewConfiguration = (c as? ZnTouchConfig)?.original ?: c
+
+/** [c] with the minimum touch size [min], built on the phone's configuration ([phoneTouchConfig]). */
+internal fun touchConfigWithMinimum(c: ViewConfiguration, min: DpSize): ViewConfiguration =
+    ZnTouchConfig(phoneTouchConfig(c), min)
+
+/**
  * RN hitSlop on a Pressable: taps up to [slop] dp past its edges count (start, top, end, bottom). Done with Compose's
  * minimum touch target, the only way Compose lets a finger hit outside an element (touchBoundsExpansion is for a
  * stylus only): this element's minimum touch size becomes its size plus the slop on each side (never less than the
@@ -91,10 +105,10 @@ internal fun WithHitSlop(slop: FloatArray, margin: Edges?, content: @Composable 
         // The press handling sits inside the margin: measure without it.
         val w = with(density) { size.width.toDp() } - ((margin?.start ?: 0f) + (margin?.end ?: 0f)).dp
         val h = with(density) { size.height.toDp() } - ((margin?.top ?: 0f) + (margin?.bottom ?: 0f)).dp
-        val target = hitSlopTarget(w, h, slop, base.minimumTouchTargetSize)
-        object : ViewConfiguration by base {
-            override val minimumTouchTargetSize: DpSize get() = target
-        }
+        // The phone's minimum, not [base]'s: inside another hitSlop Pressable, base is that one's whole touch area,
+        // and a small icon would take a tap anywhere on the card around it (review of A103).
+        val target = hitSlopTarget(w, h, slop, phoneTouchConfig(base).minimumTouchTargetSize)
+        touchConfigWithMinimum(base, target)
     }
     CompositionLocalProvider(LocalViewConfiguration provides config) {
         content(Modifier.onSizeChanged { size = it })
