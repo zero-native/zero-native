@@ -1,4 +1,4 @@
-// Finds the relative links in the repo's markdown that don't open on GitHub (gate 3 of docs/publishing-plan.md §11).
+// Finds the links in the repo's markdown that don't open (gate 3 of docs/publishing-plan.md §11).
 //
 //   bun run check:links      lists every bad link; exits 1 if there is one
 //
@@ -7,11 +7,16 @@
 // - it ends in :NN (GitHub gives a 404; write path#LNN for a line);
 // - its #LNN is past the end of the file;
 // - its #anchor is not a heading of the .md file it points to (GitHub's heading ids);
-// - it is a file: link (a path on someone's disk).
-// Web links (https:, mailto:, ...) are not fetched. Links inside code spans and fenced code are skipped.
+// - it is a file: link (a path on someone's disk);
+// - it is relative (not only #anchor) in the README of a package published to npm (tools/pack.ts publishable()):
+//   on npmjs.com the README is shown without the repo around it, so those use
+//   https://github.com/zero-native/zero-native/blob/main/... links.
+// Links to this repo on GitHub (blob/main, tree/main) are checked as repo files too. Other web links (https:,
+// mailto:, ...) are not fetched. Links inside code spans and fenced code are skipped.
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync, statSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
+import { publishable } from "./pack"
 
 const root = resolve(import.meta.dir, "..")
 
@@ -62,10 +67,26 @@ export function linksIn(text: string): { line: number; target: string }[] {
   return out
 }
 
-/** What is wrong with one link from `file` (a path in the repo), or null. `read` gives a repo file's text. */
-export function linkProblem(file: string, target: string, exists: (p: string) => boolean, read: (p: string) => string | null): string | null {
+/** Links to this repo on GitHub: checked as files of the repo. */
+export const REPO_URL = "https://github.com/zero-native/zero-native/"
+const REPO_FILE = /^https:\/\/github\.com\/zero-native\/zero-native\/(?:blob|tree)\/main\/(.*)$/
+
+/**
+ * What is wrong with one link from `file` (a path in the repo), or null. `read` gives a repo file's text. `npm`: the
+ * file is the README of a package published to npm, where a relative link has no repo to point into.
+ */
+export function linkProblem(
+  file: string,
+  target: string,
+  exists: (p: string) => boolean,
+  read: (p: string) => string | null,
+  npm = false,
+): string | null {
   if (/^file:/i.test(target)) return "a file: link (a path on one disk)"
+  const repoFile = REPO_FILE.exec(target)
+  if (repoFile) return linkProblem("", `/${repoFile[1]}`, exists, read)
   if (/^[a-z][a-z0-9+.-]*:/i.test(target)) return null
+  if (npm && !target.startsWith("#")) return `a relative link in a README published to npm: use ${REPO_URL}blob/main/...`
   const hash = target.indexOf("#")
   const pathPart = hash < 0 ? target : target.slice(0, hash)
   const anchor = hash < 0 ? "" : target.slice(hash + 1)
@@ -93,10 +114,11 @@ export function badLinks(): string[] {
   const files = execFileSync("git", ["ls-files", "*.md"], { cwd: root }).toString().trim().split("\n")
   const exists = (p: string) => existsSync(join(root, p))
   const read = (p: string) => (statSync(join(root, p)).isFile() ? readFileSync(join(root, p), "utf8") : null)
+  const npmReadmes = new Set(publishable().map((p) => `${p.dir}/README.md`))
   const out: string[] = []
   for (const file of files) {
     for (const { line, target } of linksIn(readFileSync(join(root, file), "utf8"))) {
-      const why = linkProblem(file, target, exists, read)
+      const why = linkProblem(file, target, exists, read, npmReadmes.has(file))
       if (why) out.push(`${file}:${line}: ${target} (${why})`)
     }
   }

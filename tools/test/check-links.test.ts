@@ -4,6 +4,7 @@ import { headingId, headingIds, linkProblem, linksIn } from "../check-links"
 const repo: Record<string, string> = {
   "docs/a.md": "# Title\n\n## 3. Navigation (stack)\n\n## Notes\n\n## Notes\n",
   "packages/core/src/tabs.ts": "line 1\nline 2\nline 3\n",
+  "packages/core/README.md": "# @zeronative/core\n\n## API\n",
 }
 const dirs = new Set(["docs", "packages", "packages/core", "packages/core/src"])
 const exists = (p: string) => p in repo || dirs.has(p)
@@ -37,4 +38,21 @@ test("bad links are each named", () => {
   expect(problem("a.md#4-bottom-tabs")).toBe("no heading #4-bottom-tabs")
   expect(problem("file:///c:/work/x.md")).toMatch(/file: link/)
   expect(problem("../../outside.md")).toBe("points outside the repo")
+})
+
+test("links to this repo on GitHub are checked as repo files", () => {
+  const url = "https://github.com/zero-native/zero-native/"
+  expect(problem(`${url}blob/main/docs/a.md#notes`)).toBeNull()
+  expect(problem(`${url}tree/main/packages/core`)).toBeNull()
+  expect(problem(`${url}blob/main/docs/after-foundations.md`)).toBe("no such file")
+  expect(problem(`${url}blob/main/packages/core/src/tabs.ts#L9`)).toMatch(/past the end/)
+})
+
+test("a README published to npm takes only absolute links and #anchors", () => {
+  const npm = (target: string) => linkProblem("packages/core/README.md", target, exists, read, true)
+  expect(npm("../../docs/a.md")).toMatch(/published to npm: use https:\/\/github\.com\/zero-native\/zero-native\/blob\/main\//)
+  expect(npm("src/tabs.ts")).toMatch(/published to npm/)
+  expect(npm("#api")).toBeNull()
+  expect(npm("#setup")).toBe("no heading #setup")
+  expect(npm("https://github.com/zero-native/zero-native/blob/main/docs/a.md")).toBeNull()
 })
