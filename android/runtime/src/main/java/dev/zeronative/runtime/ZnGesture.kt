@@ -21,8 +21,11 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.launch
@@ -1667,10 +1670,41 @@ internal fun Modifier.znGesture(g: ZnGesture, view: View, layer: ZnLayer?): Modi
                     }
                 }
             }
+            // A slider, as iOS (A88): a one-axis pan with no anchors and both bounds on its axis. TalkBack reads it as a
+            // percent, and a swipe up / down (or the volume keys) moves it a tenth of its bounds: Compose turns a scroll
+            // into setProgress(now ± range / (steps + 1)). Up: right along x, up the screen along y.
+            // (It reads the pan's position, so its semantics change on each frame of a drag. Only labelled sliders.)
+            actions.firstOrNull { znA11ySliderRange(it) != null }?.let { s ->
+                val (lo, hi) = znA11ySliderRange(s) ?: return@let
+                val onX = s.axis == ZnGesture.AXIS_X
+                val v = (if (onX) s.x else s.y) ?: return@let
+                val p = ((v.value - lo) / (hi - lo)).let { if (onX) it else 1f - it }
+                progressBarRangeInfo = ProgressBarRangeInfo((p * 100f).coerceIn(0f, 100f), 0f..100f, steps = 9)
+                setProgress(s.a11yLabel) { percent ->
+                    val q = percent.coerceIn(0f, 100f) / 100f
+                    val to = (lo + (if (onX) q else 1f - q) * (hi - lo)).coerceIn(min(lo, hi), max(lo, hi))
+                    // At once (the next swipe steps on from there), as TalkBack's own sliders and iOS.
+                    s.touch?.cancel()
+                    s.detach()
+                    v.interrupt()
+                    v.value = to
+                    s.send("end", JSONObject().put(if (onX) "x" else "y", to.toDouble()).put("cancelled", false).put("accessibility", true))
+                    true
+                }
+            }
             if (list.isNotEmpty()) customActions = list
         }
     }
     return m
+}
+
+/** A one-axis pan with no anchors: its bounds on its axis (low, high), when it has both and they differ (as iOS). */
+private fun znA11ySliderRange(g: ZnGesture): Pair<Float, Float>? {
+    if (g.kind != ZnGesture.PAN || g.axis == ZnGesture.AXIS_XY || g.anchors.isNotEmpty()) return null
+    val onX = g.axis == ZnGesture.AXIS_X
+    val lo = g.lo(onX) ?: return null
+    val hi = g.hi(onX) ?: return null
+    return if (hi != lo) lo to hi else null
 }
 
 /** Keeps [site] at the node's size and its parent's (dp), for `self` / `parent` in formulas bound on the node. */
