@@ -9,26 +9,12 @@ import { parseArgs } from "node:util"
 import { HOST_API_VERSION, NATIVE_ONLY_HOST_API } from "../packages/core/src/host-api"
 import { REGISTRY_VERSION } from "../packages/template/src/registry"
 import { bytecodeVersion } from "./hermesc"
-import { hermesPins } from "./check-release"
+import { changelogSection, hermesPins } from "./check-release"
+
+export { changelogSection }
 
 const root = resolve(import.meta.dir, "..")
 const REPO_URL = "https://github.com/zero-native/zero-native"
-
-/**
- * The text of [changelog]'s section for [version]: from its heading (`## 0.1.0`, with anything after the number on that
- * line, such as "(unreleased)" or a date) to the next `## ` heading, trimmed. Null when there is no such section or it
- * is empty.
- */
-export function changelogSection(changelog: string, version: string): string | null {
-  const lines = changelog.split(/\r?\n/)
-  const heading = new RegExp(`^## ${version.replace(/\./g, "\\.")}(\\s|$)`)
-  const start = lines.findIndex((l) => heading.test(l))
-  if (start < 0) return null
-  const rest = lines.slice(start + 1)
-  const end = rest.findIndex((l) => l.startsWith("## "))
-  const body = (end < 0 ? rest : rest.slice(0, end)).join("\n").trim()
-  return body || null
-}
 
 /**
  * [markdown] with its repo-relative links made absolute, at [ref] (the release's tag): a GitHub Release page has no
@@ -89,7 +75,8 @@ if (import.meta.main) {
   let nativeHostApi = HOST_API_VERSION
   while (NATIVE_ONLY_HOST_API.includes(nativeHostApi + 1)) nativeHostApi++
   const hostApi = nativeHostApi === HOST_API_VERSION ? `${HOST_API_VERSION}` : `${HOST_API_VERSION} (apps say ${nativeHostApi}: a native-only step, bundles still need ${HOST_API_VERSION})`
-  // What changed. A missing section only leaves it out: this job runs after npm and Maven have published.
+  // What changed. A missing section only leaves it out: this job runs after npm and Maven have published (and the
+  // release check stops a tag whose version has no section).
   const changelogFile = join(root, "CHANGELOG.md")
   const section = existsSync(changelogFile) ? changelogSection(readFileSync(changelogFile, "utf8"), v) : null
   if (!section) console.error(`release-notes: CHANGELOG.md has no section for ${v}, so the notes leave it out`)
