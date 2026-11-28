@@ -804,20 +804,9 @@ class ZnNodeSpec internal constructor(
             // A114: an untransformed layer around the turning one, clipped to where the node is drawn, so a tap
             // outside that shape misses the node (and a TextField in it) and goes to what is under it. Off while
             // the node is not turned (a flip preset at rest), so it then draws and takes taps as any other node.
-            // Limit: while turned, children drawn outside the node's box are cut off at its drawn edge.
-            if (turnClip) m = m.graphicsLayer {
-                val rx = layer.rotateX()
-                val ry = layer.rotateY()
-                if (rx == 0f && ry == 0f) {
-                    clip = false
-                } else {
-                    clip = true
-                    shape = ZnTurnedShape(
-                        rx, ry, layer.cameraDistance(), layer.rotate(), layer.scaleX(), layer.scaleY(),
-                        layer.translateX(), layer.translateY(), origin,
-                    )
-                }
-            }
+            // Limit: while turned, children drawn outside the node's box are cut off at its drawn edge. Its lambda lives
+            // in znTurnClip, not here: a new lambda here renames buildChain's lambda classes the baseline profile lists.
+            if (turnClip) m = m.znTurnClip(layer, origin)
             m = m.graphicsLayer {
                 this.alpha = layer.alpha()
                 this.scaleX = layer.scaleX()

@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -321,6 +322,25 @@ internal class ZnTurnedShape(
             close()
         }
         return Outline.Generic(path)
+    }
+}
+
+/**
+ * A114: the clip layer of [ZnTurnedShape], put just before a turned node's own layer (ZnNodeSpec.buildChain, only
+ * when ZnNodeSpec.turnClip). Reads the turn in the layer block, so an animated turn moves the shape with no
+ * recomposition. Not turned now (a flip preset at rest): no clip, so the node draws and takes taps as before.
+ */
+internal fun Modifier.znTurnClip(layer: ZnLayer, origin: TransformOrigin): Modifier = graphicsLayer {
+    val rx = layer.rotateX()
+    val ry = layer.rotateY()
+    if (rx == 0f && ry == 0f) {
+        clip = false
+    } else {
+        clip = true
+        shape = ZnTurnedShape(
+            rx, ry, layer.cameraDistance(), layer.rotate(), layer.scaleX(), layer.scaleY(),
+            layer.translateX(), layer.translateY(), origin,
+        )
     }
 }
 
