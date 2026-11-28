@@ -415,6 +415,63 @@ do {  // A120: a snapTo cut short by a finger sends no settle; the finger's rele
     check("the release sends end, then one settle", events(1230), ["end", "settle"])
 }
 
+/// The anchors of gesture [g]'s settle events since the last events() call, in order.
+func settles(_ g: Int) -> [String?] {
+    sent.filter { ($0["g"] as? Int) == g && ($0["t"] as? String) == "settle" }.map { $0["anchor"] as? String }
+}
+
+do {  // A120: snapTo with nothing to move (the anchor has no point on the pan's axis) settles at once, once
+    let g = gesture(1240, #"{"kind":"pan","axis":"x","values":{"x":1241,"y":1242},"anchors":[{"id":"start","x":0},{"id":"high","y":10}],"ev":["settle"]}"#)
+    var answer: [String: Any]?
+    try! ZnGestures.snapTo(["id": 1240, "anchor": "high"]) { answer = $0 }
+    check("nothing to move: finished at once", answer?["finished"] as? Bool, true)
+    check("nothing to move: settle on high", settles(1240), ["high"])
+    clock.run(60)
+    near("nothing moved", g.x!.value, 0)
+    check("nothing to move: one settle", events(1240), ["settle"])
+}
+
+// A135 (open, Pavan to decide; Android's ZnGesture.kt does the same): a release's spring cut short still sends its
+// settle, with the anchor it never got to, as A120's snapTo cut short does not. These two cases say what happens now.
+do {  // a flick to "end", then snapTo("start") while it flies: the release's settle "end", then snapTo's "start"
+    let g = gesture(1250, #"{"kind":"pan","axis":"x","values":{"x":1251,"y":1252},"anchors":[{"id":"start","x":0},{"id":"end","x":"100%"}],"ev":["end","settle"]}"#)
+    let f = Finger(g)
+    f.down(0, 0)
+    f.move(200, 0, steps: 4)
+    f.up()
+    check("the flick goes to end", lastEvent(1250, "end")?["anchor"] as? String, "end")
+    clock.run(4)  // on its way (the cards lab: a flick, then ♥ or ✕ while the card flies)
+    truth("not there yet", g.x!.value < 319)
+    var answer: [String: Any]?
+    try! ZnGestures.snapTo(["id": 1250, "anchor": "start"]) { answer = $0 }
+    clock.run(240)
+    check("snapTo finished", answer?["finished"] as? Bool, true)
+    near("at start", g.x!.value, 0, 0.01)
+    check("A135 now: the cut-short release's settle, then snapTo's", settles(1250), ["end", "start"])
+    check("A135 now: end, then two settles", events(1250), ["end", "settle", "settle"])
+}
+
+do {  // a flick to "end", then a finger grabs it while it flies: the release's settle "end" at the grab
+    let g = gesture(1260, #"{"kind":"pan","axis":"x","values":{"x":1261,"y":1262},"anchors":[{"id":"start","x":0},{"id":"end","x":"100%"}],"ev":["end","settle"]}"#)
+    let f = Finger(g)
+    f.down(0, 0)
+    f.move(200, 0, steps: 4)
+    f.up()
+    clock.run(4)
+    let h = Finger(g, at: f.t + 100)
+    h.down(0, 0)
+    h.move(-12, 0, steps: 2)  // past the slop: the finger has it
+    clock.run(60)
+    truth("held short of end", g.x!.value < 319)
+    check("A135 now: the grab sends the cut-short release's settle", settles(1260), ["end"])
+    check("A135 now: end, settle", events(1260), ["end", "settle"])
+    h.move(-300, 0, steps: 4)
+    h.up(after: 200)
+    clock.run(240)
+    check("the second release settles on start", settles(1260), ["start"])
+    check("the second release: end, settle", events(1260), ["end", "settle"])
+}
+
 do {  // a release on an anchor rests there and follows it when it moves (the keyboard opens); a JS command ends that
     let kb = try! e.putValue(965, 0)
     let g = gesture(966, #"{"kind":"pan","axis":"y","values":{"x":967,"y":968},"anchors":[{"id":"top","y":0},{"id":"low","y":{"m":965}}]}"#)
