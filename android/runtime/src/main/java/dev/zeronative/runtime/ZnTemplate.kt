@@ -701,6 +701,15 @@ class ZnNodeSpec internal constructor(
     val staticChain: Modifier = if (hasDynamicChain) Modifier else buildChain(null, null, null, null, staticAccessibility)
 
     /**
+     * [staticChain] without the static backgroundColor, for a <Sheet>'s content box: the sheet's card paints that
+     * colour already, so painting it again was one extra full-size paint (A29). Built only when a Sheet asks for it.
+     */
+    val staticChainNoBackground: Modifier by lazy {
+        if (hasDynamicChain || background == null) staticChain
+        else buildChain(null, null, null, null, staticAccessibility, staticBackground = false)
+    }
+
+    /**
      * The fixed order (docs/styling-and-layout.md §4): margin → size → transform + opacity → shadow → background →
      * border → clip → press feedback → padding (+ border widths). Dynamic opacity and background are read in the
      * draw phase, so a change redraws only this node; dynamic padding ([pad], the padding edges with slot values
@@ -718,6 +727,8 @@ class ZnNodeSpec internal constructor(
         dynamicShape: Shape? = null,
         dynamicMargin: Edges? = null,
         gesture: Modifier? = null,
+        // False: leave out the static backgroundColor (a Sheet's card paints it, A29). A [background] read is kept.
+        staticBackground: Boolean = true,
     ): Modifier {
         if (display == Registry.Display.NONE) {
             return Modifier.layout { _, _ -> layout(0, 0) {} }
@@ -819,7 +830,7 @@ class ZnNodeSpec internal constructor(
         if (background != null) {
             val s = effShape
             m = m.drawBehind { drawOutline(s.createOutline(size, layoutDirection, this), background()) }
-        } else {
+        } else if (staticBackground) {
             this.background?.let { m = m.background(it, effShape) }
         }
         // backgroundImage: a linear gradient over the background colour. The brush is built once per size.

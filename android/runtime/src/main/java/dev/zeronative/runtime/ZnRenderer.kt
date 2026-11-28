@@ -619,10 +619,15 @@ internal fun ZnColumn(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, s: Z
     }
 }
 
-/** A node's modifier chain (built once, or per instance when it reads slots). */
+/**
+ * A node's modifier chain (built once, or per instance when it reads slots).
+ * [staticBackground] false leaves out a static backgroundColor (a Sheet's card paints it, A29); a colour from a slot or
+ * an animation is still painted.
+ */
 @Composable
-internal fun nodeChain(s: ZnNodeSpec, inst: ZnInstance): Modifier =
-    if (s.hasDynamicChain) dynamicChain(s, inst, root = false, touchable = !LocalTouchOff.current) else s.staticChain
+internal fun nodeChain(s: ZnNodeSpec, inst: ZnInstance, staticBackground: Boolean = true): Modifier =
+    if (s.hasDynamicChain) dynamicChain(s, inst, root = false, touchable = !LocalTouchOff.current, staticBackground = staticBackground)
+    else if (staticBackground) s.staticChain else s.staticChainNoBackground
 
 /**
  * RN testID (registry 15): UI tests (uiautomator, Espresso) see test tags as resource ids. Set on the root of each
@@ -1225,7 +1230,7 @@ private fun imageModel(src: String?, context: Context): Any? = when {
 }
 
 @Composable
-private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchable: Boolean, rowWidth: IntArray? = null): Modifier {
+private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchable: Boolean, rowWidth: IntArray? = null, staticBackground: Boolean = true): Modifier {
     val disabled = if (s.disabledSlot >= 0) inst.slot(s.disabledSlot).value == true else s.disabled
     val view = LocalView.current
     val indication = when (s.pressFeedback) {
@@ -1285,7 +1290,7 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
     val shared = znSharedModifier(s, inst)
     val siteUsed = needsSite && s.siteSlots().any { it >= 0 && ZnMotion.ref(inst.slot(it).value)?.usesSite == true }
 
-    return remember(s, inst, disabled, indication, layer, background, aLabel, longPressSet, touchable, reorderRow, density, dynamicMargin, dynamicShape, sizeLayout, gesture, siteUsed, element, shared) {
+    return remember(s, inst, disabled, indication, layer, background, aLabel, longPressSet, touchable, reorderRow, density, dynamicMargin, dynamicShape, sizeLayout, gesture, siteUsed, element, shared, staticBackground) {
         val press = if (s.type == Registry.Component.PRESSABLE) {
             Modifier.znPress(s, inst, enabled = !disabled, view, interactions, indication, touchable, reorderRow)
         } else null
@@ -1313,7 +1318,7 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
         if (element != null) gestureMod = (gestureMod ?: Modifier).znElementBox(element, view)
         val layoutAnim = s.animateLayout
         if (layoutAnim != null) gestureMod = (gestureMod ?: Modifier).znAnimateLayout(layoutAnim)
-        val chain = s.buildChain(layer, background, press, pad, accessibility, border, layout, sizeLayout, dynamicShape, dynamicMargin, gestureMod)
+        val chain = s.buildChain(layer, background, press, pad, accessibility, border, layout, sizeLayout, dynamicShape, dynamicMargin, gestureMod, staticBackground)
         if (shared != null) shared.then(chain) else chain
     }
 }

@@ -411,7 +411,9 @@ private fun SheetBody(
                         if (first) scope.launch { sheetTop.snapTo(screenH) }
                     }
                 }) {
-                    ZnColumn(f, t, inst, s, Modifier.fillMaxWidth().then(nodeChain(s, inst)), definiteWidth = true)
+                    // The card above already paints a static backgroundColor: not again here (A29). A colour from a
+                    // slot or an animation is still painted here, over the card.
+                    ZnColumn(f, t, inst, s, Modifier.fillMaxWidth().then(nodeChain(s, inst, staticBackground = false)), definiteWidth = true)
                 }
             }
         }
