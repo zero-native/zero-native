@@ -171,7 +171,7 @@ private class ScreenTraces(private val perf: FirebasePerformance) {
 
 /** RN Firebase's `perf()`: custom traces. Each JS trace has an id (JS makes it) until it stops. */
 internal class PerfModule(private val perf: FirebasePerformance?) : ZnModuleBase("FirebasePerf", version = 1) {
-    private val traces = OpenTraces<Trace>(PerfRules.MAX_OPEN_TRACES) { it.stop() }
+    private val traces = OpenTraces<Trace>(PerfRules.MAX_OPEN_TRACES)
 
     init {
         function("status") { it.resolve(JSONObject().put("available", perf != null).put("enabled", perf?.isPerformanceCollectionEnabled == true)) }
@@ -224,20 +224,18 @@ internal class PerfModule(private val perf: FirebasePerformance?) : ZnModuleBase
 
 /**
  * The open JS traces by id, at most [max]. The check and the insert are one step under the lock, so starts from many
- * threads never go past [max]. A reused id (JS ids start again after a reload) stops the trace it replaces instead of
- * leaving it running.
+ * threads never go past [max]. A reused id (JS ids start again at t1 after an in-place JS reload) drops the trace it
+ * replaces without stopping it, as iOS does: stopping it would send Firebase a trace that runs from before the reload
+ * to an unrelated later start, with the old bundle's zn_bundle. A dropped trace is never sent.
  */
-internal class OpenTraces<T : Any>(private val max: Int, private val stop: (T) -> Unit) {
+internal class OpenTraces<T : Any>(private val max: Int) {
     private val byId = HashMap<String, T>()
 
     /** Makes a trace with [make] and keeps it under [id]. False when [max] are open: then [make] doesn't run. */
-    fun start(id: String, make: () -> T): Boolean {
-        val old = synchronized(this) {
-            if (byId.size >= max) return false
-            byId.put(id, make())
-        }
-        old?.let(stop)
-        return true
+    fun start(id: String, make: () -> T): Boolean = synchronized(this) {
+        if (byId.size >= max) return false
+        byId[id] = make()
+        true
     }
 
     operator fun get(id: String): T? = synchronized(this) { byId[id] }

@@ -9,20 +9,31 @@ import org.junit.Test
 class OpenTracesTest {
     private class Fake(val name: String) { var stopped = false }
 
-    @Test fun `a reused id stops the trace it replaces`() {
-        val traces = OpenTraces<Fake>(64) { it.stopped = true }
+    @Test fun `a reused id drops the trace it replaces without stopping it, as iOS`() {
+        val traces = OpenTraces<Fake>(64)
         val first = Fake("a")
         val second = Fake("b")
+        assertTrue(traces.start("t1") { first })
+        assertTrue(traces.start("t1") { second }) // JS ids start again at t1 after an in-place reload
+        assertFalse(first.stopped) // stopping it would send a trace that spans the reload
+        assertEquals(second, traces["t1"])
+        assertEquals(1, traces.size)
+    }
+
+    @Test fun `removed trace ids are gone`() {
+        val traces = OpenTraces<Fake>(64)
+        val first = Fake("a")
         assertTrue(traces.start("t0") { first })
-        assertTrue(traces.start("t0") { second }) // JS ids start again at t0 after a reload
-        assertTrue(first.stopped)
-        assertFalse(second.stopped)
+        assertEquals(first, traces.remove("t0"))
+        assertNull(traces["t0"])
+        val second = Fake("b")
+        assertTrue(traces.start("t0") { second })
         assertEquals(second, traces["t0"])
         assertEquals(1, traces.size)
     }
 
     @Test fun `no more than the limit are open, and a refused start makes no trace`() {
-        val traces = OpenTraces<Fake>(2) { it.stopped = true }
+        val traces = OpenTraces<Fake>(2)
         assertTrue(traces.start("t0") { Fake("a") })
         assertTrue(traces.start("t1") { Fake("b") })
         var made = false
@@ -35,7 +46,7 @@ class OpenTracesTest {
     }
 
     @Test fun `starts from many threads never go past the limit`() {
-        val traces = OpenTraces<Fake>(64) { it.stopped = true }
+        val traces = OpenTraces<Fake>(64)
         val threads = (0 until 8).map { n ->
             Thread { repeat(50) { i -> traces.start("t$n-$i") { Fake("x") } } }
         }
