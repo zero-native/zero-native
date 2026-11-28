@@ -463,6 +463,9 @@ struct ZnGestureA11yActions: ViewModifier {
     private static func go(_ g: ZnGesture, _ a: ZnAnchor) {
         let (ax, ay) = g.anchorPoint(a)
         g.touch?.cancel()
+        // As snapTo: the old anchor lets go first, else its moving point (the keyboard) cuts this settle short and the
+        // panel stays there, while onEnd said this anchor.
+        g.detach()
         g.settle(ZnGesture.Target(id: a.id, x: ax, y: ay), 0, 0)
         g.send("end", ["anchor": a.id, "cancelled": false, "accessibility": true])
     }
