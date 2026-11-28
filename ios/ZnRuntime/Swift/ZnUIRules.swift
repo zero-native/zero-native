@@ -30,7 +30,8 @@ enum ZnAutocap: Equatable { case none, sentences, words, characters }
 enum ZnFieldRules {
     /// autoCapitalize (Registry.AutoCapitalize, -1 when not written). A written value is used as written, even with a
     /// keyboardType or on a secure field. Not written: none for a secure field or one with a keyboardType (numbers,
-    /// email, phone, URL), else sentences, as Android (ZnTextFieldCaps.kt, A32).
+    /// email, phone, URL), else sentences, as Android (ZnTextFieldCaps.kt, A32). On a secure field iOS's keyboard
+    /// starts in small letters whatever this says (simulator, 2026-11-28): the trait is set, the keyboard ignores it.
     static func autocap(_ written: Int, secure: Bool, keyboardType: Int) -> ZnAutocap {
         switch written {
         case Registry.AutoCapitalize.none: return .none
