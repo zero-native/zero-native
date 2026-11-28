@@ -17774,8 +17774,8 @@ HSPLdev/zeronative/runtime/ZnFetch$PluginInterceptor;->intercept(Lokhttp3/Interc
 Ldev/zeronative/runtime/ZnFetch$PluginInterceptor$$ExternalSyntheticLambda0;
 HSPLdev/zeronative/runtime/ZnFetch$PluginInterceptor$$ExternalSyntheticLambda0;-><init>()V
 Ldev/zeronative/runtime/ZnFetch$TooLarge;
-PLdev/zeronative/runtime/ZnFetch$send$2;-><init>(Ldev/zeronative/runtime/ZnCall;JLjava/lang/String;JLjava/lang/String;JIZ)V
-PLdev/zeronative/runtime/ZnFetch$send$2;->onResponse(Lokhttp3/Call;Lokhttp3/Response;)V
+PLdev/zeronative/runtime/ZnFetch$send$3;-><init>(Ldev/zeronative/runtime/ZnCall;Ljava/lang/String;JJLjava/lang/String;JIZ)V
+PLdev/zeronative/runtime/ZnFetch$send$3;->onResponse(Lokhttp3/Call;Lokhttp3/Response;)V
 Ldev/zeronative/runtime/ZnFetch$watchNetwork$1;
 HSPLdev/zeronative/runtime/ZnFetch$watchNetwork$1;-><init>()V
 HSPLdev/zeronative/runtime/ZnFetch$watchNetwork$1;->onAvailable(Landroid/net/Network;)V
