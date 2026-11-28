@@ -37,7 +37,7 @@ jobs:
           xcodebuild -version
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       # The sample's JS bundle: the package sample copies it in (the UI test tool stops without it).
       - run: bun run sample:js

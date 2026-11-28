@@ -35,7 +35,7 @@ jobs:
           xcodebuild -version
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - name: Make the zip
         id: zip
         run: |

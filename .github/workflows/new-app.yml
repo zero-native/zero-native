@@ -29,7 +29,7 @@ jobs:
           xcodebuild -version
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       # Meta's prebuilt Hermes, pinned by version and SHA-256 in the script.
       - uses: actions/cache@v4
@@ -63,7 +63,7 @@ jobs:
           xcodebuild -version
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       # No Hermes fetched into the checkout: the Swift package downloads the zip from the hermes-<version> release,
       # as an app outside the repo does (Package.swift).
@@ -95,7 +95,7 @@ jobs:
       # plugin itself (setup-android accepted the licenses), as in ci.yml.
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - name: Make an app with zn new
         run: bun run tools/zn.ts new "$RUNNER_TEMP/ci-app" --id dev.zeronative.ciapp

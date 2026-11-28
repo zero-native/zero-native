@@ -7,6 +7,8 @@
 #   android/sample/build.gradle.kts says; the Android Gradle plugin makes that key on the runner, so no keystore secret.
 # Nothing here needs a secret: Firebase, Lottie and the apps' Firebase config files are optional, and the builds run
 # without them (the Firebase plugins answer "unavailable").
+# Bun is the same exact version in every workflow (`bun install --frozen-lockfile` must not meet a new Bun on a release
+# day): change them all together.
 name: CI
 
 on:
@@ -30,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       # Builds the sample's JS (and, on a fresh clone, test-kit/offers-data.json from the example the type check needs).
       - run: bun run sample:js
@@ -52,7 +54,7 @@ jobs:
           xcodebuild -version
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - run: bun run sample:js
       # Meta's prebuilt Hermes, pinned by version and SHA-256 in the script. Debug (tests, simulator) and release (the
@@ -118,7 +120,7 @@ jobs:
         run: sdkmanager --list --channel=3 2>/dev/null | grep -E "platforms;android-37|ndk;30\.|cmake;4\.1" | sort -u || true
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       # The sample's main.hbc, templates and assets go into android/sample/src/main/assets.
       - run: bun run sample:js
@@ -154,7 +156,7 @@ jobs:
           packages: platform-tools  # as in the android job
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - run: bun run sample:js
       - uses: gradle/actions/setup-gradle@v4

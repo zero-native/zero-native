@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       # The tag's version, or (a dry run) the version the packages have now
       - id: v
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -132,7 +132,7 @@ jobs:
           xcodebuild -version
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - run: bun run sample:js
       # No Hermes fetched: the Swift package takes the released zip, as apps do. Nothing is uploaded for the main repo:
@@ -155,7 +155,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - name: Make the copies
         run: bun run tools/make-plugin-packages.ts --version "${{ needs.check.outputs.version }}"
       - name: Each copy is a valid package
@@ -195,7 +195,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - run: bun run sample:js
       - name: Create the GitHub Release
