@@ -931,11 +931,13 @@ private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, nod
             }
         }
     }
-    // A header, footer or empty item: its own template, full width in a column, its own width in a row.
-    val extraAt: @Composable (ZnInstance) -> Unit = { e ->
+    // A header, footer or empty item: its own template, full width in a column, its own width in a row. It gets the
+    // rows' itemAnimation, so it fades and glides with them instead of jumping (A84; iOS fades it too).
+    val extraAt: @Composable LazyItemScope.(ZnInstance) -> Unit = { e ->
         val et = f[e.templateId]
-        if (s.horizontal) ZnNode(f, et, e, 0, Modifier, definiteWidth = et.nodes.firstOrNull()?.width != null)
-        else ZnNode(f, et, e, 0, Modifier.fillMaxWidth(), definiteWidth = true)
+        val itemMod = znItemAnimation(s.itemAnimation)
+        if (s.horizontal) ZnNode(f, et, e, 0, itemMod, definiteWidth = et.nodes.firstOrNull()?.width != null)
+        else ZnNode(f, et, e, 0, itemMod.fillMaxWidth(), definiteWidth = true)
     }
     if (s.inverted) FollowNewestRow(state, rows.firstOrNull()?.key, hasHeader)
     if (s.horizontal) {
