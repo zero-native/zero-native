@@ -1,6 +1,6 @@
 // `zn new <dir>`: starts an app outside this repo from templates/app (docs/guide-notes.md §34).
 //
-//   bunx --package @zeronative/cli zn new my-app    from npm: an app on the published packages
+//   bunx @zeronative/cli new my-app                 from npm: an app on the published packages
 //   bun run tools/zn.ts new ../my-app               from a checkout: an app on this checkout
 //   zn new ../my-app --name my-app --id com.example.myapp
 //
@@ -143,7 +143,7 @@ export function newApp(dirArg: string, opts: NewAppOptions = {}): NewApp {
   }
   const version = from === "npm" ? (opts.version ?? cliVersion) : undefined
   if (version !== undefined && (!/^\d+\.\d+\.\d+$/.test(version) || version === "0.0.0")) {
-    throw new Error(`zero-native ${version} isn't a released version, and an app on the published packages needs one. Run zn new from npm (bunx --package @zeronative/cli zn new my-app), or make an app on this checkout (--from checkout).`)
+    throw new Error(`zero-native ${version} isn't a released version, and an app on the published packages needs one. Run zn new from npm (bunx @zeronative/cli new my-app), or make an app on this checkout (--from checkout).`)
   }
   if (existsSync(dir) && readdirSync(dir).length > 0) throw new Error(`${dir} is not empty`)
   // The app's folder as a real path (from the closest folder that exists). In a checkout: is it inside zero-native?

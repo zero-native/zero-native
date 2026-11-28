@@ -4,7 +4,8 @@
 //
 // Two ways to have it:
 //   - from npm: `@zeronative/cli` as a dev dependency of the app (this folder is the package; `zn ota` and `zn server`
-//     need a zero-native checkout and say so), or `bunx --package @zeronative/cli zn new my-app` for a new app;
+//     need a zero-native checkout and say so), or `bunx @zeronative/cli new my-app` for a new app (bunx runs the
+//     package's only bin, zn);
 //   - from a checkout, once per computer (from the zero-native root):  bun link  then  bun link zero-native -g
 // Then from an app folder:
 //   zn new <dir> [--name N] [--id ID] [--ios cmake|packages] [--from npm|checkout]
