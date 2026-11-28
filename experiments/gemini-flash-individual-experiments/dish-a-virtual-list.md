@@ -82,7 +82,7 @@ When flinging through the list, items #11 through #1000 smoothly stream in at na
 ---
 
 ## 5. 10,000-Item Sliding Window & Zero-Jitter Breakthrough
-*Full technical deep-dive: [zero-jitter-virtual-list-deepdive.md](file:///c:/work/zero-native/gemini-flash-individual-experiments/zero-jitter-virtual-list-deepdive.md)*
+*Full technical deep-dive: [zero-jitter-virtual-list-deepdive.md](zero-jitter-virtual-list-deepdive.md)*
 
 When scaled from 1,000 items to **10,000 items**, naive eager mapping caused Dalvik OutOfMemory crashes. Adopting Argon's **Sliding-Window VirtualList** (50-item buffer, symmetric 72.dp skeleton geometry, and asynchronous `onScrollWindow` dispatch) reduced Dalvik heap allocation to **5.7 MB** and eliminated all scroll jitter, achieving liquid-smooth 90 FPS physics on the physical device.
 

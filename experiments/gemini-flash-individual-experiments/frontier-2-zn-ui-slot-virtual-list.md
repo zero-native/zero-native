@@ -15,8 +15,8 @@ In traditional cross-platform frameworks (React Native `FlatList` / Flutter `Lis
 
 In **Zero-Native (`zn`)**, we solved this with the **`.zn.ui` Slot-Template Architecture**:
 - Card layouts are **100% declared in TSX** (`Row`, `Box`, `Text`, `Column`) with **0 hardcoded Kotlin cards**.
-- The JSX engine evaluates the card template **only once on mount**, creating just **11 static [`ZnNode`](file:///c:/work/zero-native/exp4-flow/app/src/main/java/dev/zeronative/exp4/ZnNode.kt) objects in total** for 10,000 items.
-- Compose stamps out rows using a fast slot binding engine ([`ZnSlotView`](file:///c:/work/zero-native/exp4-flow/app/src/main/java/dev/zeronative/exp4/ZnView.kt#L380)), pulling cell values directly from an in-memory dictionary (`slots["merchant"]`) with **0 `NodeStore` lookups** and **0 dynamic `MutableState` subscriptions** during scrolling.
+- The JSX engine evaluates the card template **only once on mount**, creating just **11 static [`ZnNode`](../exp4-flow/app/src/main/java/dev/zeronative/exp4/ZnNode.kt) objects in total** for 10,000 items.
+- Compose stamps out rows using a fast slot binding engine ([`ZnSlotView`](../exp4-flow/app/src/main/java/dev/zeronative/exp4/ZnView.kt)), pulling cell values directly from an in-memory dictionary (`slots["merchant"]`) with **0 `NodeStore` lookups** and **0 dynamic `MutableState` subscriptions** during scrolling.
 - Fling frame times dropped from **22 ms down to 3.8 ms (stable 90 FPS)**, with Dalvik heap flat at **6.2 MB**.
 
 ---
@@ -58,7 +58,7 @@ LazyColumn ──► Static Blueprint (Template Subtree: ONLY 11 ZnNodes TOTAL)
 ## 3. The 4 Pillars That Killed the Jitter
 
 ### Pillar 1: The 11-Node Blueprint (Cookie Cutter)
-Instead of allocating 11 nodes *per row*, the JSX pragma in [`h.ts`](file:///c:/work/zero-native/exp4-flow/js/zn/h.ts#L60-L67) invokes the card template function **only once** on mount:
+Instead of allocating 11 nodes *per row*, the JSX pragma in [`h.ts`](../exp4-flow/js/zn/h.ts#L60-L67) invokes the card template function **only once** on mount:
 ```tsx
 <VirtualList
   totalCount={10000}
@@ -86,7 +86,7 @@ Instead of allocating 11 nodes *per row*, the JSX pragma in [`h.ts`](file:///c:/
 ```
 The JSX engine evaluates this once, generating placeholder tokens like `"{{slot:merchant}}"` and `"{{cond:isCredit:#16A34A:#0F172A}}"`, and records the template root ID.
 
-### Pillar 2: Direct Dictionary Extraction ([`ZnSlotView`](file:///c:/work/zero-native/exp4-flow/app/src/main/java/dev/zeronative/exp4/ZnView.kt#L380))
+### Pillar 2: Direct Dictionary Extraction ([`ZnSlotView`](../exp4-flow/app/src/main/java/dev/zeronative/exp4/ZnView.kt))
 When `LazyColumn` draws row `i`:
 ```kotlin
 private fun resolveSlotValue(raw: Any?, slots: Map<String, Any?>?): Any? {

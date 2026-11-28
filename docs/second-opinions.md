@@ -1573,9 +1573,9 @@ change, and what evidence would make you change it?"
   14 rows today, listed below. Rows with room to spare (space-* with no `flex` child) look the same. Overflow (items
   wider than the row) follows Yoga's fallback to flex-start for space-*; Compose's Row rarely lets it happen.
 - **Rows that change** (found by compiling every TSX file and listing nodes with gap > 0 and justifyContent other than
-  flex-start): sample [AmountScreen.tsx:228](../examples/sample/src/AmountScreen.tsx:228) (the amount and the hint:
-  10 dp further apart), [AmountScreen.tsx:230](../examples/sample/src/AmountScreen.tsx:230) (₹, the amount and the
-  cursor: 8 dp apart), [OffersScreen.tsx:31](../examples/sample/src/OffersScreen.tsx:31) (banner name and title: 2 dp).
+  flex-start): sample [AmountScreen.tsx:228](../examples/sample/src/AmountScreen.tsx#L228) (the amount and the hint:
+  10 dp further apart), [AmountScreen.tsx:230](../examples/sample/src/AmountScreen.tsx#L230) (₹, the amount and the
+  cursor: 8 dp apart), [OffersScreen.tsx:31](../examples/sample/src/OffersScreen.tsx#L31) (banner name and title: 2 dp).
   Prototype (`C:\work\projects\my-app-prototype\app\src`, now `my-app`): `home/components/LocationPrompt.tsx` :52, :67, :82
   (three button rows, center, 8); `home/components/rewards/UseSheet.tsx:73` ("Scan to Pay", center, 8);
   `home/components/stores/StoresMessages.tsx:38` ("Expand Radius", center, 8);

@@ -197,7 +197,7 @@ export function clearIntervalPolyfill(handleId: number) {
 ```
 
 ### 4.2 Invariant Boundary Guards in Keypad
-In addition to the runtime fix, defensive guards were applied at the UI layer in [`AmountScreen.tsx`](file:///c:/work/zero-native/exp4-flow/js/screens/AmountScreen.tsx):
+In addition to the runtime fix, defensive guards were applied at the UI layer in [`AmountScreen.tsx`](../exp4-flow/js/screens/AmountScreen.tsx):
 
 ```typescript
 // Invariant: Backspace on "0" or empty string is strictly idempotent and causes NO state change

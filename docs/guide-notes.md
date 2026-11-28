@@ -1973,8 +1973,8 @@ route, with no JS code. API, Gradle lines and size: `plugins/firebase-crashlytic
 ## 47. JSX in variables, build-time values in a component, sized atoms (compiler pack, built 2026-11-04)
 
 Two compiler changes that make React Native code port with fewer edits. No native change, no registry change: the
-sample's bundle is byte for byte the same. Code: [compile.ts:229](../compiler/src/compile.ts:229),
-[fold.ts:30](../compiler/src/fold.ts:30). Tests: `compiler/test/jsx-vars.test.ts`.
+sample's bundle is byte for byte the same. Code: [compile.ts:229](../compiler/src/compile.ts#L229),
+[fold.ts:30](../compiler/src/fold.ts#L30). Tests: `compiler/test/jsx-vars.test.ts`.
 
 **JSX in a variable.**
 - **Do** keep JSX in a `const` when it makes a screen easier to read, as in React Native:

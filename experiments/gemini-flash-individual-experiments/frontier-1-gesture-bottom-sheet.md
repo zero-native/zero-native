@@ -72,7 +72,7 @@ As the user pulls the sheet downward, the scrim smoothly fades out. When release
 
 ## 4. Source Code Implementation
 
-### Declarative TSX Usage ([`CheckoutScreen.tsx`](file:///c:/work/zero-native/exp4-flow/js/screens/CheckoutScreen.tsx))
+### Declarative TSX Usage ([`CheckoutScreen.tsx`](../exp4-flow/js/screens/CheckoutScreen.tsx))
 
 ```tsx
 const isBreakdownOpen = signal(false);
@@ -101,7 +101,7 @@ const isBreakdownOpen = signal(false);
 </BottomSheet>
 ```
 
-### Native Jetpack Compose Engine ([`ZnBottomSheet.kt`](file:///c:/work/zero-native/exp4-flow/app/src/main/java/dev/zeronative/exp4/ZnBottomSheet.kt))
+### Native Jetpack Compose Engine ([`ZnBottomSheet.kt`](../exp4-flow/app/src/main/java/dev/zeronative/exp4/ZnBottomSheet.kt))
 
 ```kotlin
 @Composable
