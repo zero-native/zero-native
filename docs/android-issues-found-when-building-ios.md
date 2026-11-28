@@ -39,13 +39,13 @@ Each entry says:
 | A23 | 2026-11-16 | Scanner (shared) | The scanner's default button said "Allow camera" (App Review 5.1.1(iv)) | checked on Android 2026-11-28 (API 33 emulator): pass |
 | A24 | 2026-11-18 | Sheet / Modal (Android) | A leaving screen's Sheet / Modal stays for the exit transition on Android | open, a difference |
 | A25 | 2026-11-19 | Updates (Android) | The update screen's icon check used an Android 8 class on Android 7 | not run on Android 2026-11-28 (needs API 24 + a staging publish) |
-| A26 | 2026-11-21 | Layout (Android) | A child's flex from a signal is read from the parent's instance | fixed on Android 2026-11-28 (d10041a, de2060e); API 33 emulator: pass |
-| A27 | 2026-11-21 | Layout (Android) | A "%" width from a signal inside a Row is a fraction of the room left, not of the Row | fixed on Android 2026-11-28 (3a00a70); API 33 emulator: pass |
+| A26 | 2026-11-21 | Layout (Android) | A child's flex from a signal is read from the parent's instance | fixed on Android 2026-11-28 (d10041a, de2060e); API 33 emulator: pass; iOS 2026-11-28: lab's component rows pass on the simulator (1:1, 1:3) |
+| A27 | 2026-11-21 | Layout (Android) | A "%" width from a signal inside a Row is a fraction of the room left, not of the Row | fixed on Android 2026-11-28 (3a00a70); API 33 emulator: pass; iOS 2026-11-28: 33/50% pass; 75/100% stick out of the Row on iOS (210/280 pt), a difference |
 | A28 | 2026-11-21 | Navigation (Android) | A transparent route with a transition other than "none" may animate the screen below it too | open, likely (code read again 2026-11-22), not run |
-| A29 | 2026-11-21 | Sheet (Android) | A Sheet's backgroundColor may be painted twice (the card and the sheet's own content box) | fixed on Android 2026-11-28 (ef1dda3, 912feaf); API 33 emulator: pass |
+| A29 | 2026-11-21 | Sheet (Android) | A Sheet's backgroundColor may be painted twice (the card and the sheet's own content box) | fixed on Android 2026-11-28 (ef1dda3, 912feaf); API 33 emulator: pass; iOS 2026-11-28: platform-differences line right; iOS still paints twice |
 | A30 | 2026-11-21 | Compiler (shared) | The Motion OTA gate's name list misses some motion APIs, so a bundle using only them doesn't declare Motion | checked on Android 2026-11-28 (API 33 emulator): pass |
 | A31 | 2026-11-21 | Lists (Android) | A reorderable List row's `onLongPress` probably fires as the drag starts (Pavan: the long press only drags) | fixed on Android 2026-11-28 (c224e2b, 4037367, b19e5bc); API 33 emulator: pass |
-| A32 | 2026-11-21 | TextField (Android) | An explicit `autoCapitalize="sentences"` gives no capitals on a field with a keyboardType or a secure field | fixed on Android 2026-11-28 (de1bc77, 967adc6); API 33 emulator: pass |
+| A32 | 2026-11-21 | TextField (Android) | An explicit `autoCapitalize="sentences"` gives no capitals on a field with a keyboardType or a secure field | fixed on Android 2026-11-28 (de1bc77, 967adc6); API 33 emulator: pass; iOS 2026-11-28: pass, except a secure field (iOS keyboard starts small) |
 | A33 | 2026-11-21 | Motion (Android) | After a dev reload or in-place OTA, window values (env.width …) stay 0 in JS: `reset()` keeps the old watch jobs | fixed on Android 2026-11-28 (15851eb); API 33 emulator: pass |
 | A34 | 2026-11-21 | Motion (Android) | `v.sequence([], { repeat: "forever" })` spins on the main thread (ANR) | fixed on Android 2026-11-28 (1a18b56); API 33 emulator: pass |
 | A35 | 2026-11-21 | Motion (shared JS) | A motion value read in JS on a screen with no gesture never got native's values (fixed in core motion.ts) | checked on Android 2026-11-28 (API 33 emulator): pass |
@@ -58,11 +58,11 @@ Each entry says:
 | A42 | 2026-11-22 | Canvas (Android) | Bad path data warns with Compose's own text, or none, and doesn't name `"d"` | fixed on Android 2026-11-28 (a871a81); API 33 emulator: pass (part) |
 | A43 | 2026-11-22 | Canvas (Android) | A boolean `fontWeight` in a text command is dropped with no warning | fixed on Android 2026-11-28 (98e2168); API 33 emulator: pass |
 | A44 | 2026-11-22 | Motion (Android) | A corner slot from a null value reads 0 instead of falling back to the written corner, then borderRadius | fixed on Android 2026-11-28 (4fc5ccd); API 33 emulator: pass |
-| A45 | 2026-11-22 | Motion (Android) | `siteUsed` misses `cameraDistanceSlot`, so a cameraDistance from `self` / `parent` alone never changes | fixed on Android 2026-11-28 (338b7c0); API 33 emulator: pass |
-| A46 | 2026-11-22 | Motion (Android) | A motion value put in a `<Text>` without `format` prints raw control characters | fixed on Android 2026-11-28 (d3dad69) in native only; the real path is in JS (open) |
+| A45 | 2026-11-22 | Motion (Android) | `siteUsed` misses `cameraDistanceSlot`, so a cameraDistance from `self` / `parent` alone never changes | fixed on Android 2026-11-28 (338b7c0); API 33 emulator: pass; iOS 2026-11-28: lab card turns deeper on the simulator |
+| A46 | 2026-11-22 | Motion (Android) | A motion value put in a `<Text>` without `format` prints raw control characters | fixed on Android 2026-11-28 (d3dad69) in native only; the real path is in JS (open); iOS 2026-11-28: iOS shows the same 'function read()' text |
 | A47 | 2026-11-22 | Motion (Android) | backgroundColor, width / height and corner formulas are read with no site, so `parent.*` / `self.*` read 0 there | open, a gap (iOS matches) |
 | A48 | 2026-11-22 | Motion (Android + iOS) | An `animate` `from` play towards a moving motion value restarts every frame and stays at `from` | open, a design question (Pavan to decide) |
-| A49 | 2026-11-22 | Text (Android) | `maxFontScale={0}` draws the text at size 0 (a negative value, a negative scale) | fixed on Android 2026-11-28 (c409b3c); API 33 emulator: pass |
+| A49 | 2026-11-22 | Text (Android) | `maxFontScale={0}` draws the text at size 0 (a negative value, a negative scale) | fixed on Android 2026-11-28 (c409b3c); API 33 emulator: pass; iOS 2026-11-28: lab lines pass on the simulator |
 | A50 | 2026-11-22 | Accessibility (Android) | Pressable roles "link" / "text" and a tappable Text always read as a button | open, a difference (Pavan to decide) |
 | A51 | 2026-11-22 | Accessibility (Android) | A labelled Box with a Switch inside: check TalkBack reads the label, then the Switch | not run on Android 2026-11-28 (TalkBack hand test) |
 | A52 | 2026-11-22 | Navigation (Android) | Predictive back on a see-through "push" route probably drags the screen below too | not run on Android 2026-11-28 (needs API 34+) |
@@ -79,13 +79,13 @@ Each entry says:
 | A63 | 2026-11-23 | Gestures (Android) | Pinch and rotation are measured in the node's own transformed space, so a node scaled or turned by its own gesture lags | open, Pavan to decide (rec: fix Android) |
 | A64 | 2026-11-23 | Gestures (Android) | useLongPress sends `begin` twice per touch | open, Pavan to decide (rec: fix) |
 | A65 | 2026-11-23 | Gestures (Android + iOS) | After snapTo, a gesture doesn't rest on the anchor and follow it when the anchor moves | open, Pavan to decide (rec: fix both) |
-| A66 | 2026-11-23 | Gestures (Android) | A settle re-attaches to its old anchor even when its runs were cancelled (snapTo or a grab during a settle) | fixed on Android 2026-11-28 (b24e346, bc609c4); TalkBack part needs a hand test |
+| A66 | 2026-11-23 | Gestures (Android) | A settle re-attaches to its old anchor even when its runs were cancelled (snapTo or a grab during a settle) | fixed on Android 2026-11-28 (b24e346, bc609c4); TalkBack part needs a hand test; iOS 2026-11-28: code read; no UI test drives the action |
 | A67 | 2026-11-23 | Gestures (Android) | A pan's velocity tracker never gets the up: hold still, then lift, keeps the last move's speed | fixed on Android 2026-11-28 (9aa3814, b81e0d7, 09e7ab4); API 33 emulator: pass |
 | A68 | 2026-11-23 | Gestures (Android) | An after-edge panel being dragged through a list can be pulled back by a moving anchor | fixed on Android 2026-11-28 (99d2655); API 33 emulator: pass |
 | A69 | 2026-11-23 | OTA (Android) | A patch zip's listed sizes are trusted until the end: a hostile patch can make Android allocate ~1.5 GB | fixed on Android 2026-11-28 (43c611f); unit tests only |
-| A70 | 2026-11-23 | Impressions (Android) | A numeric impressionKey from a slot can reach JS as "7.0" (iOS sends "7") | fixed on Android 2026-11-28 (a363ed5, 5c23c03); API 33 emulator: pass |
+| A70 | 2026-11-23 | Impressions (Android) | A numeric impressionKey from a slot can reach JS as "7.0" (iOS sends "7") | fixed on Android 2026-11-28 (a363ed5, 5c23c03); API 33 emulator: pass; iOS 2026-11-28: unit tests pass |
 | A71 | 2026-11-23 | Impressions (Android) | A keyed node composed before its screen's NAV IMPRESSIONS may never measure | fixed on Android 2026-11-28 (f9164d4); API 33 emulator: pass |
-| A72 | 2026-11-23 | Impressions (Android) | A second configure of the same screen drops counted-but-unsent keys | fixed on Android 2026-11-28 (4ecbce0, c1d877e); API 33 emulator: pass |
+| A72 | 2026-11-23 | Impressions (Android) | A second configure of the same screen drops counted-but-unsent keys | fixed on Android 2026-11-28 (4ecbce0, c1d877e); API 33 emulator: pass; iOS 2026-11-28: unit tests pass |
 | A73 | 2026-11-23 | firebase-perf (Android) | A network trace stops at the headers: no body time, and no size for chunked or gzip answers | open (Pavan: rec make Android measure the body, as iOS) |
 | A74 | 2026-11-23 | firebase-perf (Android) | Only an IOException stops a network trace; another exception leaves it started | fixed on Android 2026-11-28 (3ef8f79); unit tests only |
 | A75 | 2026-11-23 | Canvas (Android) | Canvas blur (BlurMaskFilter) and shadows (setShadowLayer) may not draw on hardware canvases before Android 9 | not run on Android 2026-11-28 (no x86_64 API 24-27 image) |
@@ -116,7 +116,7 @@ Each entry says:
 | A100 | 2026-11-24 | Routes (both) | Screens under a see-through screen stay in the TalkBack tree | fixed on Android 2026-11-28 (311cc3e, 93ddbc1); TalkBack hand test left |
 | A101 | 2026-11-24 | image-viewer (Android) | The image viewer's invisible ✕ takes taps while the viewer opens | checked on Android 2026-11-28 (API 33 emulator): fail (confirmed) |
 | A102 | 2026-11-24 | Layout (Android) | Check: a Column raised by minWidth stretches its children to that width (layout case 48) | checked on Android 2026-11-28 (API 33 emulator): fail (confirmed) |
-| A103 | 2026-11-24 | Touch (Android) | hitSlop shrinks a small Pressable's touch area below Compose's 48 dp minimum | fixed on Android 2026-11-28 (f79de8e, 35d821c); API 33 emulator: pass |
+| A103 | 2026-11-24 | Touch (Android) | hitSlop shrinks a small Pressable's touch area below Compose's 48 dp minimum | fixed on Android 2026-11-28 (f79de8e, 35d821c); API 33 emulator: pass; iOS 2026-11-28: lab button passes on the simulator (44 pt) |
 | A104 | 2026-11-24 | Layout (Android) | A rounded Pressable clips all its children, which React Native doesn't (iOS now matches Android) | open, Pavan to decide (keep as a zn rule or drop on both) |
 | A105 | 2026-11-24 | Text (Android) | numberOfLines={0} probably throws (BasicText maxLines must be at least 1) | fixed on Android 2026-11-28 (780d8d6); API 33 emulator: pass |
 | A106 | 2026-11-24 | TextField (Android) | returnKeyType: Done keeps focus; Next may land on a read-only field or wrap | checked on Android 2026-11-28 (API 33 emulator): fail (confirmed) |
@@ -487,7 +487,7 @@ Each entry says:
   shows its icon, no crash.
 
 ## A26. A child's flex from a signal is read from the parent's instance (from iOS work, layout values from slots)
-- **Status:** fixed on Android 2026-11-28 (d10041a, de2060e). Checked on the API 33 emulator: Row and Column children of a composite keep the same flex shares as plain Boxes, narrow and wide. *(Earlier: open. Found on the Mac 2026-11-21 in a review of the iOS layout-from-slots work; not run on Android.)*
+- **Status:** fixed on Android 2026-11-28 (d10041a, de2060e). Checked on the API 33 emulator: Row and Column children of a composite keep the same flex shares as plain Boxes, narrow and wide. *(Earlier: open. Found on the Mac 2026-11-21 in a review of the iOS layout-from-slots work; not run on Android.)* iOS 2026-11-28: the lab's new component rows (dl7-flex-comp, dl7-flex-comp-col) checked on the iOS 26 simulator (zn ci 17pro) with a temporary UI probe: 1:1 narrow, 1:3 wide (84 / 252 pt in the Row, 29 / 87 pt in the Column). No committed iOS UI test.
 - **Problem:** `ZnRenderer.kt` reads a child's flex slot with the parent's `inst`: Row (`ZnRow`, the `childFlex` line,
   about line 230), Column (`ZnColumn`, about line 577) and the wrap row (about line 1674) all do
   `inst.finiteNum(child.flexSlot)`. When the child is a mounted component (its root node lives in another instance,
@@ -502,7 +502,7 @@ Each entry says:
   this; add a component case).
 
 ## A27. A "%" width from a signal inside a Row is a fraction of the room left, not of the Row (from iOS work)
-- **Status:** fixed on Android 2026-11-28 (3a00a70). Checked on the API 33 emulator: bar widths 33/50/75/100% give 92.6 / 140 / 200 / 200 dp in a 280 dp row, as expected. *(Earlier: open, a difference. Found on the Mac 2026-11-21 in the same review; not run on Android.)*
+- **Status:** fixed on Android 2026-11-28 (3a00a70). Checked on the API 33 emulator: bar widths 33/50/75/100% give 92.6 / 140 / 200 / 200 dp in a 280 dp row, as expected. *(Earlier: open, a difference. Found on the Mac 2026-11-21 in the same review; not run on Android.)* iOS 2026-11-28: on the iOS 26 simulator the bar after the 80 pt box is 92 pt at 33% and 140 pt at 50% (pass). At 75% and 100% iOS draws it at 210 and 280 pt, sticking out past the 280 pt Row (as RN, where nothing shrinks by default); Android stops it at the 200 dp left. Logged in platform-differences.md (`<Row>`); not an iOS regression. No committed iOS UI test.
 - **Problem:** a static `width: "50%"` in a Row uses the Row's own width (`znPercentOfRow`, the 2026-11-09 fix), but a
   "%" that comes from a slot goes through `dynamicSize` → `resolveSizePx(value, constraints.maxWidth, …)`. In a Compose
   Row `constraints.maxWidth` is what is left after the children before it, so the same "50%" gives a smaller box when it
@@ -531,7 +531,7 @@ Each entry says:
   recommends fixing Android so only the see-through screen animates, and keeping the "use none" advice in the docs).
 
 ## A29. A Sheet's backgroundColor may be painted twice (from iOS work)
-- **Status:** fixed on Android 2026-11-28 (ef1dda3, 912feaf). Checked on the API 33 emulator: a see-through Sheet (rgba white 0.8) paints its colour once. A faint ring 3-4 levels darker shows along the content box's padding, probably the shadow showing through the see-through card; not confirmed. *(Earlier: open, possible, minor (overdraw only). Seen in the code on the Mac 2026-11-21.)*
+- **Status:** fixed on Android 2026-11-28 (ef1dda3, 912feaf). Checked on the API 33 emulator: a see-through Sheet (rgba white 0.8) paints its colour once. A faint ring 3-4 levels darker shows along the content box's padding, probably the shadow showing through the see-through card; not confirmed. *(Earlier: open, possible, minor (overdraw only). Seen in the code on the Mac 2026-11-21.)* iOS 2026-11-28: the new platform-differences line is right. iOS paints a see-through Sheet colour on the card and again on the content below the 20 pt grabber band (ZnSheetContent → ZnNodeView → ZnPaint), in both the UIKit and SwiftUI sheets. Not changed on iOS yet. ComponentsTests (its Sheet) pass 3 of 3.
 - **Problem:** `ZnSheet.kt` paints `s.background` on the card (~377), and the sheet node's own style (which carries the
   same `backgroundColor`) is applied again to the inner content box. Nothing looks wrong; it is one extra full-size
   paint while the sheet is open or dragged.
@@ -566,7 +566,7 @@ Each entry says:
   `reorderable={false}`, "long" prints.
 
 ## A32. An explicit `autoCapitalize="sentences"` gives no capitals with a keyboardType or a secure field (from iOS work)
-- **Status:** fixed on Android 2026-11-28 (de1bc77, 967adc6). Checked on the API 33 emulator: a field with autoCapitalize sentences and keyboardType email gets inputType 0xc021 (caps sentences); without it 0x8021. *(Earlier: open, not run on Android. Found on the Mac 2026-11-21 (iOS round 1).)*
+- **Status:** fixed on Android 2026-11-28 (de1bc77, 967adc6). Checked on the API 33 emulator: a field with autoCapitalize sentences and keyboardType email gets inputType 0xc021 (caps sentences); without it 0x8021. *(Earlier: open, not run on Android. Found on the Mac 2026-11-21 (iOS round 1).)* iOS 2026-11-28: ZnUIRules matches (ios/tests/uirules 43 checks pass). On the iOS 26 simulator, with temporary fields and a UI probe reading the keyboard's shift key on focus: not written → shift on; "none" → off; email + "sentences" → on; email not written → off; secure + "sentences" → off; secure not written → off. So a written "sentences" works with a keyboardType, but iOS's keyboard ignores it on a secure field (UIKit sets the trait; the keyboard starts small anyway). Logged in platform-differences.md. No lab or UI test writes "sentences"; TextPolish, Input, A11yLab and ChecksLab UI tests pass 3 of 3.
 - **Problem:** `ZnTextField.kt` ~147-152 maps `autoCapitalize`; an explicit `"sentences"` falls into the `else` branch
   and gives `None` on a field that has a `keyboardType` or is secure. RN capitalises sentences there. (Correction
   2026-11-28: iOS did not; its `ZnFieldRules.autocap` copied this Android rule. Both now use a written `"sentences"`
@@ -675,13 +675,13 @@ Each entry says:
   top-left corner comes out square.
 
 ## A45. `siteUsed` misses `cameraDistanceSlot` (from iOS work, Motion)
-- **Status:** fixed on Android 2026-11-28 (338b7c0). Checked on the API 33 emulator: measured edge heights fit camera distance 5.5 only (the derive), not the default 8. *(Earlier: open, not run on Android.)*
+- **Status:** fixed on Android 2026-11-28 (338b7c0). Checked on the API 33 emulator: measured edge heights fit camera distance 5.5 only (the derive), not the default 8. *(Earlier: open, not run on Android.)* iOS 2026-11-28: on the iOS 26 simulator the lab's mk4-camera-self card (cameraDistance self.width / 20) turns with a deeper look than the card above it (screenshot). No committed iOS UI test.
 - **Problem:** `ZnRenderer.kt` ~1241-1242 (`siteUsed`) lists the layer slots that read `self` / `parent` but not
   `cameraDistanceSlot`, so a node whose only site formula is its cameraDistance never gets its size.
 - **Check on Android (Windows):** `cameraDistance: derive(() => self.width / 20)` alone on a turned box never changes.
 
 ## A46. A raw motion value in a `<Text>` prints control characters (from iOS work, Motion)
-- **Status:** fixed on Android 2026-11-28 (d3dad69): native display() shows nothing for a raw motion value (unit test). **But** on the API 33 emulator `<Text>{t}</Text>` with a timeline still shows 'function read() { [bytecode] }' with no warning: JS turns the motion value (a function) into text before native sees it, so the fix is never reached. Needs a look at how a motion value in a Text child is sent from JS (packages/core), and what iOS shows. *(Earlier: open, minor.)*
+- **Status:** fixed on Android 2026-11-28 (d3dad69): native display() shows nothing for a raw motion value (unit test). **But** on the API 33 emulator `<Text>{t}</Text>` with a timeline still shows 'function read() { [bytecode] }' with no warning: JS turns the motion value (a function) into text before native sees it, so the fix is never reached. Needs a look at how a motion value in a Text child is sent from JS (packages/core), and what iOS shows. *(Earlier: open, minor.)* iOS 2026-11-28: iOS shows the same text: the lab's raw-motion Text reads and draws 'function read() { [bytecode] }' on the iOS 26 simulator (UI probe and screenshot). So the lab comment "shows nothing (as on iOS)" is wrong for iOS today; the fix belongs in shared JS (packages/core), for both platforms.
 - **Problem:** `ZnRenderer.kt` ~1322 (`display`): a "\u0000m<id>" string (a motion value put in a Text without
   `format`) is drawn as is. iOS shows "".
 - **Fix:** show "" for such a string (and maybe a debug warning to use `v.format()`).
@@ -703,7 +703,7 @@ Each entry says:
 - **Check on Android (Windows):** `animate={{opacity:{from:0}}}` with `opacity: t.map(...)` while `t` plays.
 
 ## A49. `maxFontScale={0}` draws text at size 0 (from iOS work, Text)
-- **Status:** fixed on Android 2026-11-28 (c409b3c). Checked on the API 33 emulator: the text-polish cases render with the font-scale cap. *(Earlier: open, not run on Android. Found on the Mac 2026-11-22 (iOS round 2, text and accessibility).)*
+- **Status:** fixed on Android 2026-11-28 (c409b3c). Checked on the API 33 emulator: the text-polish cases render with the font-scale cap. *(Earlier: open, not run on Android. Found on the Mac 2026-11-22 (iOS round 2, text and accessibility).)* iOS 2026-11-28: on the iOS 26 simulator at the largest text size, tp-cap-none, tp-cap-zero and tp-cap-negative are all 47.3 pt tall (pass). No committed iOS UI test.
 - **Problem:** `ZnTemplate.kt` ~441-444 (`fontScaleCap`): a cap of 0 gives a scale of 0, and a negative cap a negative
   scale. iOS, like React Native's `maxFontSizeMultiplier=0`, treats a cap of 0 or less as no cap.
 - **Check on Android (Windows):** `<Text maxFontScale={0}>` with the phone's font size above 1.0: the text disappears.
@@ -823,7 +823,7 @@ Each entry says:
 - **Check:** MotionVideoLab without dragging the card first: tap the field; the card at br stays under the keyboard.
 
 ## A66. A settle re-attaches to its old anchor even when its runs were cancelled (snapTo or a grab during a settle) (from iOS work, round 3)
-- **Status:** fixed on Android 2026-11-28 (b24e346, bc609c4). Unit tests pass. The TalkBack anchor action needs a person: adb input does not reach TalkBack on the emulator (Android 13, TalkBack 14.2). *(Earlier: open, fixed on iOS. Found on the Mac 2026-11-23.)*
+- **Status:** fixed on Android 2026-11-28 (b24e346, bc609c4). Unit tests pass. The TalkBack anchor action needs a person: adb input does not reach TalkBack on the emulator (Android 13, TalkBack 14.2). *(Earlier: open, fixed on iOS. Found on the Mac 2026-11-23.)* iOS 2026-11-28: ZnAccessibility go() now detaches before its settle, as snapTo does, so the settle's finish attaches the new anchor. Read only: the gestures unit suite (226 checks) passes, but no UI test drives a VoiceOver anchor action.
 - **Problem:** `ZnGesture.kt` ~474 (`settle`) calls `attach(t.id)` after the joins even when the runs were cancelled, so
   snapTo during a settle ends at, or follows, the old anchor; a grab during a settle can re-attach too.
 - **Fix (as iOS):** attach only when every run finished.
@@ -849,7 +849,7 @@ Each entry says:
 - **Check:** a JVM test in ZnOtaInstallPatchTest with main.hbc's listed size and the patch header's newSize at 1.5e9.
 
 ## A70. A numeric impressionKey from a slot can reach JS as "7.0" (iOS sends "7") (from iOS work, round 3)
-- **Status:** fixed on Android 2026-11-28 (a363ed5, 5c23c03). Checked on the API 33 emulator: impression keys 1234567890123456 and 7 are sent as written (before: 1.234567890123456E15 and 7.0). *(Earlier: open. Found on the Mac 2026-11-23.)*
+- **Status:** fixed on Android 2026-11-28 (a363ed5, 5c23c03). Checked on the API 33 emulator: impression keys 1234567890123456 and 7 are sent as written (before: 1.234567890123456E15 and 7.0). *(Earlier: open. Found on the Mac 2026-11-23.)* iOS 2026-11-28: ZnImpressionsCore.numberKey (whole numbers up to 2^53 - 1, was under 1e15) and its 7 checks pass in ios/tests/impressions (47 checks). No impressions UI test on iOS.
 - **Problem:** `ZnRenderer.kt` ~617: `.toString()` on whatever number type the slot holds.
 - **Check:** `impressionKey={someNumberSignal()}` on a screen with useImpressions; read the keys the handler gets.
 
@@ -861,7 +861,7 @@ Each entry says:
   ever count?
 
 ## A72. A second configure of the same screen drops counted-but-unsent keys (from iOS work, round 3)
-- **Status:** fixed on Android 2026-11-28 (4ecbce0, c1d877e). Checked on the API 33 emulator: configuring useImpressions again first sends the keys already counted. *(Earlier: open. Found on the Mac 2026-11-23.)*
+- **Status:** fixed on Android 2026-11-28 (4ecbce0, c1d877e). Checked on the API 33 emulator: configuring useImpressions again first sends the keys already counted. *(Earlier: open. Found on the Mac 2026-11-23.)* iOS 2026-11-28: configure flushes the unsent keys first; the new checks pass in ios/tests/impressions. In the app the screen's generation goes up on configure, so the probes measure again and visible keys count again. No impressions UI test on iOS.
 - **Problem:** `ZnImpressions.kt` ~53: `tracks[entry] = Track(...)` drops keys not yet sent (a `flush()` first would keep
   them), and nodes that had counted stop at the `done` early return until their next onGloballyPositioned.
 - **Check:** count some keys, rebuild the screen within 500 ms, keep still: does the first batch reach JS, and do visible
@@ -1064,7 +1064,7 @@ Each entry says:
   Column with only minWidth gets `widthIn(min = the Column's inner minWidth)`.
 
 ## A103. hitSlop shrinks a small Pressable's touch area below Compose's 48 dp minimum (from iOS work, 2026-11-24)
-- **Status:** fixed on Android 2026-11-28 (f79de8e, 35d821c). Checked on the API 33 emulator: a 24 dp control with hitSlop 4 keeps the 48 dp minimum touch size (needs the APK's built-in bundle; see A122). *(Earlier: open. Found on the Mac 2026-11-24 (reading the code).)*
+- **Status:** fixed on Android 2026-11-28 (f79de8e, 35d821c). Checked on the API 33 emulator: a 24 dp control with hitSlop 4 keeps the 48 dp minimum touch size (needs the APK's built-in bundle; see A122). *(Earlier: open. Found on the Mac 2026-11-24 (reading the code).)* iOS 2026-11-28: on the iOS 26 simulator the lab's slop-small button (24 pt, hitSlop 4) takes taps 8 and 10 pt past its edge (iOS's 44 pt minimum) and not 12 pt past. No committed iOS UI test.
 - **Problem:** `ZnTouch.kt` ~59-71 (`WithHitSlop`) sets `minimumTouchTargetSize` to the size plus twice the slop,
   replacing the 48 dp minimum instead of raising it. A 24 dp icon with `hitSlop={4}` gets 32 dp, smaller than the 48 dp
   it has with no hitSlop.
