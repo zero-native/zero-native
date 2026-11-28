@@ -118,7 +118,7 @@ class ZnMotionTest {
         assertTrue(znPanLiftIsStill(liftAt = 1091L, lastMoveAt = 1050L))
         assertFalse(znPanLiftIsStill(liftAt = 1090L, lastMoveAt = 1050L))
         assertFalse(znPanLiftIsStill(liftAt = 1058L, lastMoveAt = 1050L)) // a flick: lifted right after the moves
-        assertFalse(znPanLiftIsStill(liftAt = 0L, lastMoveAt = 1050L)) // no lift seen (cancel)
+        assertFalse(znPanLiftIsStill(liftAt = 0L, lastMoveAt = 1050L)) // no lift seen (a cancel from JS)
         assertFalse(znPanLiftIsStill(liftAt = 1350L, lastMoveAt = 0L)) // no move after the start
     }
 

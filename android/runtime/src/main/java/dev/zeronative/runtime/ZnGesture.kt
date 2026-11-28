@@ -767,6 +767,7 @@ private class PanRec(g: ZnGesture, private val downAt: Long) : ZnRecognizer(g) {
             val dy = now.y - before.y
             tx += dx
             ty += dy
+            track(dx, dy, e, ctx)
             if (state == ACTIVE) move(dx, dy, e, ctx)
         }
         // A67: keep the lift's time. A finger held still and then lifted has no speed: the screen may send no moves
@@ -775,7 +776,7 @@ private class PanRec(g: ZnGesture, private val downAt: Long) : ZnRecognizer(g) {
         // on a left swipe of a row that moved with the finger, about the row's own move), and every fast flick sprang
         // back. The cause is not proven. [finish] uses the time gap instead.
         val lifted = e.changes.firstOrNull { !it.pressed && it.previousPressed }
-        if (state == ACTIVE && lifted != null) liftAt = lifted.uptimeMillis
+        if (lifted != null) liftAt = lifted.uptimeMillis
         if (state != POSSIBLE || wants) return
         if (count < minPointers) return
         val d = ctx.d
@@ -813,10 +814,8 @@ private class PanRec(g: ZnGesture, private val downAt: Long) : ZnRecognizer(g) {
         startY = g.y?.value ?: 0f
         rawX = startX
         rawY = startY
-        trackX = 0f
-        trackY = 0f
-        lastMoveAt = 0L
-        liftAt = 0L
+        // The speed tracker keeps its samples from the down ([track]): a quick flick that starts the pan late still has
+        // enough of them for a speed.
         if (longPressMs > 0) znHaptic(ctx.view, g.haptic.optString("longPress", "medium"))
         znHaptic(ctx.view, g.haptic.optString("start"))
         g.send("start", JSONObject().put("x", startX.toDouble()).put("y", startY.toDouble()))
@@ -833,24 +832,39 @@ private class PanRec(g: ZnGesture, private val downAt: Long) : ZnRecognizer(g) {
         }
     }
 
+    /**
+     * Feeds the speed tracker, from the down on (as Compose's drag detectors and RNGH do), not only once the pan is
+     * active: a quick flick may come in only 2-3 events, and Compose's tracker gives no speed with fewer than 3 samples
+     * (A67, seen on the emulator 2026-11-28). The samples the screen grouped into this event go in too. Android gives
+     * every finger of one event the same sample times, so with more fingers each grouped sample is their centroid; if
+     * their counts differ, only the event's own sample is used.
+     */
+    private fun track(dx: Float, dy: Float, e: PointerEvent, ctx: ZnTouchCtx) {
+        val down = e.changes.filter { it.pressed && it.previousPressed }
+        val k = down.firstOrNull()?.historical?.size ?: 0
+        if (k > 0 && down.all { it.historical.size == k }) {
+            for (i in 0 until k) {
+                var hx = 0f
+                var hy = 0f
+                for (c in down) {
+                    hx += c.historical[i].position.x - c.previousPosition.x
+                    hy += c.historical[i].position.y - c.previousPosition.y
+                }
+                val hp = ctx.toParent(hx / down.size, hy / down.size)
+                vt.addPosition(down[0].historical[i].uptimeMillis, Offset(trackX + hp.x, trackY + hp.y))
+            }
+        }
+        val p = ctx.toParent(dx, dy)
+        trackX += p.x
+        trackY += p.y
+        lastMoveAt = down.firstOrNull()?.uptimeMillis ?: e.changes.first().uptimeMillis
+        vt.addPosition(lastMoveAt, Offset(trackX, trackY))
+    }
+
     private fun move(dx: Float, dy: Float, e: PointerEvent, ctx: ZnTouchCtx) {
         val p = ctx.toParent(dx, dy)
         if (g.axis != ZnGesture.AXIS_Y) rawX += p.x
         if (g.axis != ZnGesture.AXIS_X) rawY += p.y
-        // The samples the screen grouped into this event go to the tracker too, as Compose's own tracker does: a quick
-        // flick may come in only 2-3 events, and with the last sample of each alone the tracker gave no speed
-        // (A67, seen on the emulator 2026-11-28). One finger only: with more, the centroid has no per-sample path.
-        val one = e.changes.singleOrNull { it.pressed && it.previousPressed }
-        if (one != null && e.changes.count { it.pressed } == 1) {
-            for (h in one.historical) {
-                val hp = ctx.toParent(h.position.x - one.previousPosition.x, h.position.y - one.previousPosition.y)
-                vt.addPosition(h.uptimeMillis, Offset(trackX + hp.x, trackY + hp.y))
-            }
-        }
-        trackX += p.x
-        trackY += p.y
-        lastMoveAt = e.changes.first().uptimeMillis
-        vt.addPosition(lastMoveAt, Offset(trackX, trackY))
         var sx = bounded(rawX, true)
         var sy = bounded(rawY, false)
         // Magnets pull it toward their centre, more the closer it is.
@@ -1234,6 +1248,8 @@ private class ZoomRec(g: ZnGesture) : ZnRecognizer(g) {
     private var lastQy = 0f
     private var lastCount = 0
     private val vt = VelocityTracker()
+    private var lastMoveAt = 0L // uptime ms of the tracker's last sample
+    private var liftAt = 0L // uptime ms of the last finger lift
 
     override fun onEvent(e: PointerEvent, ctx: ZnTouchCtx) {
         val w = g.selfW
@@ -1252,6 +1268,8 @@ private class ZoomRec(g: ZnGesture) : ZnRecognizer(g) {
             x0 += px0; y0 += py0; x1 += px1; y1 += py1
             n++
         }
+        // A67 (as the pan): the lift's time, for the held-still check in [finish].
+        e.changes.firstOrNull { !it.pressed && it.previousPressed }?.let { liftAt = it.uptimeMillis }
         if (n == 0) return
         x0 /= n; y0 /= n; x1 /= n; y1 /= n
         val k = if (n >= 2) {
@@ -1306,7 +1324,8 @@ private class ZoomRec(g: ZnGesture) : ZnRecognizer(g) {
         g.scale?.value = s
         g.x?.value = tx
         g.y?.value = ty
-        vt.addPosition(e.changes.first().uptimeMillis, Offset(tx, ty))
+        lastMoveAt = e.changes.first().uptimeMillis
+        vt.addPosition(lastMoveAt, Offset(tx, ty))
         if ("update" in g.events) g.send("update", JSONObject().put("scale", s.toDouble()).put("x", tx.toDouble()).put("y", ty.toDouble()))
     }
 
@@ -1331,6 +1350,8 @@ private class ZoomRec(g: ZnGesture) : ZnRecognizer(g) {
         lastQy = g.selfH / 2f
         lastCount = 0
         vt.resetTracking()
+        lastMoveAt = 0L
+        liftAt = 0L
         g.send("start", JSONObject().put("scale", rawS.toDouble()))
     }
 
@@ -1352,7 +1373,8 @@ private class ZoomRec(g: ZnGesture) : ZnRecognizer(g) {
             g.send("end", JSONObject().put("scale", s.toDouble()).put("x", tx.toDouble()).put("y", ty.toDouble()).put("cancelled", cancelled))
             g.zoomAnimate(ns, nx, ny, sendEnd = false)
         } else {
-            val vel = if (lastCount <= 1) vt.calculateVelocity() else Velocity.Zero
+            // A photo held still and then let go doesn't fly on (A67, as the pan).
+            val vel = if (lastCount <= 1 && !znPanLiftIsStill(liftAt, lastMoveAt)) vt.calculateVelocity() else Velocity.Zero
             val zoomed = s > g.zoomMin * 1.01f
             val friction = znFriction(g.release.optDouble("deceleration", 0.998))
             val spring = ZnTimingSpec.parse(g.release.optJSONObject("spring"))

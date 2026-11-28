@@ -270,10 +270,10 @@ function checksFor(host: string, port: number): Array<[string, Check]> {
       must(order(t) === "open → close 4002" && close.wasClean === true, `${order(t)} wasClean ${close.wasClean}`)
       return `${order(t)}, clean (iOS doesn't wait for the answer)`
     }],
-    // Android (first run 2026-11-28, once A117 no longer hid it): it ends after about 10 s, not OkHttp's 60 s close
-    // timeout. Most likely the next ping (the shared client pings every 10 s, PAY-5) fails once our close is sent.
-    // Sooner is fine: it is still an error, then close 1006.
-    ["our close never answered: iOS at once, Android error, close 1006 (ping 10 s or close timeout 60 s)", async () => {
+    // Android fails this today (first run 2026-11-28, once A117 no longer hid it): it ends after about 10 s, because
+    // OkHttp's next ping (the shared client pings every 10 s, PAY-5) fails once our close is sent. A server that
+    // answers a close late then gets error + 1006 instead of a clean close: A124, kept failing on purpose.
+    ["our close never answered: iOS at once, Android error, close 1006 after 60 s", async () => {
       const t = track(`${RAW}/ws-noclose`)
       await next(t, "open")
       const t0 = Date.now()
@@ -285,7 +285,7 @@ function checksFor(host: string, port: number): Array<[string, Check]> {
       }
       const r = await errorThenClose(t, 1006, false, 75_000)
       const s = Math.round((Date.now() - t0) / 1000)
-      must(s >= 5, `after ${s} s (not at once)`)
+      must(s >= 58, `after ${s} s`)
       return `after ${s} s: ${r}`
     }],
     ["no 101 for 20 s: iOS gives up at 15 s, Android waits", async () => {

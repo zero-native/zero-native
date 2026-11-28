@@ -8,6 +8,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import java.io.IOException
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -15,7 +18,6 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -23,6 +25,9 @@ import org.junit.Test
  * A117: open WebSockets must not fill fetch's queue. OkHttp keeps each open socket on a dispatcher thread that counts
  * against the dispatcher's 64-call limit, so on fetch's dispatcher the 65th socket and every later fetch waited forever.
  * A tiny local server: a WebSocket upgrade gets its 101 and stays open; any other request gets a 200.
+ * The plain call is sent with enqueue(), as ZnFetch does: execute() skips the dispatcher's limits and would pass anyway.
+ * Not covered here: that ZnWebSocket really uses ZnFetch.webSocketClient (ZnFetch.client needs an Android context);
+ * the WebSocket lab's 80-socket burst checks that on a device.
  */
 class ZnWebSocketQueueTest {
     private lateinit var server: ServerSocket
@@ -30,7 +35,7 @@ class ZnWebSocketQueueTest {
 
     @Before
     fun start() {
-        server = ServerSocket(0)
+        server = ServerSocket(0, 256) // 70 connects at once: more than the default backlog of 50
         thread(isDaemon = true) {
             while (!server.isClosed) {
                 val s = try { server.accept() } catch (_: Exception) { break }
@@ -81,6 +86,21 @@ class ZnWebSocketQueueTest {
         return (n - opened.count.toInt()) to sockets
     }
 
+    /** A plain GET sent the way ZnFetch sends one (enqueue). Its body, or null if it didn't end in [waitMs]. */
+    private fun enqueueGet(client: OkHttpClient, waitMs: Long): String? {
+        val done = CountDownLatch(1)
+        var body: String? = null
+        client.newCall(Request.Builder().url("http://127.0.0.1:${server.localPort}/verify").build()).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) = done.countDown()
+            override fun onResponse(call: Call, response: Response) {
+                body = response.use { it.body.string() }
+                done.countDown()
+            }
+        })
+        done.await(waitMs, TimeUnit.MILLISECONDS)
+        return body
+    }
+
     @Test
     fun seventyOpenSocketsLeaveFetchFree() {
         val fetch = ZnFetch.baseBuilder().build()
@@ -88,10 +108,9 @@ class ZnWebSocketQueueTest {
         val (open, sockets) = openSockets(ws, 70, 10_000)
         try {
             assertEquals(70, open)
+            assertEquals(0, fetch.dispatcher.runningCallsCount() + fetch.dispatcher.queuedCallsCount())
             // A plain call on fetch's client still goes through at once.
-            val call = fetch.newCall(Request.Builder().url("http://127.0.0.1:${server.localPort}/verify").build())
-            call.timeout().timeout(5, TimeUnit.SECONDS)
-            call.execute().use { assertEquals("ok", it.body.string()) }
+            assertEquals("ok", enqueueGet(fetch, 5_000))
         } finally {
             sockets.forEach { it.cancel() }
         }
@@ -103,8 +122,10 @@ class ZnWebSocketQueueTest {
         val fetch = ZnFetch.baseBuilder().build()
         val (open, sockets) = openSockets(fetch, 70, 3_000)
         try {
-            assertTrue("$open opened", open < 70)
-            assertTrue("every running slot is taken", fetch.dispatcher.runningCallsCount() >= 64)
+            assertEquals("OkHttp's 64 running calls, all sockets", 64, open)
+            assertEquals(6, fetch.dispatcher.queuedCallsCount())
+            // And a plain call waits behind them: the A117 hang.
+            assertEquals(null, enqueueGet(fetch, 1_000))
         } finally {
             sockets.forEach { it.cancel() }
             fetch.dispatcher.cancelAll()
