@@ -1600,6 +1600,11 @@ class SvgCompiler {
       if (this.prop(k, "display")?.value === "none") return true
       const kInh = this.inherit(k, inh)
       if (this.prop(k, "clip-path") || this.prop(k, "mask")) return false
+      // A filter or a blend mode changes what the shape draws: as a clip it would be lost (A55).
+      const filter = this.prop(k, "filter")
+      if (filter && filter.value !== "none") return false
+      const blend = this.prop(k, "mix-blend-mode")
+      if (blend && blend.value !== "normal") return false
       if (k.tag === "g") return this.opacity(k) === 1 && k.children.every((kk) => ok(kk, kInh))
       if (k.tag === "use") {
         const href = k.attrs.get("href") ?? k.attrs.get("xlink:href")

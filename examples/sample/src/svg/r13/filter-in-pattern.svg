@@ -2,7 +2,8 @@
   <!-- Registry 13: a filter inside a pattern's tile. Android draws a tile into a bitmap with no filter node, so there
        the dots get only their plain drop shadow (sharp dots, soft shadows below), and iOS does the same. The bottom
        strip: a blurred dot in a mask in the tile, so also no filter there: sharp dots (a browser shows them soft). Its
-       fill is FFFFFE, not white: the compiler makes a mask of plain white shapes a clip, dropping their filter. -->
+       fill is FFFFFE, not white: the compiler used to make a mask of plain white shapes a clip, dropping their
+       filter. Since A55 a white shape with a filter keeps the mask too; FFFFFE stays so the output doesn't change. -->
   <defs>
     <filter id="dotShadow" x="-60%" y="-60%" width="220%" height="220%">
       <feDropShadow dx="0" dy="1.2" stdDeviation="0.8" flood-color="#0F172A" flood-opacity="0.5"/>
