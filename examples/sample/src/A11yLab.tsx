@@ -110,7 +110,7 @@ export function A11yLabScreen() {
         </Row>
       </A11yCase>
 
-      <A11yCase title="5. Roles" expect='"Terms, link"; "Read only, text" (no button); a header Box reads "Wallet, heading".'>
+      <A11yCase title="5. Roles" expect='"Terms, link"; "Read only, text" (no button); a header Box reads "Wallet, heading". Android has no link or text role: "Terms, double tap to activate" and "Read only, double tap to activate".'>
         <Pressable testID="a11y-link" accessibilityRole="link" onPress={() => say("link pressed")}>
           <Text fontSize={14} color={c.primary}>Terms</Text>
         </Pressable>
@@ -202,7 +202,7 @@ export function A11yLabScreen() {
         </Box>
       </A11yCase>
 
-      <A11yCase title="11. Tappable Text roles and the phone's fonts" expect={'"Privacy policy, link" (no button); "Skip" reads with no role. The Avenir Next lines draw regular, bold and italic faces.'}>
+      <A11yCase title="11. Tappable Text roles and the phone's fonts" expect={'"Privacy policy, link" (no button; Android has no link role: "Privacy policy, double tap to activate"); "Skip" reads with no role.The Avenir Next lines draw regular, bold and italic faces.'}>
         <Text testID="a11y-text-link" accessibilityRole="link" fontSize={14} color={c.primary} onPress={() => say("text link pressed")}>
           Privacy policy
         </Text>

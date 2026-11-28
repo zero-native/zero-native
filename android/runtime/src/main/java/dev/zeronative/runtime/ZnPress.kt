@@ -72,6 +72,9 @@ internal fun Modifier.znPress(
                 Registry.AccessibilityRole.NONE -> {
                     // Rule 29: accessibilityRole="none" removes the role but keeps the onClick action
                 }
+                // A50: Compose has no link role, so "link" and "text" get no role (not Button): TalkBack reads the
+                // label and "double tap to activate". iOS reads them as a link and as text.
+                Registry.AccessibilityRole.LINK, Registry.AccessibilityRole.TEXT -> {}
                 Registry.AccessibilityRole.HEADER -> heading()
                 Registry.AccessibilityRole.IMAGE -> role = Role.Image
                 Registry.AccessibilityRole.SWITCH -> role = Role.Switch
@@ -131,4 +134,13 @@ internal fun Modifier.znPress(
             }
         }
     }
+}
+
+/**
+ * The role of a tappable Text (A50): Button, except for accessibilityRole "link", "text" and "none", which get no role,
+ * as a Pressable with these roles. Compose has no link role, so TalkBack reads the text and "double tap to activate".
+ */
+internal fun znTextPressRole(role: Int?): Role? = when (role) {
+    Registry.AccessibilityRole.LINK, Registry.AccessibilityRole.TEXT, Registry.AccessibilityRole.NONE -> null
+    else -> Role.Button
 }

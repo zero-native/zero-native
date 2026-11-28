@@ -143,7 +143,8 @@ marked **gap**.
     the Pressable is still an element read first: its label, or its plain texts. A labelled box with a control inside
     is the same.
   - Roles "link", "text" and "none" on a Pressable or a tappable Text read as a link, as text, or with no role
-    (Android: a button, A50).
+    (Android: "link" and "text" get no role, as "none", since Compose has no link role, so TalkBack reads "Terms,
+    double tap to activate"; before A50 they read as a button).
   - A hint is read after the element, on every node (Android: the "double tap to …" label, on Pressables only).
   - A labelled Image, Svg or Canvas is an image. A labelled Icon or Shimmer is read by its label. An unlabelled
     picture is skipped, even with a `testID`, so a UI test can't find it.

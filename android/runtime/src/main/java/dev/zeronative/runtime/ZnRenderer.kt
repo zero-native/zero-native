@@ -423,7 +423,7 @@ private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, 
                     textMod.combinedClickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        role = Role.Button,
+                        role = znTextPressRole(s.accessibilityRole),
                         onLongClick = { ZnRuntime.dispatchEvent(inst.id, s.onLongPress) },
                         onClick = { if (hasPress) ZnRuntime.dispatchEvent(inst.id, s.onPress) },
                     )
@@ -431,7 +431,7 @@ private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, 
                     textMod.clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        role = Role.Button,
+                        role = znTextPressRole(s.accessibilityRole),
                         onClick = { ZnRuntime.dispatchEvent(inst.id, s.onPress) },
                     )
                 }
