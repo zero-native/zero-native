@@ -285,7 +285,7 @@ queue. Differences:
   open at once in all (A126: OkHttp keeps one thread per open socket). One more is refused: JS gets `error`, then
   `close` 1006 (`wasClean` false), as a browser does at its own limit; logcat (tag `zn`) says so once. The lab's
   "201st socket is refused (Android)" case checks it.
-Checks: sample screen `/dev/websocket` (route `wsLab`, 30 cases since 2026-11-29) against `tools/fetch-test-server.ts`: 28 / 28 on the
+Checks: sample screen `/dev/websocket` (route `wsLab`, 30 cases since 2026-11-28) against `tools/fetch-test-server.ts`: 28 / 28 on the
 iOS simulator (2026-11-21); 27 / 29 on an iPhone 11 on Wi-Fi (2026-11-27: the two are the known issue above); 30 / 30 on the iOS 26.3 simulator in two full runs (2026-11-29, after A124: "our close never answered" ends at once with our code, clean). The cases where the platforms differ (our close, no 101 for 20 s) check each platform's
 own behaviour. Android (API 33 emulator, `adb reverse` for both ports, 2026-11-29): 29 / 30 in a full run. The one
 that failed, "server close 4001", passed 3 / 3 alone: in the full run a close from an earlier case reached the server's
