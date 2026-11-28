@@ -77,9 +77,12 @@ function run(cmd: string[], opts: { cwd: string; env?: Record<string, string | u
   return out
 }
 
-/** Starts [cmd] and keeps its output, line by line, for waitFor. */
+/**
+ * Starts [cmd] and keeps its output, line by line, for waitFor. It gets its own process group, so stop() can end
+ * what it starts too (`bun run dev` → sh → zn → zn-dev.ts; `bunx verdaccio` → node): killing only [cmd] leaves those.
+ */
 function start(cmd: string[], cwd: string, env: Record<string, string | undefined>, tag: string) {
-  const p = Bun.spawn(cmd, { cwd, env, stdout: "pipe", stderr: "pipe" })
+  const p = Bun.spawn(cmd, { cwd, env, stdout: "pipe", stderr: "pipe", detached: process.platform !== "win32" })
   children.push(p)
   const lines: string[] = []
   for (const stream of [p.stdout, p.stderr]) {
@@ -98,6 +101,33 @@ function start(cmd: string[], cwd: string, env: Record<string, string | undefine
     })()
   }
   return { p, lines }
+}
+
+/** Stops [p] and everything it started. */
+function stop(p: Bun.Subprocess) {
+  if (p.exitCode !== null || p.signalCode !== null) return
+  if (process.platform === "win32") Bun.spawnSync(["taskkill", "/T", "/F", "/PID", String(p.pid)])
+  else {
+    try {
+      process.kill(-p.pid, "SIGTERM")
+    } catch {
+      p.kill()
+    }
+  }
+}
+
+/** Stops the children and shuts down a simulator this run booted: on the way out, and on Ctrl-C. */
+function cleanUp() {
+  for (const c of children) stop(c)
+  if (booted) Bun.spawnSync(["xcrun", "simctl", "shutdown", device])
+  booted = false
+}
+for (const sig of ["SIGINT", "SIGTERM"] as const) {
+  process.on(sig, () => {
+    cleanUp()
+    console.log(`\nstopped: work folder kept: ${work}`)
+    process.exit(130)
+  })
 }
 
 async function waitFor(lines: string[], test: (l: string) => boolean, seconds: number, what: string, from = 0): Promise<number> {
@@ -139,11 +169,14 @@ try {
   run(["git", "clone", "--quiet", "--no-hardlinks", repo, src])
   run(["git", "checkout", "--quiet", head], { cwd: src })
   run(["bun", "run", "tools/check-release.ts", "--set", version], { cwd: src })
-  // bun.lock names each workspace package's version too, and bun pm pack fills workspace:* from it.
-  run(["bun", "install"], { cwd: src })
+  // As release.yml installs: bun.lock as committed (its workspace versions may still say 0.0.0; pack takes each
+  // workspace:* version from the package.json files, not from bun.lock).
+  run(["bun", "install", "--frozen-lockfile"], { cwd: src })
+  // Nothing to commit when HEAD is already the release commit (docs/releasing.md step 2).
   const id = ["-c", "user.name=zn test", "-c", "user.email=zn-test@localhost"]
-  run(["git", ...id, "commit", "--quiet", "-am", `test: version ${version}`], { cwd: src })
-  run(["git", "tag", `v${version}`], { cwd: src })
+  if (run(["git", "status", "--porcelain"], { cwd: src }).trim()) run(["git", ...id, "commit", "--quiet", "-am", `test: version ${version}`], { cwd: src })
+  // -f: the clone has this checkout's tags, maybe a real v<version> already; this clone's tag never leaves the work folder.
+  run(["git", "tag", "-f", `v${version}`], { cwd: src })
   run(["git", "clone", "--quiet", "--bare", src, bare])
   run(["bun", "run", "tools/pack.ts", "--out", npmDir], { cwd: src })
 
@@ -235,14 +268,15 @@ try {
     // and an init script adds that folder to the app's repositories, so the app's own files stay pure Central.
     step("Android: the runtime and plugins to a local Maven folder, then the app's debug build")
     const m2 = join(work, "m2")
-    const gradlew = process.platform === "win32" ? "gradlew.bat" : "./gradlew"
-    run([gradlew, "publishToMavenLocal", `-Dmaven.repo.local=${m2}`], { cwd: join(src, "android"), env })
+    // By its full path: a bare gradlew.bat isn't looked for in cwd.
+    const gradlew = (dir: string) => join(dir, process.platform === "win32" ? "gradlew.bat" : "gradlew")
+    run([gradlew(join(src, "android")), "publishToMavenLocal", `-Dmaven.repo.local=${m2}`], { cwd: join(src, "android"), env })
     const init = join(work, "maven-folder.init.gradle.kts")
     writeFileSync(init, `settingsEvaluated {
     dependencyResolutionManagement.repositories.maven { url = uri("${m2.replaceAll("\\", "/")}") }
 }
 `)
-    run([gradlew, ":app:assembleDebug", "--init-script", init], { cwd: join(app, "android"), env })
+    run([gradlew(join(app, "android")), ":app:assembleDebug", "--init-script", init], { cwd: join(app, "android"), env })
     // Still to add (Windows): install on a phone or emulator, `bun run dev` reaches it, as the iOS half below.
   }
 
@@ -263,7 +297,14 @@ try {
     const devPort = await freePort()
     const dev = start(["bun", "run", "dev"], app, { ...env, ZN_DEV_PORT: String(devPort), ZN_DEV_ADB: "0" }, "zn dev")
     await waitFor(dev.lines, (l) => l.includes("built in"), 120, "first zn dev build")
-    const runIos = start([...lock, "bun", "run", "ios", "--device", device], app, { ...env, SIMCTL_CHILD_ZN_DEV_HOST: `127.0.0.1:${devPort}` }, "ios")
+    // Installed and started as `bun run ios --device` does, but without its xcodebuild (the build above did that,
+    // under the lock): so the lock isn't held the whole time the app runs.
+    const products = join(app, "ios/build/Build/Products/Debug-iphonesimulator")
+    const appDir = readdirSync(products).find((f) => f.endsWith(".app"))
+    if (!appDir) throw new Error(`no .app in ${products}`)
+    run(["xcrun", "simctl", "install", device, join(products, appDir)], { cwd: work })
+    const bundleId = run(["/usr/libexec/PlistBuddy", "-c", "Print :CFBundleIdentifier", join(products, appDir, "Info.plist")], { cwd: work }).trim()
+    const runIos = start(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", device, bundleId], app, { ...env, SIMCTL_CHILD_ZN_DEV_HOST: `127.0.0.1:${devPort}` }, "ios")
     await waitFor(dev.lines, (l) => l.startsWith("phone connected:"), 300, "phone connected in zn dev")
     await Bun.sleep(3000)
     run(["xcrun", "simctl", "io", device, "screenshot", join(work, "1-started.png")], { cwd: work })
@@ -273,13 +314,13 @@ try {
     await waitFor(dev.lines, (l) => / built in .*→ 1 phone/.test(l), 60, "a rebuild sent to the phone", from)
     await Bun.sleep(3000)
     run(["xcrun", "simctl", "io", device, "screenshot", join(work, "2-changed.png")], { cwd: work })
-    runIos.p.kill()
-    dev.p.kill()
-    run(["xcrun", "simctl", "terminate", device, "com.example.myapp"], { cwd: work, ok: true })
+    stop(runIos.p)
+    stop(dev.p)
+    run(["xcrun", "simctl", "terminate", device, bundleId], { cwd: work, ok: true })
     console.log(`  screenshots: ${join(work, "1-started.png")}, ${join(work, "2-changed.png")}`)
   }
 
-  verdaccio.p.kill()
+  stop(verdaccio.p)
   step("nothing got out")
   const left = cached().filter((f) => !before.includes(f))
   if (left.length) throw new Error(`new outside the work folder: ${left.join(", ")}`)
@@ -289,8 +330,7 @@ try {
 } catch (e) {
   console.error(`\nFAIL: ${(e as Error).message}`)
 } finally {
-  for (const c of children) c.kill()
-  if (booted) Bun.spawnSync(["xcrun", "simctl", "shutdown", device])
+  cleanUp()
   if (failed || values.keep) console.log(`work folder kept: ${work}`)
   else rmSync(work, { recursive: true, force: true })
 }
