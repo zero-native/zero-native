@@ -46,7 +46,7 @@ export interface RouteOptions {
    * With `transparent: true`: VoiceOver / TalkBack skip the screens drawn under this one while it shows (as RN's
    * accessibilityViewIsModal), so a screen-reader user can't wander onto the buttons behind a photo viewer. Off by
    * default: a see-through screen that only covers part of the screen below (a tooltip, a toast drawn in JS) leaves
-   * it readable. Android ignores it for now (the screens below stay in TalkBack's tree there).
+   * it readable. An older app ignores it (the screens below stay readable there).
    */
   accessibilityHidesBelow?: boolean
 }

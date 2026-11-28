@@ -84,6 +84,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
@@ -287,6 +288,7 @@ private fun ScreensDisplay(bundle: ZnBundle, safe: WindowInsets, shared: SharedT
         sceneStrategies = listOf(ZnSeeThroughStrategy(), SinglePaneSceneStrategy()),
         entryProvider = { entry ->
             val meta = transitions(entry.route.transition, entry.openedAtStart).let { if (entry.route.transparent) it + (SEE_THROUGH to true) else it }
+                .let { if (entry.route.transparent && entry.route.accessibilityHidesBelow) it + (HIDES_BELOW to true) else it }
             NavEntry(entry, contentKey = entry.id, metadata = meta) { e ->
                 DisposableEffect(e.id) {
                     ZnNav.shown(e.id)
@@ -360,6 +362,9 @@ private fun ScreensDisplay(bundle: ZnBundle, safe: WindowInsets, shared: SharedT
 /** NavEntry metadata: this entry's route is `transparent` (registry 24). */
 private const val SEE_THROUGH = "zn.seeThrough"
 
+/** NavEntry metadata: this `transparent` entry's route says `accessibilityHidesBelow` (A100). */
+private const val HIDES_BELOW = "zn.hidesBelow"
+
 /**
  * Registry 24: a `transparent` route on top is drawn in one scene with the screens it covers: from the last opaque
  * screen up (a see-through screen over a see-through screen shows both). The screens below stay drawn where it draws
@@ -383,10 +388,16 @@ private class ZnSeeThroughScene(override val entries: List<NavEntry<ZnEntry>>, o
     Scene<ZnEntry> {
     override val key: Any = "zn.seeThrough:" + entries.last().contentKey
     override val content: @Composable () -> Unit = {
+        // A100: the screens under the topmost see-through screen whose route says accessibilityHidesBelow are left
+        // out of TalkBack's tree while it shows (they stay drawn), as iOS. Off by default.
+        val hidden = screensHiddenBelow(entries.map { it.metadata[HIDES_BELOW] == true })
         Box(Modifier.fillMaxSize()) {
-            for (e in entries) {
-                // Keyed, so each screen keeps its own state when the list changes.
-                androidx.compose.runtime.key(e.contentKey) { e.Content() }
+            for ((i, e) in entries.withIndex()) {
+                // Keyed, so each screen keeps its own state when the list changes. Every screen sits in the same
+                // fill-size Box whether it is hidden or not, so hiding one doesn't make its content again.
+                androidx.compose.runtime.key(e.contentKey) {
+                    Box(Modifier.fillMaxSize().then(if (i < hidden) Modifier.clearAndSetSemantics {} else Modifier)) { e.Content() }
+                }
             }
         }
     }

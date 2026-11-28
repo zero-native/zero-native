@@ -146,6 +146,7 @@ object ZnTemplates {
                 secure = r.optBoolean("secure", false),
                 transparent = r.optBoolean("transparent", false),
                 tabs = r.optJSONArray("tabs")?.let { a -> List(a.length()) { a.getString(it) } } ?: emptyList(),
+                accessibilityHidesBelow = r.optBoolean("accessibilityHidesBelow", false),
             )
         }
         return ZnBundle(templates, components, ZnRoutes(routes))

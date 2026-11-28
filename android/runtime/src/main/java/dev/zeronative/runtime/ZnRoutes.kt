@@ -34,12 +34,21 @@ class ZnRoute(
     val transparent: Boolean = false,
     /** The screen's tab names (the `tabs` option): a link to "<path>/<tab>" opens that tab. Empty: no tabs. */
     val tabs: List<String> = emptyList(),
+    /** With [transparent]: TalkBack skips the screens drawn under this one while it shows (`accessibilityHidesBelow`). */
+    val accessibilityHidesBelow: Boolean = false,
 ) {
     enum class Transition { PUSH, MODAL, FADE, NONE }
 
     /** Path segments; a segment starting with ':' is a param. "/" has none. */
     internal val segments: List<String> = path.split('/').filter { it.isNotEmpty() }
 }
+
+/**
+ * A100: how many screens of a see-through scene (bottom first) TalkBack skips: the ones under the topmost see-through
+ * screen whose route says `accessibilityHidesBelow` ([hidesBelow] true), as iOS (ZnSeeThroughBox.hideBelow). 0: all
+ * are read. The bottom screen has nothing under it in the scene, so it hides nothing.
+ */
+internal fun screensHiddenBelow(hidesBelow: List<Boolean>): Int = hidesBelow.indexOfLast { it }.coerceAtLeast(0)
 
 /** A deep link resolved to a route, with its params decoded. */
 data class ZnRouteMatch(val route: ZnRoute, val params: Map<String, String>)

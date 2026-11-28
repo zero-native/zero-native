@@ -82,4 +82,22 @@ class ZnRoutesTest {
         assertNull(routes.matchDeepLink("/pay/%ZZ"))
         assertNull(routes.matchDeepLink("/pay/%C3%28"))
     }
+
+    /** A100: the screens of a see-through scene (bottom first) that TalkBack skips. */
+    @Test
+    fun screensHiddenBelowASeeThroughScreen() {
+        val lab = false
+        val viewer = true // a see-through route with accessibilityHidesBelow
+        val tip = false // a see-through route without it
+        assertEquals(1, screensHiddenBelow(listOf(lab, viewer)))
+        // A see-through screen without the option leaves the screens below readable.
+        assertEquals(0, screensHiddenBelow(listOf(lab, tip)))
+        // A tip over the viewer: the lab is still skipped; the viewer and the tip are read.
+        assertEquals(1, screensHiddenBelow(listOf(lab, viewer, tip)))
+        // A second viewer over a tip: everything under it is skipped.
+        assertEquals(3, screensHiddenBelow(listOf(lab, viewer, tip, viewer)))
+        // The bottom screen of the scene has nothing under it.
+        assertEquals(0, screensHiddenBelow(listOf(viewer, tip)))
+        assertEquals(0, screensHiddenBelow(emptyList()))
+    }
 }

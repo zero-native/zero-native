@@ -36,8 +36,8 @@ imageViewer: { path: "/image-viewer", screen: ImageViewerScreen, transparent: tr
 ```
 
 `transparent: true` (registry 24): the screen below stays drawn while the picture flies and the background fades.
-`accessibilityHidesBelow: true`: VoiceOver skips the screen below while the viewer shows (TalkBack too, once Android
-reads it; an app built before it ignores it).
+`accessibilityHidesBelow: true`: VoiceOver and TalkBack skip the screen below while the viewer shows (an app built
+before it ignores it).
 `safeArea: "none"`: the pictures go under the status bar; the close button keeps clear of it by itself.
 `restore: false`: the viewer's pictures live in JS memory, so after a kill it does not come back.
 
