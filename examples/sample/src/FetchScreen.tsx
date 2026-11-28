@@ -337,8 +337,8 @@ function checksFor(host: string, port: number, dir?: string): Array<[string, Che
       const form = new FormData()
       form.append("f", { uri: "file:///no/such/file.jpg", name: "a.jpg", type: "image/jpeg" })
       const e = await rejects(fetch(`${L}/upload`, { method: "POST", body: form as any }))
-      if (Platform.OS === "ios") return expectCode(e, "invalid_request")
-      return `rejected: ${(e as any).code ?? (e as Error).message}`
+      // Both refuse it before sending (Android since A36; before, it failed mid-upload as connection_lost).
+      return expectCode(e, "invalid_request")
     }],
     // ---- Network change (Android: freshPool from the network callback; iOS: freshSession) ----
     ["network change: new connections, running calls finish", async () => {

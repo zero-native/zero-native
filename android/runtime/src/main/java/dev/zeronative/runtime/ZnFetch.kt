@@ -589,6 +589,14 @@ object ZnFetch : ZnModuleBase("Fetch") {
                 builder.addFormDataPart(name, p.getString(1))
             } else {
                 val uri = Uri.parse(p.getString(1))
+                // A file part that can't be opened is refused here, before anything is sent, as on iOS (A36). Without
+                // this, UriBody's writeTo fails during the call and JS gets connection_lost. send() turns the
+                // IllegalArgumentException into invalid_request.
+                try {
+                    (appContext.contentResolver.openInputStream(uri) ?: throw FileNotFoundException("no stream")).close()
+                } catch (e: Exception) {
+                    throw IllegalArgumentException("form part \"$name\": can't read $uri (${e.message})")
+                }
                 builder.addFormDataPart(name, p.getString(2), UriBody(appContext, uri, p.getString(3).toMediaTypeOrNull()))
             }
         }
