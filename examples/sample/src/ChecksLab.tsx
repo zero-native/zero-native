@@ -15,6 +15,8 @@
 //      field JS changes (what A93's fix must keep); typing 0 into a maxLength 4 field (one-line or multiline) makes JS
 //      put 123456 into it while it is focused.
 //   g) returnKeyType "next" in an inverted List and in a sideways List (Android goes by row order).
+//   h) A Switch and a Checkbox in empty 150 pt boxes: taps only in their 48 pt touch area; then a Switch turned 40°
+//      about Y and a Checkbox scaled 1.5 times: taps only in their area as drawn.
 import { Box, Checkbox, Column, List, NativeView, Pressable, Row, Scroll, Stack, Switch, Text, TextField } from "@zeronative/ui"
 import { signal, useMotion } from "@zeronative/core"
 import { c } from "./tokens"
@@ -56,6 +58,10 @@ export function ChecksLabScreen() {
   const reachChecked = signal(false)
   const reachTurns = signal(0)
   const reachChecks = signal(0)
+  const turnedOn = signal(false)
+  const scaledChecked = signal(false)
+  const turnedTurns = signal(0)
+  const scaledTurns = signal(0)
   const chips = signal(["Chai", "Groceries", "Rent", "Fuel and tolls", "Gym", "Books"])
   const rows = signal([
     { id: "r1", h: 44, name: "Row 1 (44)" },
@@ -248,7 +254,7 @@ export function ChecksLabScreen() {
         />
       </ChkSection>
 
-      <ChkSection title="h) Switch and Checkbox reach" note="Each sits in the middle of an empty 150 pt box. A tap turns it only inside its 48 pt touch area (iOS took taps up to 16 pt past it until 2026-11-28); the line counts the turns.">
+      <ChkSection title="h) Switch and Checkbox reach" note="Each sits in the middle of an empty 150 pt box. A tap turns it only inside its 48 pt touch area (iOS took taps up to 16 pt past it until 2026-11-28); the line counts the turns. Below: a Switch turned 40° about Y and a Checkbox scaled 1.5 times, which take taps in their area as drawn.">
         <Text testID="reach-status" fontSize={12} color={c.ink}>{`switch ${reachTurns()} · check ${reachChecks()}`}</Text>
         <Row style={{ justifyContent: "center" }}>
           <Box style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}>
@@ -256,6 +262,19 @@ export function ChecksLabScreen() {
           </Box>
           <Box style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}>
             <Checkbox testID="reach-check" value={reachChecked()} onValueChange={(v) => { reachChecked.set(v); reachChecks.set(reachChecks() + 1) }} />
+          </Box>
+        </Row>
+        <Text testID="reach-drawn-status" fontSize={12} color={c.ink}>{`turned ${turnedTurns()} · scaled ${scaledTurns()}`}</Text>
+        <Row style={{ justifyContent: "center" }}>
+          <Box style={{ width: 150, height: 120, alignItems: "center", justifyContent: "center" }}>
+            <Box style={{ transform: [{ rotateY: turn.map([0, 1], [0, 40]) }] }}>
+              <Switch testID="reach-turned-switch" value={turnedOn()} onValueChange={(v) => { turnedOn.set(v); turnedTurns.set(turnedTurns() + 1) }} />
+            </Box>
+          </Box>
+          <Box style={{ width: 150, height: 120, alignItems: "center", justifyContent: "center" }}>
+            <Box style={{ transform: [{ scale: 1.5 }] }}>
+              <Checkbox testID="reach-scaled-check" value={scaledChecked()} onValueChange={(v) => { scaledChecked.set(v); scaledTurns.set(scaledTurns() + 1) }} />
+            </Box>
           </Box>
         </Row>
       </ChkSection>
