@@ -6,7 +6,8 @@ How zero-native's published pieces are made. The plan behind them is [publishing
 
 `.github/workflows/release.yml` makes one version of everything from one tag, `v<x.y.z>`: the npm packages, the Android
 libraries on Maven Central, the Swift package plugin repos (`zero-native-firebase`, `zero-native-lottie`) and a
-GitHub Release with the contract numbers. The main repo's Swift package needs no upload: its tag is its release.
+GitHub Release with the contract numbers and the version's section of [CHANGELOG.md](../CHANGELOG.md)
+(`tools/release-notes.ts`). The main repo's Swift package needs no upload: its tag is its release.
 Nothing is published until every item of the release gate (publishing-plan §11) is done.
 
 **Once: the `release` environment.** In GitHub, Settings → Environments → `release`: Pavan as required reviewer, and
@@ -38,6 +39,9 @@ made and checked. Nothing is uploaded, pushed or tagged, and no secret is used.
    ```bash
    bun run tools/check-release.ts --set 0.1.0
    ```
+
+   In the same commit, change CHANGELOG.md's heading `## 0.1.0 (unreleased)` to the release date:
+   `## 0.1.0 (YYYY-MM-DD)`. The release notes take that section; without one they leave it out.
 
 2. Check it's ready (the workflow checks again):
 
