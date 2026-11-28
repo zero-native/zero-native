@@ -32,7 +32,7 @@ export const routes = defineRoutes({
     safeArea: "all",
     keyboard: "resize",
     restore: false, // don't reopen a completed checkout screen after process death
-    secure: true,   // blocks screenshots & screen recording on Android
+    secure: true,   // hides the screen from screenshots & screen recording
   },
 })
 
@@ -62,7 +62,7 @@ startApp(routes)
 - `keyboard?: "resize" | "none"` — native IME resize behavior (default `"resize"`).
 - `transition?: "push" | "modal" | "fade" | "none"` — screen transition style (default `"push"`).
 - `restore?: boolean` — whether to reopen this screen after background process death (default `true`).
-- `secure?: boolean` — enables `FLAG_SECURE` while the screen is visible (Android).
+- `secure?: boolean` — hides the screen from screenshots and screen recording while it is visible: `FLAG_SECURE` on Android; on iOS captures show it blank and the app switcher shows a plain cover (see [Platform Differences](platform-differences.md)).
 - `transparent?: boolean` — keeps the screen below visible underneath (e.g., transparent modal overlays).
 - `tabs?: readonly string[]` — declares tab names for `useTabs(routeName)`.
 - `native?: string` — routes directly to a registered native plugin screen (see [Plugins](plugins.md)).

@@ -71,8 +71,8 @@ Libraries that depend on React's runtime (`react-navigation`, `react-native-rean
 | `BackHandler` | `useBack(() => boolean)` or `BackHandler` | Return `true` to block pop |
 | `Appearance` / `useColorScheme` | `colorScheme()` / `useColorScheme()` | Reactive signal |
 | `Linking`, `Share`, `Alert`, `Keyboard`, `Clipboard`, `Vibration`, `Platform`, `Dimensions`, `PixelRatio` | Same names | Imported from `@zeronative/core` |
-| `Reanimated` + `Gesture Handler` | `useMotion`, `derive()`, `usePan`, `usePinch`, `animate`, `sharedTag` | No worklets runtime needed (Android today; iOS in progress) |
-| `CodePush` / `EAS Update` | Built-in `Updates` + `zn-updates` server | Contract-checked, ECDSA-signed, bsdiff patches (Android) |
+| `Reanimated` + `Gesture Handler` | `useMotion`, `derive()`, `usePan`, `usePinch`, `animate`, `sharedTag` | No worklets runtime needed (Android and iOS) |
+| `CodePush` / `EAS Update` | Built-in `Updates` + `zn-updates` server | Contract-checked, ECDSA-signed, bsdiff patches |
 
 ---
 

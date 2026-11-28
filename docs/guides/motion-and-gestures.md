@@ -3,7 +3,7 @@
 `zero-native` separates animation into two clean layers — and **neither runs JavaScript per frame**:
 
 1. **Declarative transitions (`animate`, `enter`, `exit`)** — works on **Android and iOS**. JS sends only the new target value; native animates smoothly with springs or tweens.
-2. **UI-thread motion values, `derive()`, gestures & shared elements** — runs at 60/120 fps on the UI thread with zero recompositions. *(Available on Android today; iOS port in progress.)*
+2. **UI-thread motion values, `derive()`, gestures & shared elements** — runs at 60/120 fps on the UI thread with zero recompositions. Works on **Android and iOS**.
 
 ---
 
@@ -50,7 +50,7 @@ Put `enter` and `exit` on the root of any conditional branch (`&&`, `? :`) or `.
 
 ## 3. UI-Thread Motion Values & Gestures
 
-> **Platform note:** UI-thread motion values (`useMotion`), `derive()`, gestures (`usePan`, `usePinch`, etc.), `animateLayout`, and `sharedTag` are implemented on **Android** today. On iOS the `Motion` module is currently a stub — do not ship a bundle that uses UI-thread motion to iOS yet.
+> **Platform note:** UI-thread motion values (`useMotion`), `derive()`, gestures (`usePan`, `usePinch`, etc.), `animateLayout`, and `sharedTag` run natively on **Android and iOS**. iOS has had the real engine in every build since host API 10 (2026-11-24). Older iOS builds have a stub that answers every motion call "unavailable", and the update server sends them no bundle that uses motion. Ship an App Store build with host API 10 before you send a motion bundle to iOS users. Small differences are in [Platform Differences](platform-differences.md).
 
 Motion values live natively on the UI thread and are read in the draw phase (`graphicsLayer`), so dragging or scrubbing recomposes **nothing**. `usePan` creates its own `pan.x` and `pan.y` motion values:
 

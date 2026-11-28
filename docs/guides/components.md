@@ -38,7 +38,7 @@ Scrollable container for short-to-medium content or horizontal rails.
 </Text>
 ```
 
-- **Key props:** `numberOfLines`, `allowFontScaling` (`false` = `maxFontScale={1}`), `selectable` (Android), `adjustsFontSizeToFit` (Android), `minimumFontScale` (Android), `onPress`, `onLongPress`.
+- **Key props:** `numberOfLines`, `allowFontScaling` (`false` = `maxFontScale={1}`), `selectable` (on iOS a Copy / Share menu for the whole text), `adjustsFontSizeToFit`, `minimumFontScale`, `onPress`, `onLongPress`.
 - **Nested `<Text>` spans:** Support build-time and runtime styles plus `onPress` for inline links.
 
 ---
@@ -133,7 +133,7 @@ const ctrl = listController()
 
 ### `<Carousel>`
 Native snapping pager for banners and hero cards:
-- `itemWidth` / `pageWidth` (dp; `"%"` widths are Android-only today)
+- `itemWidth` / `pageWidth` (dp, or a percent such as `"80%"`)
 - `autoAdvance` (ms, runs natively without JS timers; pauses for `pauseAfterTouch` ms — default `3000` — after the user touches it, and pauses when off-screen)
 - `dots`, `dotColor`, `activeDotColor`, `onPageChange(index)`
 
@@ -191,7 +191,7 @@ First-class compiled SVG — no runtime XML parser:
 ### `<Canvas>`
 Native 2D drawing canvas (draw phase only, no Skia required):
 - Pass `commands` built with `draw.*` helpers from `@zeronative/core` (`rect`, `roundRect`, `circle`, `oval`, `line`, `arc`, `path`, `text`, `paragraph`, `image`, `save`/`restore`, `translate`/`scale`/`rotate`, `clipRect`/`clipPath`).
-- Supports gradients, shadows, blur, blend modes, and UI-thread motion values. *(Android today; iOS coming soon.)*
+- Supports gradients, shadows, blur, blend modes, and UI-thread motion values, on Android and iOS (Core Graphics).
 
 ---
 
@@ -212,6 +212,6 @@ Native 2D drawing canvas (draw phase only, no Skia required):
 
 Standard layout, text, media, and input components support:
 - `accessibilityLabel` (or `"aria-label"`), `accessibilityHint`, `accessibilityRole` (or `role`), `accessibilityHidden` (or `"aria-hidden"` / `accessibilityElementsHidden` / `importantForAccessibility`).
-- `testID` — maps to native UI test resource IDs on Android (`uiautomator` / Espresso; not yet wired on iOS).
+- `testID` — maps to native UI test IDs: the resource id on Android (`uiautomator` / Espresso), the `accessibilityIdentifier` on iOS (XCUITest).
 - `onLayout` — reports `{ nativeEvent: { layout: { x, y, width, height } } }` in dp after layout changes.
 - `pointerEvents` — `"auto"` | `"none"` | `"box-none"` | `"box-only"`.

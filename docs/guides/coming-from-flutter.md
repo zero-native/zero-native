@@ -3,7 +3,7 @@
 If you come from Flutter, you already appreciate declarative UI, fast native performance, and predictable layout. `zero-native` shares those goals — with two big differences:
 
 1. **The OS draws the UI, not Impeller/Skia.** Your screens render with real Jetpack Compose (Android) and SwiftUI/UIKit (iOS) widgets — giving you smaller app sizes (measured at 6.42 MB for the Android v0 shell and 4.9 MB for the iOS sample), native text input, native accessibility, and native sheets out of the box.
-2. **Over-the-air updates are built in.** Because screens compile to `.zn.ui` templates + Hermes bytecode instead of AOT native machine code, you can ship UI and logic updates over the air in seconds (including 3–93 KB bsdiff patches on Android; full-bundle OTA on iOS) without waiting for store review.
+2. **Over-the-air updates are built in.** Because screens compile to `.zn.ui` templates + Hermes bytecode instead of AOT native machine code, you can ship UI and logic updates over the air in seconds (including bsdiff patches on both OSes, measured at 3–93 KB on Android) without waiting for store review.
 
 ---
 
@@ -15,7 +15,7 @@ If you come from Flutter, you already appreciate declarative UI, fast native per
 | **Rendering** | Own canvas (Impeller / Skia) | Native Jetpack Compose + SwiftUI / UIKit |
 | **Rebuilding UI** | `setState()` / `Bloc` / `Riverpod` rebuilds widget subtrees | **No rebuilds.** Component runs once; signals patch leaf native slots directly |
 | **Layout** | `Column`, `Row`, `Stack`, `Expanded`, `Padding` | `<Column>`, `<Row>`, `<Stack>`, `flex: 1`, `style={{ padding }}` |
-| **OTA Updates** | Not built-in (Shorebird patches Dart AOT) | First-class, contract-checked, ECDSA-signed bundles & bsdiff patches (Android) |
+| **OTA Updates** | Not built-in (Shorebird patches Dart AOT) | First-class, contract-checked, ECDSA-signed bundles & bsdiff patches |
 
 ---
 
@@ -29,7 +29,7 @@ If you come from Flutter, you already appreciate declarative UI, fast native per
 | `Expanded(flex: 1)` | `style={{ flex: 1 }}` | Works inside `Column` and `Row` |
 | `SizedBox(height: 12)` / `Spacer()` | `gap: 12` on parent, or `<Spacer style={{ flex: 1 }} />` | Prefer `gap` between siblings; `Spacer` needs `flex: 1` |
 | `SingleChildScrollView` | `<Scroll>` | `horizontal` for horizontal rails |
-| `ListView.builder` / `GridView.builder` | `<List data key row>` | Virtualized (`LazyColumn` / `UICollectionView`); `numColumns` for grids (Android today) |
+| `ListView.builder` / `GridView.builder` | `<List data key row>` | Virtualized (`LazyColumn` / `UICollectionView`); `numColumns` for grids |
 | `PageView` | `<Carousel>` | Native snapping pager + `autoAdvance` |
 | `Text` / `RichText` (`TextSpan`) | `<Text>` with nested `<Text>` spans | Supports inline `onPress` links |
 | `GestureDetector` / `InkWell` | `<Pressable>` | Native ripple, highlight, `pressScale`, `haptic` |
@@ -39,7 +39,7 @@ If you come from Flutter, you already appreciate declarative UI, fast native per
 | `ScaffoldMessenger.showSnackBar` | `toast("...")` | Native toast |
 | `Image.network` / `Image.asset` | `<Image src="https://..." />` / `src="asset:..."` | Includes shimmer loading & fallback |
 | `flutter_svg` | `<Svg>` or `import Logo from "./logo.svg"` | Compiled at build time |
-| `CustomPaint` (`CustomPainter`) | `<Canvas commands={[draw.rect(...)]} />` | Native draw-phase 2D commands (Android today; iOS planned) |
+| `CustomPaint` (`CustomPainter`) | `<Canvas commands={[draw.rect(...)]} />` | Native draw-phase 2D commands (Compose on Android, Core Graphics on iOS) |
 | `SafeArea` | Route option `safeArea: "all" \| "none"` | Configured once per route |
 | `PopScope` | `useBack(() => boolean)` | Return `true` to prevent pop |
 

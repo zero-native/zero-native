@@ -6,7 +6,7 @@
 
 ## 1. Official Plugins
 
-All 20 official plugins live under `plugins/` with individual READMEs for detailed API docs. (14 have native implementations on both Android and iOS; 6 are Android-only or pure-JS.)
+All 20 official plugins live under `plugins/` with individual READMEs for detailed API docs. (17 have native implementations on both Android and iOS. `markdown` is pure JS, `android-play-auth` answers "unavailable" on iOS, and `android-ad-id` is Android-only.)
 
 | Plugin | Android | iOS | What it provides |
 |---|:---:|:---:|---|
@@ -18,7 +18,7 @@ All 20 official plugins live under `plugins/` with individual READMEs for detail
 | `@zeronative/lottie` | ✅ | ✅ | Lottie animations (`lottie-react-native` API) |
 | `@zeronative/markdown` | ✅ (JS) | ✅ (JS) | Pure-JS Markdown rendered as native `<Text>` & layout components |
 | `@zeronative/location` | ✅ | ✅ | GPS coordinates & geocoding |
-| `@zeronative/media` | ✅ | — | Photo/file picker, camera capture, native resize/compress/crop |
+| `@zeronative/media` | ✅ | ✅ | Photo/file picker, camera capture, native resize/compress/crop |
 | `@zeronative/notifications` | ✅ | ✅ | Local notifications, scheduling, action buttons, channels/threads (Notifee-like API) |
 | `@zeronative/device-info` | ✅ | ✅ | Device model, OS version, app version, build number (`react-native-device-info` style) |
 | `@zeronative/app-updates` | ✅ | ✅ | Store update prompts (Google Play In-App Updates on Android; App Store link on iOS) |
@@ -28,8 +28,8 @@ All 20 official plugins live under `plugins/` with individual READMEs for detail
 | `@zeronative/firebase-crashlytics` | ✅ | ✅ | JS & native crash reporting |
 | `@zeronative/firebase-analytics` | ✅ | ✅ | Event & user property analytics |
 | `@zeronative/firebase-messaging` | ✅ | ✅ | FCM / APNs push tokens, topics, data messages, native OTA-check push |
-| `@zeronative/firebase-remote-config` | ✅ | — | Remote Config fetch & activation |
-| `@zeronative/firebase-perf` | ✅ | — | Network & custom performance traces |
+| `@zeronative/firebase-remote-config` | ✅ | ✅ | Remote Config fetch & activation |
+| `@zeronative/firebase-perf` | ✅ | ✅ | Network & custom performance traces |
 
 ---
 

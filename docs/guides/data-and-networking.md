@@ -51,7 +51,7 @@ export function ProfileScreen() {
 - **One-shot POSTs:** `fetch` does not retry POST requests automatically; use backend idempotency keys for sensitive mutations.
 - **Cookies & HTTP cache are off** by default; response bodies are buffered completely (no `res.body` streaming).
 - **Multipart uploads (`FormData`):** Pass files as `{ uri, name, type }` using a `content://` or `file://` URI (iOS: `file://` only). Native streams the file straight to the network without loading bytes into Hermes.
-- **Progress & pool hygiene:** `onUploadProgress` / `onDownloadProgress` and automatic socket-pool flush on network switch are Android-only today. Check connectivity with `NetInfo` / `useNetInfo()`.
+- **Progress & pool hygiene:** `onUploadProgress` / `onDownloadProgress` and automatic socket-pool flush on network switch work on Android and iOS. Check connectivity with `NetInfo` / `useNetInfo()`.
 
 ---
 

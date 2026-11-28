@@ -2,7 +2,7 @@
 
 Over-the-air updates in `zero-native` are **part of the core architecture**, not a fragile add-on.
 
-Every `zero-native` bundle is a **signed, contract-checked artifact** — paired with automatic crash rollback, staged rollouts, bsdiff patches (Android), and a self-hosted dashboard (`zn-updates`).
+Every `zero-native` bundle is a **signed, contract-checked artifact** — paired with automatic crash rollback, staged rollouts, bsdiff patches, and a self-hosted dashboard (`zn-updates`).
 
 ---
 
@@ -30,7 +30,7 @@ When a phone checks for updates (`POST /v1/check`), it sends the native capabili
 
 ## 3. Rollouts, Patches & Safety Nets
 
-- **bsdiff binary patches (Android):** On Android, phones download a tiny binary patch against their current bundle (measured at **3–93 KB** on one production app vs. ~824 KB full) and verify the reconstructed bundle's SHA-256 before installing. *(iOS currently sends `patches: []` and downloads full bundles.)*
+- **bsdiff binary patches:** Phones download a tiny binary patch against their current bundle (measured at **3–93 KB** on one production Android app vs. ~824 KB full) and verify the reconstructed bundle's SHA-256 before installing. Android and iOS apply the same `znbsdiff1` patches; if a patch fails, the phone downloads the full bundle in the same check.
 - **Staged rollouts, rollback & kill switch:** Roll out by percentage (`--rollout` / `rollout --percent`), roll back to any previous bundle, or trigger the kill switch (`kill`, pointing phones back to their built-in bundle).
 - **Boot watchdog & automatic rollback:**
   - When a new bundle boots, native marks it *pending* until JS starts cleanly and renders the first screen.

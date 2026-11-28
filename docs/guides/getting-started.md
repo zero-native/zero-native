@@ -2,7 +2,7 @@
 
 This guide takes you from zero to a running `zero-native` app on Android and iOS.
 
-> **Pre-1.0 note:** `@zeronative/*` packages are being prepared for `0.1.0` on npm, Maven Central, and SwiftPM. Right now, new apps link directly to a local clone of the `zero-native` repository. Core screens, navigation, plugins, and OTA work on both Android and iOS; see [Platform Differences & Parity](platform-differences.md) for features that are Android-first today (such as `zn dev`, UI-thread gestures/motion, `<Canvas>`, `WebSocket`, and bsdiff OTA patches).
+> **Pre-1.0 note:** `@zeronative/*` packages are being prepared for `0.1.0` on npm, Maven Central, and SwiftPM. Right now, new apps link directly to a local clone of the `zero-native` repository. Core screens, navigation, OTA (bsdiff patches included), `zn dev`, UI-thread gestures and motion, `<Canvas>`, `WebSocket`, and most plugins work on both Android and iOS; [Platform Differences & Parity](platform-differences.md) lists what still differs.
 
 ---
 
@@ -77,7 +77,7 @@ bun run android
 This compiles your TSX into `main.zn.ui` + `main.hbc`, copies the bundle into `android/app/src/main/assets/`, and installs the debug APK. You can also open `android/` directly in Android Studio after running `bun run app:js`.
 
 ### Live reload (`zn dev`)
-In the `zero-native` repo's sample app, `bun run dev` pushes saved `.tsx` edits to a debug build on Android in under a second without a Gradle rebuild. *(Note: `zn dev` has not been verified end-to-end on apps scaffolded by `zn new` yet, and is Android-only for now.)*
+In the `zero-native` repo's sample app, `bun run dev` pushes saved `.tsx` edits to a debug build without a native rebuild: an Android phone over USB (in under a second), the iOS simulator with no setup, or an iPhone on the same Wi-Fi with `zn dev --lan` (about 550 ms on an iPhone 11). *(Note: `zn dev` has not been verified end-to-end on apps scaffolded by `zn new` yet.)*
 
 > **Release builds for performance testing:** Always measure cold start and scrolling on a release build (`./gradlew :app:installRelease`), never debug.
 

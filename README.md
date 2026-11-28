@@ -19,8 +19,8 @@ phones in India. Why it exists is in [story.md](story.md).
   keys fail the build instead of being silently ignored.
 - **OTA updates you can trust.** A bundle says what native code it needs (registry version, Hermes bytecode format,
   host API, native modules and their versions, per OS), and a phone only takes a bundle it can run. Bundles and
-  channel pointers are signed (ECDSA P-256, with a backup key). Rollback, kill switch, staged rollout, bsdiff patches
-  (Android), a launch gate for critical updates, and updates started by a silent push. See
+  channel pointers are signed (ECDSA P-256, with a backup key). Rollback, kill switch, staged rollout, bsdiff patches,
+  a launch gate for critical updates, and updates started by a silent push. See
   [docs/guides/ota-updates.md](docs/guides/ota-updates.md).
 - **A self-hosted update server.** `zn-updates`: Bun, Postgres, file or Google Cloud Storage, and a web dashboard.
   Pointers are signed in your browser, so the server never holds the private key.
@@ -30,8 +30,8 @@ phones in India. Why it exists is in [story.md](story.md).
 - **Plugins** with native modules, native views and native screens: scanner, document scanner, location, media,
   WebView, PDF, image viewer, Lottie, Markdown, notifications, device info, app updates, and Firebase (Crashlytics,
   Analytics, messaging, Remote Config, Performance). See [docs/guides/plugins.md](docs/guides/plugins.md).
-- **Motion and gestures** that run on the UI thread: motion values, gestures, layout animation and shared elements
-  (Android today; iOS planned). See [docs/guides/motion-and-gestures.md](docs/guides/motion-and-gestures.md).
+- **Motion and gestures** that run on the UI thread: motion values, gestures, layout animation and shared elements,
+  on Android and iOS. See [docs/guides/motion-and-gestures.md](docs/guides/motion-and-gestures.md).
 
 ## Status (2026-11-20)
 
