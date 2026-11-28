@@ -3,6 +3,8 @@ package dev.zeronative.runtime
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.mutableIntStateOf
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -45,6 +47,14 @@ internal object ZnImpressions {
     private val tracks = HashMap<Int, Track>()
     private var flushScheduled = false
 
+    /**
+     * Each screen's switch, as Compose state that only that screen's keyed nodes read (ZnRenderer.kt `impression`):
+     * how many times the screen was configured (0: it doesn't track). A node drawn before its screen's NAV IMPRESSIONS
+     * (the skeleton, before JS) composes again when the screen turns tracking on, so it starts measuring (A71). As
+     * iOS's ZnImpressionScreen.
+     */
+    private val generations = HashMap<Int, MutableIntState>()
+
     /** False while the app is paused (set by the host from the Activity lifecycle). */
     var resumed = true
         set(value) {
@@ -62,9 +72,13 @@ internal object ZnImpressions {
         val json = runCatching { JSONObject(params ?: "{}") }.getOrDefault(JSONObject())
         val threshold = json.optDouble("threshold", 0.35).toFloat().coerceIn(0.01f, 1f)
         tracks[entry] = Track(threshold, json.optLong("minMs", 0L).coerceAtLeast(0L))
+        generations.getOrPut(entry) { mutableIntStateOf(0) }.intValue += 1
     }
 
     fun tracking(entry: Int): Boolean = tracks.containsKey(entry)
+
+    /** [entry]'s switch (see [generations]). Read it while composing: that node observes this screen alone. */
+    fun generation(entry: Int): Int = generations.getOrPut(entry) { mutableIntStateOf(0) }.intValue
 
     /** True once [key] was counted on [entry]'s screen: the node can skip measuring itself. */
     fun done(entry: Int, key: String): Boolean = tracks[entry]?.counted?.contains(key) ?: true
@@ -128,5 +142,6 @@ internal object ZnImpressions {
     fun release(entry: Int) {
         flush()
         tracks.remove(entry)
+        generations.remove(entry)
     }
 }

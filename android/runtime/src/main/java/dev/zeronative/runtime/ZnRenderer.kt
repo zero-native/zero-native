@@ -645,6 +645,9 @@ internal val LocalZnScreenSettled = staticCompositionLocalOf<androidx.compose.ru
 @Composable
 private fun impression(s: ZnNodeSpec, inst: ZnInstance): Modifier {
     val entry = LocalZnEntry.current
+    // Read before the early return below: when the screen turns tracking on (NAV IMPRESSIONS after this node was
+    // drawn, e.g. from the skeleton before JS), this node composes again and starts measuring (A71).
+    if (entry != 0) ZnImpressions.generation(entry)
     val key = if (s.impressionKeySlot >= 0) znImpressionKey(inst.slot(s.impressionKeySlot).value) else s.impressionKey
     if (entry == 0 || key.isNullOrEmpty() || !ZnImpressions.tracking(entry)) return Modifier
     DisposableEffect(entry, key) { onDispose { ZnImpressions.report(entry, key, 0f) } }
