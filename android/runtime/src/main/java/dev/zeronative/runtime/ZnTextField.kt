@@ -32,7 +32,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -145,12 +144,7 @@ internal fun ZnTextField(s: ZnNodeSpec, inst: ZnInstance, n: Int, mod: Modifier)
     val editable = if (s.editableSlot >= 0) inst.slot(s.editableSlot).value != false else s.editable
     val placeholder = if (s.placeholderSlot >= 0) text(inst.slot(s.placeholderSlot).value) else s.placeholder.orEmpty()
     val options = KeyboardOptions(
-        capitalization = when (s.autoCapitalize) {
-            Registry.AutoCapitalize.NONE -> KeyboardCapitalization.None
-            Registry.AutoCapitalize.WORDS -> KeyboardCapitalization.Words
-            Registry.AutoCapitalize.CHARACTERS -> KeyboardCapitalization.Characters
-            else -> if (s.secure || s.keyboardType > 0) KeyboardCapitalization.None else KeyboardCapitalization.Sentences
-        },
+        capitalization = keyboardCapitalization(s.autoCapitalize, s.secure, s.keyboardType),
         autoCorrectEnabled = s.autoCorrect && !s.secure,
         keyboardType = when (s.keyboardType) {
             Registry.KeyboardType.NUMBER_PAD -> KeyboardType.NumberPassword // digits only, as in React Native
