@@ -425,9 +425,12 @@ done. Until then the versions stay `0.0.0`.
 
 1. CI green for Android, iOS and JS.
 2. Core tests pass on a real Android phone. **Done 2026-11-20** (Lava: 167 checks, 0 failed).
-3. Docs re-checked, no dead links. **Links done 2026-11-28:** `bun run check:links` (tools/check-links.ts) finds no
-   bad link in the repo's markdown, and CI's js job runs it on every push and pull request. The README's and the
-   guides' "Android only" and "iOS planned" lines were checked against ios/ the same day. Run it again before the tag.
+3. Docs re-checked, no dead links. **Done 2026-11-28.** `bun run check:links` (tools/check-links.ts) finds no bad
+   link in the repo's markdown, and CI's js job runs it on every push and pull request. The README's and the guides'
+   "Android only" and "iOS planned" lines were checked against ios/ the same day, then rn-compatibility.md's platform
+   rows (against ios/, plugins/*/ios and packages/core). Stale lines fixed: links whose text said `file.ts:NN` but
+   opened a line that had moved (the checker can't see that) now point at the symbol's definition, or at the file for
+   android/'s Kotlin, whose lines will move. Run `bun run check:links` again before the tag.
 4. npm pack check passes (`bun run tools/pack.ts`). **Done** (CI runs it).
 5. Maven local check: an app outside the repo builds from `mavenLocal()`. **Done 2026-11-20** (Windows, §2.2).
 6. Hermes zip released, `Package.swift` on its url ([releasing.md](releasing.md)). **Done 2026-11-20**
