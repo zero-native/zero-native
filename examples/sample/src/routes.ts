@@ -154,7 +154,8 @@ export const routes = defineRoutes({
   motionScreensLab: { path: "/dev/motion/screens", screen: MotionScreensLabScreen, deepLink: true },
   // The store page of the screens lab: the photo of the tapped store flies here (sharedTag). Full-bleed, light status bar icons.
   // Fade, not slide: the photo is what moves; dragged down to close, the page fades where it is instead of sliding sideways.
-  motionScreensDetail: { path: "/dev/motion/screens/detail", screen: MotionScreensDetailScreen, safeArea: { top: false }, statusBar: "light", transition: "fade" },
+  // No bottom safe area either: the page's white "Scan & Pay" bar goes under the navigation bar itself (A86).
+  motionScreensDetail: { path: "/dev/motion/screens/detail", screen: MotionScreensDetailScreen, safeArea: { top: false, bottom: false }, statusBar: "light", transition: "fade" },
   motionExtensionLab: { path: "/dev/motion/extension", screen: MotionExtensionLabScreen, deepLink: true },
   motionEngineLab: { path: "/dev/motion/engine", screen: MotionEngineLabScreen, deepLink: true },
   motionBindingsLab: { path: "/dev/motion/bindings", screen: MotionBindingsLabScreen, deepLink: true },

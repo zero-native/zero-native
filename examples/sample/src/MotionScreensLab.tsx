@@ -6,7 +6,7 @@
 //   b) Reorder: long press a row, drag it, drop it (the list scrolls at its edges)
 //   c) Drop zones: drag a chip onto "Keep" or "Archive"
 // The flight, the drag and the zone check run on the UI thread. JS only hears the drop.
-import { Column, Image, List, Pressable, Row, Scroll, Stack, Text } from "@zeronative/ui"
+import { Column, Image, List, NavigationBar, Pressable, Row, Scroll, Stack, Text } from "@zeronative/ui"
 import { insets, nav, signal, usePan, useElementMotion, type ElementMotion } from "@zeronative/core"
 import { c } from "./tokens"
 
@@ -417,7 +417,7 @@ export function MotionScreensDetailScreen(props: { storeId: string }) {
         }}
       >
         <Scroll style={{ flex: 1 }}>
-          <Column style={{ paddingBottom: 110 }}>
+          <Column style={{ paddingBottom: 110 + insets().bottom }}>
             <Image sharedTag={"store-" + s.id} src={s.img} loading="shimmer" contentScale="cover" style={{ width: "100%", height: 320 }} />
             <Column style={{ marginTop: -24, padding: 20, gap: 14, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg }}>
               <Row style={{ alignItems: "center", gap: 10 }}>
@@ -478,7 +478,10 @@ export function MotionScreensDetailScreen(props: { storeId: string }) {
           </Text>
         </Pressable>
 
-        <Row style={{ position: "absolute", start: 0, end: 0, bottom: 0, alignItems: "center", gap: 12, padding: 16, backgroundColor: c.white, borderTopWidth: 1, borderColor: c.border }}>
+        {/* The route keeps no bottom safe area (A86): the white bar reaches the screen's edge and moves with the
+            page, its content kept above the system bar by insets().bottom. Dark icons on that white. */}
+        <NavigationBar barStyle="dark-content" />
+        <Row style={{ position: "absolute", start: 0, end: 0, bottom: 0, alignItems: "center", gap: 12, padding: 16, paddingBottom: 16 + insets().bottom, backgroundColor: c.white, borderTopWidth: 1, borderColor: c.border }}>
           <Column style={{ flex: 1 }}>
             <Text fontSize={12} color={c.muted}>
               Pay at the store
