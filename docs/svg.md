@@ -729,6 +729,12 @@ What compiles now that failed before ([svg.ts](../compiler/src/svg.ts), tokens i
   label when the author gave none ([compile.ts](../compiler/src/compile.ts#L2536)). Refused: `<textPath>`, `rotate`, `textLength`,
   several `dx` / `dy` values (one per character), decorations. Text drawn in a design tool is best exported as
   outlines; this is for simple labels.
+  **A filter, mask or clip on text alone needs user units** (A56). The compiler does not measure text, so a group
+  that holds only text has no box. In object units (the default for `filterUnits` and `maskUnits`) a
+  `filter="url(#…)"` or a mask then hides the text, a CSS filter function (`filter: drop-shadow(…)` or `blur(…)`) is
+  dropped with no warning, and `clipPathUnits="objectBoundingBox"` fails the build. Set `filterUnits`, `maskUnits` or
+  `clipPathUnits` to `userSpaceOnUse` and give `x`, `y`, `width` and `height`, as
+  [filter-blend.svg](../examples/sample/src/svg/r13/filter-blend.svg:16) does.
 - **Clips** with `clipPathUnits="objectBoundingBox"` on a group now use the group's box.
 
 On the phone ([ZnSvgEffects.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvgEffects.kt)):
