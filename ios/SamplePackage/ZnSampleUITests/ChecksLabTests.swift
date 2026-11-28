@@ -248,7 +248,7 @@ final class ChecksLabTests: ZnUITestCase {
 
     /// h) The halo shows only for a press that will turn it: none while a finger is held 12 pt left of or 16 pt above
     /// the touch area (which turns nothing), and it shows while one is held 4 pt inside its left or top edge (which
-    /// turns it at the lift). Read from the screen's pixels 16 pt above the control's middle: in the halo (radius 20)
+    /// turns it at the lift), in some of four screenshots during the press. Read from the screen's pixels 16 pt above the control's middle: in the halo (radius 20)
     /// but off the drawn switch (20 pt tall) and box (20 x 20); black at 16 % on the section's white is about 214.
     func testHaloOnlyForATouchThatTurnsIt() {
         let reach = id("reach-status")
@@ -259,12 +259,12 @@ final class ChecksLabTests: ZnUITestCase {
             for (place, x, y, turnsIt) in [("12 pt left of", f.minX - 12, f.midY, false), ("16 pt above", f.midX, f.minY - 16, false),
                                            ("4 pt inside the left edge of", f.minX + 4, f.midY, true),
                                            ("4 pt inside the top edge of", f.midX, f.minY + 4, true)] {
-                let grey = pressedGrey(origin.withOffset(CGVector(dx: x, dy: y)), at: CGPoint(x: f.midX, y: f.midY - 16))
+                let greys = pressedGreys(origin.withOffset(CGVector(dx: x, dy: y)), at: CGPoint(x: f.midX, y: f.midY - 16))
                 if turnsIt {
-                    XCTAssertTrue(grey < 232, "no halo while held \(place) \(testID)'s touch area (\(grey))")
+                    XCTAssertTrue(greys.contains { $0 < 232 }, "no halo while held \(place) \(testID)'s touch area \(greys)")
                     turns[n] += 1
                 } else {
-                    XCTAssertTrue(grey > 246, "a halo while held \(place) \(testID)'s touch area (\(grey))")
+                    XCTAssertTrue(greys.allSatisfy { $0 > 246 }, "a halo while held \(place) \(testID)'s touch area \(greys)")
                 }
                 waitLabel(reach, "switch \(turns[0]) · check \(turns[1])", timeout: 3)
                 Thread.sleep(forTimeInterval: 0.5)  // the halo has gone
@@ -272,25 +272,31 @@ final class ChecksLabTests: ZnUITestCase {
         }
     }
 
-    /// The brightest channel at [p] (points) in a screenshot taken 0.6 s into a 1.2 s press at [c]: on another
-    /// thread, as press(forDuration:) holds this one until the lift.
-    private func pressedGrey(_ c: XCUICoordinate, at p: CGPoint) -> Int {
-        var shot: XCUIScreenshot?
+    /// The brightest channel at [p] (points) in screenshots taken 0.5, 0.8, 1.1 and 1.4 s into a 1.8 s press at [c]
+    /// (XCUITest's finger may go down a few tenths of a second after the call): on another thread, as
+    /// press(forDuration:) holds this one until the lift.
+    private func pressedGreys(_ c: XCUICoordinate, at p: CGPoint) -> [Int] {
+        var shots: [XCUIScreenshot] = []
         let taken = DispatchSemaphore(value: 0)
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.6) {
-            shot = XCUIScreen.main.screenshot()
+        let start = DispatchTime.now()
+        DispatchQueue.global().async {
+            for t in [0.5, 0.8, 1.1, 1.4] {
+                Thread.sleep(forTimeInterval: max(0, t - Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e9))
+                shots.append(XCUIScreen.main.screenshot())
+            }
             taken.signal()
         }
-        c.press(forDuration: 1.2)
+        c.press(forDuration: 1.8)
         taken.wait()
-        guard let image = shot?.image, let cg = image.cgImage, let data = cg.dataProvider?.data,
-              let bytes = CFDataGetBytePtr(data) else {
-            XCTFail("no screenshot")
-            return 0
+        return shots.map { shot in
+            guard let cg = shot.image.cgImage, let data = cg.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+                XCTFail("no screenshot")
+                return 0
+            }
+            let scale = CGFloat(cg.width) / shot.image.size.width
+            let i = Int(p.y * scale) * cg.bytesPerRow + Int(p.x * scale) * (cg.bitsPerPixel / 8)
+            return max(Int(bytes[i]), Int(bytes[i + 1]), Int(bytes[i + 2]))
         }
-        let scale = CGFloat(cg.width) / image.size.width
-        let i = Int(p.y * scale) * cg.bytesPerRow + Int(p.x * scale) * (cg.bitsPerPixel / 8)
-        return max(Int(bytes[i]), Int(bytes[i + 1]), Int(bytes[i + 2]))
     }
 
     /// h) A drag that starts on the Switch or the Checkbox scrolls the page and turns nothing (down: h) is at the end of
