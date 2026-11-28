@@ -31,6 +31,16 @@ import androidx.compose.ui.unit.dp
  */
 internal val LocalTouchOff = staticCompositionLocalOf { false }
 
+/**
+ * Does a Scroll, List or Carousel scroll when a finger drags it? Not inside a "none" or inside a "box-only"
+ * ([touchOff], [LocalTouchOff]), and not when it is "none" or "box-only" itself, as on iOS (A108: there the
+ * scroll view is the content that ZnPointerEventsNone / ZnPointerEventsKids take out of the hit test). Before, such a
+ * rail still scrolled on Android. "box-none" on the scroller still scrolls, as on iOS. Scrolls from code (scrollTo,
+ * follow) still work.
+ */
+internal fun znScrollsByTouch(touchOff: Boolean, pe: Int): Boolean =
+    !touchOff && pe != Registry.PointerEvents.NONE && pe != Registry.PointerEvents.BOX_ONLY
+
 /** No pointerEvents written: a zn element without handlers lets taps through (Compose's hit test). */
 internal const val POINTER_EVENTS_UNSET = -1
 

@@ -179,16 +179,18 @@ private fun ZnNode(
     val own = if (s.hasImpression) impression(s, inst).then(chain) else chain
     val mod = blocked.then(own)
     val kidsOff = touchOff || pe == Registry.PointerEvents.NONE || pe == Registry.PointerEvents.BOX_ONLY
+    // A Scroll, List or Carousel here: does a finger scroll it (A108)? Always true when no pointerEvents is around.
+    val scrolls = znScrollsByTouch(touchOff, pe)
     val slop = s.hitSlop
     if (slop != null && selfTouch && s.type == Registry.Component.PRESSABLE) {
         WithHitSlop(slop, s.margin) { measure ->
             // Measured after the parent's modifiers: an absolute child in a Stack is laid out in a box the Stack's size
             // and placed inside it (absoluteChild), so measuring outside that box gave the Stack's size, and a tap
             // 100 dp away still pressed a 24 dp icon (found 2026-11-07; broken since R29, 2026-11-05).
-            ZnNodeChildren(f, t, inst, n, s, blocked.then(measure).then(own), definiteWidth, kidsOff, pe == Registry.PointerEvents.NONE)
+            ZnNodeChildren(f, t, inst, n, s, blocked.then(measure).then(own), definiteWidth, kidsOff, pe == Registry.PointerEvents.NONE, scrolls)
         }
     } else {
-        ZnNodeChildren(f, t, inst, n, s, mod, definiteWidth, kidsOff, pe == Registry.PointerEvents.NONE)
+        ZnNodeChildren(f, t, inst, n, s, mod, definiteWidth, kidsOff, pe == Registry.PointerEvents.NONE, scrolls)
     }
 }
 
@@ -199,7 +201,7 @@ private fun ZnNode(
 @Composable
 private fun ZnNodeChildren(
     f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, n: Int, s: ZnNodeSpec, mod: Modifier, definiteWidth: Boolean,
-    kidsOff: Boolean, none: Boolean,
+    kidsOff: Boolean, none: Boolean, scrolls: Boolean,
 ) {
     // Chosen from the spec, never from the value now: a pointerEvents that changes at runtime (a slot), "none" or
     // "box-only" always goes through the provider, so a change keeps the same composition. What is inside is
@@ -212,15 +214,21 @@ private fun ZnNodeChildren(
         CompositionLocalProvider(
             LocalTouchOff provides kidsOff,
             LocalViewConfiguration provides if (none) noTouchTargetConfig(config) else config,
-        ) { ZnNodeContent(f, t, inst, n, s, mod, definiteWidth) }
+        ) { ZnNodeContent(f, t, inst, n, s, mod, definiteWidth, scrolls) }
     } else {
-        ZnNodeContent(f, t, inst, n, s, mod, definiteWidth)
+        ZnNodeContent(f, t, inst, n, s, mod, definiteWidth, scrolls)
     }
 }
 
-/** What node [n] draws, with its modifier chain [mod] already built ([ZnNode]). */
+/**
+ * What node [n] draws, with its modifier chain [mod] already built ([ZnNode]). [scrolls]: a Scroll, List or Carousel
+ * scrolls by touch ([znScrollsByTouch]).
+ */
 @Composable
-private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, n: Int, s: ZnNodeSpec, mod: Modifier, definiteWidth: Boolean) {
+private fun ZnNodeContent(
+    f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, n: Int, s: ZnNodeSpec, mod: Modifier, definiteWidth: Boolean,
+    scrolls: Boolean,
+) {
     when (s.type) {
         // A Fragment inside a parent is expanded by the parent (childRefs); alone (a screen, a list row) it is a Column.
         Registry.Component.COLUMN, Registry.Component.BOX, Registry.Component.PRESSABLE, Registry.Component.FRAGMENT ->
@@ -308,8 +316,8 @@ private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, 
             }
         }
         Registry.Component.ANCHOR -> Unit // expanded by the parent (childRefs)
-        Registry.Component.LIST -> ZnLazyList(f, s, inst, n, mod)
-        Registry.Component.CAROUSEL -> ZnCarousel(f, t, s, inst, mod)
+        Registry.Component.LIST -> ZnLazyList(f, s, inst, n, mod, scrolls)
+        Registry.Component.CAROUSEL -> ZnCarousel(f, t, s, inst, mod, scrolls)
         Registry.Component.TABS -> ZnTabs(f, t, s, inst, mod)
         Registry.Component.SCROLL -> if (s.horizontal) {
             // A rail: only the visible children are composed; scrolling it never involves JS.
@@ -337,6 +345,7 @@ private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, 
                 modifier = mod.znKeyboardDismiss(s.keyboardDismissMode, vertical = false),
                 state = railState,
                 flingBehavior = znScrollFling(s, inst, railPos) ?: ScrollableDefaults.flingBehavior(),
+                userScrollEnabled = scrolls,
                 contentPadding = contentPaddingOf(s, inst),
                 horizontalArrangement = if (s.gap > 0f) Arrangement.spacedBy(s.gap.dp) else Arrangement.Start,
                 verticalAlignment = verticalAlignment(s.alignItems),
@@ -366,7 +375,7 @@ private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, 
                 // with the scroll; its contentContainerStyle padding counts, as in RN.
                 modifier = mod.then(znPullRefresh(s, inst)).znKeyboardDismiss(s.keyboardDismissMode, vertical = true)
                     .onSizeChanged { width[0] = it.width.toFloat() }
-                    .verticalScroll(scrollState, flingBehavior = fling)
+                    .verticalScroll(scrollState, enabled = scrolls, flingBehavior = fling)
                     .then(ZnBoxElement).padding(contentPaddingOf(s, inst)),
                 verticalArrangement = verticalArrangement(s),
                 horizontalAlignment = horizontalAlignment(s.alignItems),
@@ -700,7 +709,7 @@ private fun ZnTabs(f: List<ZnTemplate>, t: ZnTemplate, s: ZnNodeSpec, inst: ZnIn
  * `pauseAfterTouch` after the user touched it. `onPageChange` reaches JS only if it is bound.
  */
 @Composable
-private fun ZnCarousel(f: List<ZnTemplate>, t: ZnTemplate, s: ZnNodeSpec, inst: ZnInstance, mod: Modifier) {
+private fun ZnCarousel(f: List<ZnTemplate>, t: ZnTemplate, s: ZnNodeSpec, inst: ZnInstance, mod: Modifier, scrolls: Boolean) {
     val refs = childRefs(f, t, inst, s)
     val pager = rememberPagerState { refs.size }
     // Registry 24: the page as a number (2.5 = half way from page 2 to 3), for parallax and dots that stretch.
@@ -735,6 +744,7 @@ private fun ZnCarousel(f: List<ZnTemplate>, t: ZnTemplate, s: ZnNodeSpec, inst: 
             pageSize = pageSize,
             pageSpacing = s.gap.dp,
             verticalAlignment = Alignment.Top,
+            userScrollEnabled = scrolls,
             key = { refs.getOrNull(it)?.key ?: it },
         ) { page ->
             val ref = refs.getOrNull(page) ?: return@HorizontalPager
@@ -797,7 +807,7 @@ private const val END_REACHED_ROWS = 5
  * reuse pool (`contentType`). The visible range goes to JS (onRange) so it mounts rows ahead of the scroll.
  */
 @Composable
-private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, node: Int, mod: Modifier) {
+private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, node: Int, mod: Modifier, scrolls: Boolean) {
     val list = inst.list(node)
     val rows = list.rows
     // Header / footer / empty (registry 23) have their own states in ZnList: reading them here doesn't recompose the
@@ -945,6 +955,7 @@ private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, nod
             modifier = mod.then(reorder?.modifier() ?: Modifier).znKeyboardDismiss(s.keyboardDismissMode, vertical = false),
             state = state,
             flingBehavior = listFling,
+            userScrollEnabled = scrolls,
             contentPadding = contentPaddingOf(s, inst),
             horizontalArrangement = if (s.gap > 0f) Arrangement.spacedBy(s.gap.dp) else Arrangement.Start,
             verticalAlignment = verticalAlignment(s.alignItems),
@@ -964,6 +975,7 @@ private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, nod
                 .znKeyboardDismiss(s.keyboardDismissMode, vertical = true), // RN keyboardDismissMode (registry 24)
             state = state,
             flingBehavior = listFling,
+            userScrollEnabled = scrolls,
             // Its padding scrolls with the rows (RN's contentContainerStyle), so the last row can scroll above a floating
             // button. The fixed space around the list is margin.
             contentPadding = contentPaddingOf(s, inst),
