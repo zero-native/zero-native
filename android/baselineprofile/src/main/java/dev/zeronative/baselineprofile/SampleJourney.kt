@@ -44,12 +44,15 @@ fun MacrobenchmarkScope.scrollHome() {
     flingList(down = 5, up = 2)
 }
 
+/** Home's title. Only Home has it: the Dev screen's header also says "Dev screens", so that text can't tell them apart (A115). */
+private const val HOME_TITLE = "Pay a merchant"
+
 /** Presses Back until Home shows again (a sheet or a pushed screen may be on top). */
 fun MacrobenchmarkScope.backToHome() {
     repeat(4) {
-        if (device.hasObject(By.text("Dev screens"))) return
+        if (device.hasObject(By.text(HOME_TITLE))) return
         device.pressBack()
-        device.wait(Until.hasObject(By.text("Dev screens")), 2_000)
+        device.wait(Until.hasObject(By.text(HOME_TITLE)), 2_000)
     }
     waitForHome()
 }
