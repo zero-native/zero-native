@@ -534,7 +534,11 @@ final class ZnGesture {
             g.move(v, to: to, spec) { ok in
                 if !ok { finished = false }
                 open -= 1
-                if open == 0 { resolve(["finished": finished]) }
+                guard open == 0 else { return }
+                // As a release: once there, it rests on the anchor and follows it (the keyboard opens). Not after a
+                // run cut short. A magnet id has no anchor to follow, so attach does nothing for it (A65).
+                if finished { g.attach(anchorId) }
+                resolve(["finished": finished])
             }
         }
     }

@@ -420,6 +420,16 @@ do {  // a release on an anchor rests there and follows it when it moves (the ke
     kb.value = -250
     clock.run(240)
     near("goes on to the anchor that moved during the settle", g.y!.value, -250, 0.01)
+    // snapTo rests on the anchor too, as a release does (A65): it follows the anchor after the run, no finger needed.
+    e.set(g.y!, 0, interrupt: false)
+    var answer: [String: Any]?
+    try! ZnGestures.snapTo(["id": 966, "anchor": "low"]) { answer = $0 }
+    clock.run(240)
+    check("snapTo finished", answer?["finished"] as? Bool, true)
+    near("snapTo got to low", g.y!.value, -250, 0.01)
+    kb.value = -150
+    clock.run(120)
+    near("after snapTo it follows the anchor", g.y!.value, -150, 0.01)
     _ = events(966)
 }
 

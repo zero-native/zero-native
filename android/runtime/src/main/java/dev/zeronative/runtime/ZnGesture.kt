@@ -543,7 +543,11 @@ internal class ZnGesture private constructor(
             }
             jobs.forEach { it.join() }
             // A run cut short (a finger, a JS command) throws out of animate, so only its job says so.
-            c.resolve(JSONObject().put("finished", finished && jobs.none { it.isCancelled }))
+            val got = finished && jobs.none { it.isCancelled }
+            // As a release: once there, it rests on the anchor and follows it (the keyboard opens). Not after a run
+            // cut short, as settle. A magnet id has no anchor to follow, so attach does nothing for it (A65).
+            if (got) g.attach(anchorId)
+            c.resolve(JSONObject().put("finished", got))
         }
     }
 
