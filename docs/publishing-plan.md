@@ -340,7 +340,7 @@ CHANGELOG.md checks, and `--set` to write a version), `tools/publish-npm.ts` (de
 1. **check** (Linux): `bun install --frozen-lockfile`, `bun run sample:js`, `bun run test`, the version script (§6).
 2. **npm** (Linux, environment `release`, after check, ios and maven): `npm publish --access public` for each package,
    in dependency order: core, template, ui, compiler, plugins, cli. Provenance comes with trusted publishing. It waits
-   for maven because an npm version can never be used again and the signed Maven files are first made at a release.
+   for maven because an npm version can never be used again and the dry run never signs or uploads to Central.
 3. **maven** (Linux, environment `release`, after check and ios): JDK 21, the Android SDK as in `ci.yml`, then
    `./gradlew publishToMavenCentral` for the runtime and the 19 plugins, release variant, all four CPU types. The
    deployment waits in the portal until it is published (by hand at first).
@@ -353,7 +353,8 @@ CHANGELOG.md checks, and `--set` to write a version), `tools/publish-npm.ts` (de
    `bun run tools/make-plugin-packages.ts --version <version>`, check each copy in `build/plugin-packages/<name>`
    with `swift package dump-package` (no copy is built before it is pushed), then commit it to `zero-native-<name>`
    (`zero-native-firebase`, `zero-native-lottie`) and tag it with the same version. Needs a token or deploy keys that can push to those two repos (§4).
-   On a re-run, a repo whose tag already has the same files is skipped; one whose tag has other files stops the job.
+   On a re-run, a repo whose tag already has the same files is skipped; one whose tag has other files fails the job
+   after the other repo is pushed or skipped.
 6. **github-release**: notes with the four contract numbers, links to the npm packages, Maven artifacts and the Swift
    packages.
 

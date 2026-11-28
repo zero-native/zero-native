@@ -59,8 +59,9 @@ made and checked. Nothing is uploaded, pushed or tagged, and no secret is used.
 4. The workflow runs `check`, then `ios` (the Swift package sample, and the plugin package copies checked). Only after
    both pass do the publishing jobs start: `maven` and `plugin-packages`, then `npm` once `maven` is green, then
    `github-release`. Each waits for Pavan's approval. npm waits for Maven because an npm version can never be used
-   again, and signed Maven files are made for the first time at a release: a failed Maven upload stops the release
-   before npm. npm publishes in dependency order and skips versions it already has, so a failed run can run again.
+   again, and the dry run never signs or uploads to Central, so those are first tried at the tag: a failed Maven
+   upload stops the release before npm. npm publishes in dependency order and skips versions it already has, so a
+   failed run can run again.
    The Maven deployment waits in the Central Portal until it is published there by hand (the first releases).
    The `maven` job only uploads it: Central checks it in the portal after the job is green, and nothing in the
    workflow waits for that check. So a rejection there is still caught only by hand, after npm has published: check
@@ -86,13 +87,14 @@ What to do for each job (Actions → the run → Re-run failed jobs; the publish
 | `npm` | the Maven deployment (waiting in the portal), maybe the plugin repos, and the npm packages before the one that failed | re-run: `tools/publish-npm.ts` skips the versions npm already has. A token fault: Pavan replaces `NPM_TOKEN` in the `release` environment first |
 | `maven` | maybe a deployment in the Central Portal, not published; maybe the plugin repos. Nothing on npm (npm waits for `maven`) | drop that deployment in the portal, then re-run (npm then runs too). Nothing is on Central until someone presses Publish there |
 | `maven` passed, but the Central Portal rejects the deployment | npm, maybe the plugin repos and the GitHub Release (they don't wait for the portal) | drop the deployment. It can't be fixed under the same version, because the tag can't move: fix it on `main` and release the next patch |
-| `plugin-packages` | maybe one plugin repo committed and tagged | re-run: a repo that already has the tag with the same files is skipped. If it stops with "already has v<x.y.z> with other files", see below |
+| `plugin-packages` | maybe one plugin repo committed and tagged | re-run: a repo that already has the tag with the same files is skipped. If it fails with "already has v<x.y.z> with other files", see below |
 | `github-release` | npm, Maven and the plugin repos | re-run. It runs only on a pushed tag |
 
 **If a plugin repo's tag has other files** than this release's copy (someone tagged it by hand, or from another
-commit), `plugin-packages` stops, and `github-release`, which needs it, is skipped. The tag is never moved, so that
-plugin package's version stays as it is: fix it on `main` and release the next patch. To still give this version its
-GitHub Release, make it by hand in a checkout of the tag `v<x.y.z>`, as the `github-release` job does:
+commit), `plugin-packages` still pushes or skips the other repo, then fails, and `github-release`, which needs it, is
+skipped. The tag is never moved, so that plugin package's version stays as it is: fix it on `main` and release the
+next patch. To still give this version its GitHub Release, make it by hand in a checkout of the tag `v<x.y.z>`, as the
+`github-release` job does:
 
 ```bash
 bun install --frozen-lockfile && bun run sample:js
