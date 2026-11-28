@@ -466,8 +466,10 @@ struct ZnGestureA11yActions: ViewModifier {
         // As snapTo: the old anchor lets go first, else its moving point (the keyboard) cuts this settle short and the
         // panel stays there, while onEnd said this anchor.
         g.detach()
-        g.settle(ZnGesture.Target(id: a.id, x: ax, y: ay), 0, 0)
+        // "end" first: with nothing to move, settle calls back at once, and "settle" comes after "end" (A120).
         g.send("end", ["anchor": a.id, "cancelled": false, "accessibility": true])
+        // "settle" when it rests, as after a release (A120): onSettle runs for VoiceOver users too.
+        g.settle(ZnGesture.Target(id: a.id, x: ax, y: ay), 0, 0) { anchor in g.send("settle", ["anchor": anchor as Any? ?? NSNull()]) }
     }
 
     /// A one-axis pan with no anchors and both bounds on its axis.

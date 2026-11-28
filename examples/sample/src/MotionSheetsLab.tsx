@@ -570,7 +570,8 @@ function MsDrawerDemo() {
     },
   })
 
-  // onSettle comes after a drag. A snap from JS sets the state itself when it ends.
+  // onSettle comes after a drag, and after a snap from JS that got there (A120). Setting the same state here too is
+  // harmless (the same values), and keeps the drawer right on an app built before A120.
   const moveTo = (anchor: "open" | "closed") =>
     void pan.snapTo(anchor).then((f) => {
       if (!f.finished) return // a finger took it over: onSettle tells the end

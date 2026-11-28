@@ -376,12 +376,24 @@ do {  // a JS command with interruptGesture cancels the touch: end cancelled
 }
 
 do {  // snapTo: cancels the touch, moves to the anchor, answers finished
-    let g = gesture(960, #"{"kind":"pan","axis":"x","values":{"x":961,"y":962},"anchors":[{"id":"start","x":0},{"id":"end","x":"100%"}]}"#)
+    let g = gesture(960, #"{"kind":"pan","axis":"x","values":{"x":961,"y":962},"anchors":[{"id":"start","x":0},{"id":"end","x":"100%"}],"ev":["settle"]}"#)
     var answer: [String: Any]?
     try! ZnGestures.snapTo(["id": 960, "anchor": "end"]) { answer = $0 }
     clock.run(120)
     near("at the end (400 - 80)", g.x!.value, 320, 0.01)
     check("finished", answer?["finished"] as? Bool, true)
+    // A120: once there it sends "settle" with the anchor, as a release does (the cards lab counts a like in onSettle).
+    check("snapTo's settle anchor", lastEvent(960, "settle")?["anchor"] as? String, "end")
+    check("snapTo sends one settle", events(960), ["settle"])
+    // A run cut short (a newer snapTo) sends none: only the newer one, when it gets there.
+    var first: [String: Any]?
+    try! ZnGestures.snapTo(["id": 960, "anchor": "start"]) { first = $0 }
+    clock.run(3)
+    try! ZnGestures.snapTo(["id": 960, "anchor": "end"]) { _ in }
+    clock.run(120)
+    check("the run cut short is not finished", first?["finished"] as? Bool, false)
+    check("only the newer snapTo's settle", lastEvent(960, "settle")?["anchor"] as? String, "end")
+    check("one settle for the two runs", events(960), ["settle"])
     truth("unknown anchor throws", (try? ZnGestures.snapTo(["id": 960, "anchor": "nope"]) { _ in }) == nil)
 }
 

@@ -765,7 +765,10 @@ export interface PanOptions extends CommonOptions {
   cross?: readonly number[]
   onCross?: (e: { at: number; forward: boolean }) => void
   onMagnet?: (e: { id: string; inside: boolean }) => void
-  /** After the spring to an anchor ends. */
+  /**
+   * After the spring to an anchor ends: after a release, after a snapTo that got there (not one cut short), and after
+   * a TalkBack / VoiceOver anchor action.
+   */
   onSettle?: (e: { anchor: string | null }) => void
   minDistance?: number
   activeOffsetX?: readonly [number, number]

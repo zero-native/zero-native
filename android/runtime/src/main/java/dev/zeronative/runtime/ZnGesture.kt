@@ -538,7 +538,11 @@ internal class ZnGesture private constructor(
         g.detach()
         val (ax, ay) = g.anchorPoint(a)
         val values = listOfNotNull(ax?.let { g.x?.to(it) }, ay?.let { g.y?.to(it) })
-        if (values.isEmpty()) return c.resolve(JSONObject().put("finished", true))
+        if (values.isEmpty()) {
+            // Nothing to move: it is there already, so onSettle runs as after a move (A120).
+            g.send("settle", JSONObject().put("anchor", anchorId))
+            return c.resolve(JSONObject().put("finished", true))
+        }
         ZnMotion.scope.launch {
             var finished = true
             val jobs = values.map { (v, to) ->
@@ -551,6 +555,10 @@ internal class ZnGesture private constructor(
             // As a release: once there, it rests on the anchor and follows it (the keyboard opens). Not after a run
             // cut short, as settle. A magnet id has no anchor to follow, so attach does nothing for it (A65).
             if (got) g.attach(anchorId)
+            // A120: once there, "settle" with the anchor, as after a release (the cards lab's like button counts in
+            // onSettle). Not after a run cut short: what cut it short (a finger's release, a newer snapTo) sends its
+            // own settle. Attached first, so a JS command in onSettle ends the follow.
+            if (got) g.send("settle", JSONObject().put("anchor", anchorId))
             c.resolve(JSONObject().put("finished", got))
         }
     }
@@ -1684,7 +1692,10 @@ internal fun Modifier.znGesture(g: ZnGesture, view: View, layer: ZnLayer?, hasOw
                         // settle and the panel stays there, while onEnd said this anchor.
                         leaf.touch?.cancel()
                         leaf.detach()
-                        leaf.settle(ZnGesture.Target(a.id, ax, ay), 0f, 0f)
+                        // "settle" when it rests, as after a release (A120): onSettle runs for TalkBack users too.
+                        leaf.settle(ZnGesture.Target(a.id, ax, ay), 0f, 0f) { anchor ->
+                            leaf.send("settle", JSONObject().put("anchor", anchor ?: JSONObject.NULL))
+                        }
                         leaf.send("end", JSONObject().put("anchor", a.id).put("cancelled", false).put("accessibility", true))
                         true
                     }
@@ -1783,7 +1794,8 @@ private class ZnNestedPan(private val g: ZnGesture, private val view: View) : Ne
         val density = Density(d)
         val t = g.chooseTarget(0f, y, 0f, vy, 0f, y, density)
         g.send("end", JSONObject().put("y", y.toDouble()).put("vy", vy.toDouble()).put("cancelled", false).apply { t?.let { put("anchor", it.id) } })
-        g.settle(t, 0f, vy)
+        // "settle" when it rests, as after the pan's own release (A120).
+        g.settle(t, 0f, vy) { anchor -> g.send("settle", JSONObject().put("anchor", anchor ?: JSONObject.NULL)) }
         return available
     }
 }

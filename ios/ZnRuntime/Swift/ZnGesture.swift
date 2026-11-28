@@ -526,7 +526,11 @@ final class ZnGesture {
         var values: [(ZnMotionValue, Float)] = []
         if let ax, let v = g.x { values.append((v, ax)) }
         if let ay, let v = g.y { values.append((v, ay)) }
-        if values.isEmpty { return resolve(["finished": true]) }
+        if values.isEmpty {
+            // Nothing to move: it is there already, so onSettle runs as after a move (A120).
+            g.send("settle", ["anchor": anchorId])
+            return resolve(["finished": true])
+        }
         var open = values.count
         var finished = true
         for (v, to) in values {
@@ -538,6 +542,9 @@ final class ZnGesture {
                 // As a release: once there, it rests on the anchor and follows it (the keyboard opens). Not after a
                 // run cut short. A magnet id has no anchor to follow, so attach does nothing for it (A65).
                 if finished { g.attach(anchorId) }
+                // A120: once there, "settle" with the anchor, as after a release. Not after a run cut short: what cut
+                // it short sends its own. Attached first, so a JS command in onSettle ends the follow.
+                if finished { g.send("settle", ["anchor": anchorId]) }
                 resolve(["finished": finished])
             }
         }

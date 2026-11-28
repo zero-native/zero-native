@@ -832,7 +832,9 @@ private final class ZnAfterEdge: NSObject {
         var end: [String: Any] = ["y": Double(y), "vy": Double(vy), "cancelled": false]
         if let t { end["anchor"] = t.id }
         pan.send("end", end)
-        pan.settle(t, 0, vy)
+        // "settle" when it rests, as after the pan's own release (A120).
+        let pan = pan
+        pan.settle(t, 0, vy) { anchor in pan.send("settle", ["anchor": anchor as Any? ?? NSNull()]) }
     }
 
     private func done() {
