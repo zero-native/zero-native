@@ -471,7 +471,10 @@ internal class ZnGesture private constructor(
             go(xv, true, t?.x, vx)
             go(yv, false, t?.y, vy)
             jobs.forEach { it.join() }
-            if (t != null && anchors.any { it.id == t.id }) attach(t.id)
+            // Rests on the anchor only when it got there: a run cut short (a finger grabbed it, snapTo) means someone
+            // else moves it now, and following the old anchor would pull it away from them.
+            val allOk = jobs.none { it.isCancelled }
+            if (allOk && t != null && anchors.any { it.id == t.id }) attach(t.id)
             done?.invoke(t?.id)
         }
     }
