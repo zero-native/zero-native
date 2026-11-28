@@ -225,6 +225,10 @@ export function MotionBindingsLabScreen(props: { n?: number; ms?: number; still?
               <Text fontSize={22} fontWeight={700} color={c.ink}>
                 {derive(() => t() * 100000).format({ prefix: "₹" })}
               </Text>
+              {/* A46: the timeline itself, without format: the Text shows nothing (as on iOS), never control characters. */}
+              <Text testID="raw-motion" fontSize={12} color={c.ink}>
+                {t}
+              </Text>
             </MbSection>
             <MbSection title="h) Fill in a fragment" note="the bar of e), inside a component that returns a fragment">
               <Column style={{ height: 12, borderRadius: 6, backgroundColor: c.border }}>

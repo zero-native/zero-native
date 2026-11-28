@@ -409,6 +409,19 @@ class ZnMotionTest {
         assertEquals(1, second)
     }
 
+    @Test
+    fun aRawMotionValueInATextShowsNothing() {
+        // A46: a motion value put in a <Text> without format is "\u0000m<id>": shown as "", as on iOS, not as control
+        // characters. A formatted one ("\u0000f...") and plain strings are as before.
+        ZnMotion.putValue(942, 42f)
+        assertEquals("", display("\u0000m942"))
+        assertEquals("42", display("\u0000f942|{\"d\":0}"))
+        assertEquals("hello", display("hello"))
+        assertEquals("3", display(3.0))
+        assertEquals("", display(null))
+        ZnMotion.dispose(942)
+    }
+
     /** One Box node with only [prop] bound to slot 0. */
     private fun slotSpec(prop: Int): ZnNodeSpec = ZnTemplate(RawTemplate(
         component = intArrayOf(Registry.Component.BOX),

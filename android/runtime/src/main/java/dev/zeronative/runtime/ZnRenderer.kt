@@ -1331,11 +1331,18 @@ internal fun ZnInstance.finiteNum(slot: Int): Float? = when (val v = slot(slot).
 }
 
 /** Slot values arrive as null, Boolean, Double or String. Whole numbers show without ".0". */
-private fun display(v: Any?): String = when (v) {
+internal fun display(v: Any?): String = when (v) {
     null -> ""
     is Double -> if (v % 1.0 == 0.0 && kotlin.math.abs(v) < 1e15) v.toLong().toString() else v.toString()
-    // A motion value as text (`v.format(...)`, registry 24): formatted natively from its value now.
-    is String -> ZnMotion.text(v) ?: v
+    // A motion value itself ("\u0000m<id>", put in a Text without format) shows nothing, as on iOS, not control
+    // characters (A46). One warning says what to write instead.
+    is String -> if (ZnMotion.isRef(v)) {
+        layoutWarn("text:motion-value", "A motion value is in a <Text> without format: it shows nothing. Use v.format(...)")
+        ""
+    } else {
+        // A motion value as text (`v.format(...)`, registry 24): formatted natively from its value now.
+        ZnMotion.text(v) ?: v
+    }
     else -> v.toString()
 }
 
