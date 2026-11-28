@@ -61,6 +61,8 @@ class ZnSource {
     var isColor: Bool { false }
     /// Uses `self` / `parent` (only formulas).
     var usesSite: Bool { false }
+    /// Uses `self.width` / `self.height` (only formulas; A47).
+    var usesSelfSize: Bool { false }
     func dispose() {}
 }
 
@@ -153,6 +155,7 @@ final class ZnMapSource: ZnSource {
     }
     override func read(_ site: ZnSite?) -> Float { znInterpolate(src.read(site), ins, outs, ex) }
     override var usesSite: Bool { src.usesSite }
+    override var usesSelfSize: Bool { src.usesSelfSize }
 }
 
 /// `v.mapColor([in], [colours])`: ARGB mixed along the input.
@@ -164,6 +167,7 @@ final class ZnColorMapSource: ZnSource {
     }
     override var isColor: Bool { true }
     override var usesSite: Bool { src.usesSite }
+    override var usesSelfSize: Bool { src.usesSelfSize }
     override func read(_ site: ZnSite?) -> Float { src.read(site) }
     override func readColor(_ site: ZnSite?) -> UInt32 { znMixColors(src.read(site), ins, colors) }
 }
@@ -178,6 +182,7 @@ final class ZnFormulaSource: ZnSource {
     }
     override var isColor: Bool { f.isColor }
     override var usesSite: Bool { f.usesSite }
+    override var usesSelfSize: Bool { f.usesSelfSize }
     override func read(_ site: ZnSite?) -> Float {
         let v = f.eval(site)
         if v.isFinite { last = v }

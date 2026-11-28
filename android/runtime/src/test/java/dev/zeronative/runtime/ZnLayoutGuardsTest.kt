@@ -8,6 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.json.JSONArray
 
 /**
  * Layout values from slots (registry 23, Gemini's H1), fixed in the 2026-11-08 review: RN's edge order with static and
@@ -109,6 +110,39 @@ class ZnLayoutGuardsTest {
         assertEquals(500, resolveSizePx("50%", 1000, true, 2f, s, "width"))
         // A huge number is capped, so it can still go into Compose's Constraints.
         assertEquals((1 shl 18) - 1, resolveSizePx(1e9, 1000, true, 2f, s, "width"))
+    }
+
+    /**
+     * A47: `self.width` / `self.height` in a width or height formula would feed the size back into itself; it is refused
+     * (not written, one warning). `parent.*`, other formulas and plain motion values are read as before.
+     */
+    @Test
+    fun aSizeFormulaReadingItsOwnSizeIsRefused() {
+        val s = spec(slotProps = listOf(Registry.Prop.WIDTH))
+        fun f(id: Int, code: String, inputs: Array<ZnFormula.Input> = emptyArray()) =
+            ZnFormulaSource(id, ZnFormula.compile(JSONArray(code), inputs, null)).also { ZnMotion.putSource(it) }
+        val v = ZnMotion.putValue(960, 30f)
+        f(961, """["sw",2,"/"]""")
+        f(962, """["sh",10,"+"]""")
+        f(963, """["pw",2,"/"]""")
+        f(964, """[20,4,"*"]""")
+        // A map of a formula that reads self, and a formula whose input reads self.
+        ZnMotion.putSource(ZnMapSource(965, ZnMotion.source(961), floatArrayOf(0f, 1f), floatArrayOf(0f, 1f), 0))
+        f(966, """["${'$'}0",1,"+"]""", arrayOf(ZnFormula.Input.Src(ZnMotion.source(962))))
+        try {
+            assertNull(resolveSizePx("\u0000m961", 1000, true, 2f, s, "width"))
+            assertNull(resolveSizePx("\u0000m962", 1000, true, 2f, s, "height"))
+            assertNull(resolveSizePx("\u0000m965", 1000, true, 2f, s, "width"))
+            assertNull(resolveSizePx("\u0000m966", 1000, true, 2f, s, "width"))
+            // With no site, parent.width reads 0 here (A47's other half, still open): 0, not refused.
+            assertEquals(0, resolveSizePx("\u0000m963", 1000, true, 2f, s, "width"))
+            assertEquals(160, resolveSizePx("\u0000m964", 1000, true, 2f, s, "width"))
+            assertEquals(60, resolveSizePx("\u0000m960", 1000, true, 2f, s, "width"))
+            v.value = 40f
+            assertEquals(80, resolveSizePx("\u0000m960", 1000, true, 2f, s, "width"))
+        } finally {
+            for (id in 960..966) ZnMotion.dispose(id)
+        }
     }
 
     // ---- A27: a "%" width from a slot in a Row is of the whole Row, as a static "%" (znPercentOfRow) ----

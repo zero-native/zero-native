@@ -109,7 +109,22 @@ extension ZnNodeSpec {
 /// phase read: fine for one header or panel, not for many rows). [fallback]: the slot's usual reading.
 @MainActor func znBoundSize(_ slot: Int, _ inst: ZnInstance, _ fallback: () -> ZnSize?) -> ZnSize? {
     guard inst.followsMotion(slot) else { return fallback() }
-    return znMotionSource(inst.slot(slot).value).map { .points(max(0, CGFloat($0.read(nil)))) }
+    guard let src = znMotionSource(inst.slot(slot).value) else { return nil }
+    // A47: self.width / self.height in a size formula would feed the size back into itself (and read 0 here, with no
+    // site). Refused: not written, with one warning, as Android's resolveSizePx. Only motion values reach this check.
+    if src.usesSelfSize {
+        if !ZnSizeWarning.warned {
+            ZnSizeWarning.warned = true
+            ZnDebug.log.warning("Motion: self.width / self.height can't be used in a width or height formula (it would follow itself); the size is not written")
+        }
+        return nil
+    }
+    return .points(max(0, CGFloat(src.read(nil))))
+}
+
+/// The A47 warning is logged once per run.
+@MainActor private enum ZnSizeWarning {
+    static var warned = false
 }
 
 // MARK: - Sizes

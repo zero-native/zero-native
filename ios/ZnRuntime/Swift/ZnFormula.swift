@@ -36,12 +36,14 @@ final class ZnFormula {
     private let tables: [Table]
     let isColor: Bool
     let usesSite: Bool
+    /// Reads `self.width` / `self.height` ("sw" "sh"), itself or through an input (A47: refused in a size slot).
+    let usesSelfSize: Bool
     private let stack = UnsafeMutablePointer<Float>.allocate(capacity: ZnFormula.maxStack)
 
     private init(ops: [Int32], args: [Int32], consts: [Float], inputs: [ZnFormulaInput], tables: [Table], isColor: Bool,
-                 usesSite: Bool) {
+                 usesSite: Bool, usesSelfSize: Bool = false) {
         self.ops = ops; self.args = args; self.consts = consts; self.inputs = inputs; self.tables = tables
-        self.isColor = isColor; self.usesSite = usesSite
+        self.isColor = isColor; self.usesSite = usesSite; self.usesSelfSize = usesSelfSize
         stack.initialize(repeating: 0, count: Self.maxStack)
     }
 
@@ -187,7 +189,7 @@ final class ZnFormula {
         var ops = [Int32](repeating: 0, count: n), args = [Int32](repeating: 0, count: n)
         var consts: [Float] = []
         var depth = 0
-        var usesSite = false, isColor = false
+        var usesSite = false, usesSelfSize = false, isColor = false
         func need(_ k: Int, _ what: String) throws {
             if depth < k { throw ZnInvalidArgs("formula step \"\(what)\" needs \(k) values, has \(depth)") }
         }
@@ -209,10 +211,12 @@ final class ZnFormula {
                     ops[i] = INPUT
                     args[i] = Int32(k)
                     if case .src(let s) = inputs[k], s.usesSite { usesSite = true }
+                    if case .src(let s) = inputs[k], s.usesSelfSize { usesSelfSize = true }
                     depth += 1
                 } else if t == "sw" || t == "sh" || t == "pw" || t == "ph" {
                     ops[i] = t == "sw" ? SELF_W : t == "sh" ? SELF_H : t == "pw" ? PARENT_W : PARENT_H
                     usesSite = true
+                    if t == "sw" || t == "sh" { usesSelfSize = true }
                     depth += 1
                 } else if t.hasPrefix("L") || t.hasPrefix("C") {
                     guard let k = Int(t.dropFirst()) else { throw ZnInvalidArgs("bad formula table \"\(t)\"") }
@@ -236,6 +240,6 @@ final class ZnFormula {
         }
         if depth != 1 { throw ZnInvalidArgs("formula leaves \(depth) values; it must leave 1") }
         return ZnFormula(ops: ops, args: args, consts: consts, inputs: inputs, tables: parsed, isColor: isColor,
-                         usesSite: usesSite)
+                         usesSite: usesSite, usesSelfSize: usesSelfSize)
     }
 }

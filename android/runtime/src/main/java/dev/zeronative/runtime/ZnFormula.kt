@@ -36,6 +36,8 @@ internal class ZnFormula private constructor(
     private val tables: Array<Table>,
     val isColor: Boolean,
     val usesSite: Boolean,
+    /** Reads `self.width` / `self.height` ("sw" "sh"), itself or through an input (A47: refused in a size slot). */
+    val usesSelfSize: Boolean = false,
 ) {
     sealed class Input {
         class Const(val v: Float) : Input()
@@ -248,6 +250,7 @@ internal class ZnFormula private constructor(
             val consts = ArrayList<Float>()
             var depth = 0
             var usesSite = false
+            var usesSelfSize = false
             var isColor = false
             fun need(k: Int, what: String) {
                 if (depth < k) throw ZnInvalidArgs("formula step \"$what\" needs $k values, has $depth")
@@ -271,11 +274,13 @@ internal class ZnFormula private constructor(
                             ops[i] = INPUT
                             args[i] = k
                             if ((inputs[k] as? Input.Src)?.s?.usesSite == true) usesSite = true
+                            if ((inputs[k] as? Input.Src)?.s?.usesSelfSize == true) usesSelfSize = true
                             depth++
                         }
                         t == "sw" || t == "sh" || t == "pw" || t == "ph" -> {
                             ops[i] = when (t) { "sw" -> SELF_W; "sh" -> SELF_H; "pw" -> PARENT_W; else -> PARENT_H }
                             usesSite = true
+                            if (t == "sw" || t == "sh") usesSelfSize = true
                             depth++
                         }
                         t.startsWith("L") || t.startsWith("C") -> {
@@ -299,7 +304,7 @@ internal class ZnFormula private constructor(
                 if (depth > MAX_STACK) throw ZnInvalidArgs("formula needs more than $MAX_STACK values at once")
             }
             if (depth != 1) throw ZnInvalidArgs("formula leaves $depth values; it must leave 1")
-            return ZnFormula(ops, args, consts.toFloatArray(), inputs, parsedTables, isColor, usesSite)
+            return ZnFormula(ops, args, consts.toFloatArray(), inputs, parsedTables, isColor, usesSite, usesSelfSize)
         }
     }
 }

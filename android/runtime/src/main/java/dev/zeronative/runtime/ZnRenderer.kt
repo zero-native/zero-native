@@ -1679,7 +1679,14 @@ internal fun resolveSizePx(
     // measures this element (and the parents its size reaches) again, with no recomposition. Costs a layout pass per
     // frame while it moves: use it for one element (an expanding card, a header), not for rows of a list.
     if (value is String && ZnMotion.isRef(value)) {
-        val v = ZnMotion.ref(value)?.read(null) ?: return null
+        val src = ZnMotion.ref(value) ?: return null
+        // A47: self.width / self.height in a size formula would feed the size back into itself (and read 0 here, with
+        // no site). Refused: not written, with one warning, as on iOS. Only motion values reach this check.
+        if (src.usesSelfSize) {
+            layoutWarn("${spec.type}:$propName:self", "Motion: self.width / self.height can't be used in a $propName formula (it would follow itself); $propName is not written")
+            return null
+        }
+        val v = src.read(null)
         return dpToLayoutPx(v, density, spec, propName)
     }
     if (value is ZnPercent) {

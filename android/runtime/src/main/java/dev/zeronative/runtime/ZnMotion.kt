@@ -64,6 +64,8 @@ internal abstract class ZnSource(val id: Int) {
     open val isColor: Boolean get() = false
     /** Uses `self` / `parent` (only formulas). */
     open val usesSite: Boolean get() = false
+    /** Uses `self.width` / `self.height` (only formulas; A47). */
+    open val usesSelfSize: Boolean get() = false
     open fun dispose() {}
 }
 
@@ -148,12 +150,14 @@ internal class ZnMapSource(id: Int, private val src: ZnSource, private val ins: 
     ZnSource(id) {
     override fun read(site: ZnSite?): Float = znInterpolate(src.read(site), ins, outs, ex)
     override val usesSite: Boolean get() = src.usesSite
+    override val usesSelfSize: Boolean get() = src.usesSelfSize
 }
 
 /** `v.mapColor([in], [colours])`: RGBA mixed along the input. */
 internal class ZnColorMapSource(id: Int, private val src: ZnSource, private val ins: FloatArray, private val colors: IntArray) : ZnSource(id) {
     override val isColor: Boolean get() = true
     override val usesSite: Boolean get() = src.usesSite
+    override val usesSelfSize: Boolean get() = src.usesSelfSize
     override fun read(site: ZnSite?): Float = src.read(site)
     override fun readColor(site: ZnSite?): Int = znMixColors(src.read(site), ins, colors)
 }
@@ -163,6 +167,7 @@ internal class ZnFormulaSource(id: Int, private val f: ZnFormula) : ZnSource(id)
     private var last = 0f
     override val isColor: Boolean get() = f.isColor
     override val usesSite: Boolean get() = f.usesSite
+    override val usesSelfSize: Boolean get() = f.usesSelfSize
     override fun read(site: ZnSite?): Float {
         val v = f.eval(site)
         if (v.isFinite()) last = v
