@@ -32,10 +32,50 @@ export function changelogSection(changelog: string, version: string): string | n
 
 /**
  * [markdown] with its repo-relative links made absolute, at [ref] (the release's tag): a GitHub Release page has no
- * folder to resolve them against. Web links, `#` anchors, `mailto:` and links from the site root stay as they are.
+ * folder to resolve them against. A link goes to the file's page (`blob/`), an image to the file itself (`raw/`), so it
+ * still shows. Web links, `#` anchors, `mailto:`, links from the site root and anything in code stay as they are.
  */
 export function absoluteLinks(markdown: string, ref: string): string {
-  return markdown.replace(/\]\((?!https?:|#|mailto:|\/)([^)\s]+)\)/g, (_, path: string) => `](${REPO_URL}/blob/${ref}/${path})`)
+  const link = /(!?)\[([^\]\n]*)\]\((?!https?:|#|mailto:|\/)([^)\s]+)\)/g
+  const fix = (text: string) =>
+    text.replace(link, (_, bang: string, label: string, path: string) =>
+      `${bang}[${label}](${REPO_URL}/${bang ? "raw" : "blob"}/${ref}/${path})`)
+  let fence = false
+  return markdown
+    .split("\n")
+    .map((line) => {
+      if (/^\s*(```|~~~)/.test(line)) fence = !fence
+      if (fence || /^\s*(```|~~~)/.test(line)) return line
+      // Code spans (`...`) stay; the text between them is fixed.
+      return line.split(/(`[^`]*`)/).map((part) => (part.startsWith("`") ? part : fix(part))).join("")
+    })
+    .join("\n")
+}
+
+/**
+ * [markdown] with its hard-wrapped lines joined, so a paragraph or a list item is one line: GitHub can show every newline
+ * of a release body as a line break, as it does in comments. Blank lines, headings, list items, quotes, tables and
+ * code blocks stay where they are.
+ */
+export function unwrapLines(markdown: string): string {
+  const out: string[] = []
+  let fence = false
+  let joinable = false // the last line may take the next one
+  for (const line of markdown.split("\n")) {
+    const isFence = /^\s*(```|~~~)/.test(line)
+    if (isFence) fence = !fence
+    if (fence || isFence) {
+      out.push(line)
+      joinable = false
+      continue
+    }
+    const t = line.trim()
+    const starts = t === "" || /^(#|>|\||[-*+]\s|\d+[.)]\s)/.test(t)
+    if (joinable && !starts) out[out.length - 1] += ` ${t}`
+    else out.push(line)
+    joinable = t !== "" && !/^(#|\|)/.test(t)
+  }
+  return out.join("\n")
 }
 
 if (import.meta.main) {
@@ -54,7 +94,8 @@ if (import.meta.main) {
   const section = existsSync(changelogFile) ? changelogSection(readFileSync(changelogFile, "utf8"), v) : null
   if (!section) console.error(`release-notes: CHANGELOG.md has no section for ${v}, so the notes leave it out`)
 
-  console.log(`zero-native ${v}.
+  // One line per paragraph and list item, so the page can't break the hard-wrapped lines where they are.
+  console.log(unwrapLines(`zero-native ${v}.
 
 | | |
 |---|---|
@@ -70,5 +111,5 @@ An OTA bundle runs on an app only when the app has at least this registry and ho
 - Maven Central: \`io.github.zero-native:runtime:${v}\` and \`io.github.zero-native:plugin-<name>:${v}\`
 - Swift packages, all at exactly ${v}: \`https://github.com/zero-native/zero-native.git\`, and for Firebase or Lottie
   \`zero-native-firebase\`, \`zero-native-lottie\`
-${section ? `\n${absoluteLinks(section, `v${v}`)}\n` : ""}`)
+${section ? `\n${absoluteLinks(section, `v${v}`)}\n` : ""}`))
 }

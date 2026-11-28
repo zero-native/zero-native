@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { absoluteLinks, changelogSection } from "../release-notes"
+import { absoluteLinks, changelogSection, unwrapLines } from "../release-notes"
 
 const changelog = `# Changelog
 
@@ -41,6 +41,55 @@ test("repo links point at the tag; web links, anchors and mailto stay", () => {
   )
   const kept = "[a](https://bun.sh) [b](#known-issues) [c](mailto:x@example.com) [d](/zero-native)"
   expect(absoluteLinks(kept, "v0.1.0")).toBe(kept)
+})
+
+test("an image points at the file itself; links in code spans and code blocks stay", () => {
+  expect(absoluteLinks("![Logo](docs/logo.png) and [Guide](docs/a.md)", "v0.1.0")).toBe(
+    "![Logo](https://github.com/zero-native/zero-native/raw/v0.1.0/docs/logo.png) and " +
+      "[Guide](https://github.com/zero-native/zero-native/blob/v0.1.0/docs/a.md)",
+  )
+  const code = "Write `[a](b.md)` here.\n```md\n[c](d.md)\n```\n[e](f.md)"
+  expect(absoluteLinks(code, "v1")).toBe(
+    "Write `[a](b.md)` here.\n```md\n[c](d.md)\n```\n[e](https://github.com/zero-native/zero-native/blob/v1/f.md)",
+  )
+})
+
+test("hard-wrapped paragraphs and list items become one line each; headings, tables and code blocks stay", () => {
+  const md = [
+    "### Known issues",
+    "- One that goes",
+    "  on here.",
+    "- Two.",
+    "",
+    "A paragraph",
+    "(that wraps).",
+    "",
+    "| a | b |",
+    "|---|---|",
+    "```",
+    "keep",
+    "  this",
+    "```",
+    "1. First",
+    "   still first.",
+  ].join("\n")
+  expect(unwrapLines(md)).toBe(
+    [
+      "### Known issues",
+      "- One that goes on here.",
+      "- Two.",
+      "",
+      "A paragraph (that wraps).",
+      "",
+      "| a | b |",
+      "|---|---|",
+      "```",
+      "keep",
+      "  this",
+      "```",
+      "1. First still first.",
+    ].join("\n"),
+  )
 })
 
 test("the repo's CHANGELOG.md has a 0.1.0 section, and its links name files that exist", () => {
