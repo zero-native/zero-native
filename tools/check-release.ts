@@ -13,7 +13,7 @@
 // - Package.swift's Hermes checksum is a real one (not the zeros left before the first Hermes release).
 // - Not for 0.0.0, the version the packages have before the first release (the dry run's version):
 //   - CHANGELOG.md has a section for the version ("## 0.1.0 ..."), with text in it: the GitHub Release takes its notes
-//     from there. Its heading has the release date, not "(unreleased)".
+//     from there. Its heading is "## 0.1.0 (YYYY-MM-DD)", with the release date: not "(unreleased)" or no date.
 //   - Package.swift's Hermes is a signed release, tagged hermes-<Meta's version>-signed.<n> (docs/releasing.md,
 //     "Signing"). The unsigned hermes-<version> release stays for the apps that resolved it, but no zero-native
 //     version uses it any more.
@@ -92,6 +92,13 @@ export function changelogHeading(changelog: string, version: string): string | n
   return changelog.split(/\r?\n/).find((l) => heading.test(l))?.trim() ?? null
 }
 
+/** True for a real calendar date written YYYY-MM-DD, such as 2026-12-01 (not 2026-13-01 or 2026-2-1). */
+function isDate(text: string | undefined): boolean {
+  if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false
+  const d = new Date(`${text}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === text
+}
+
 /** CHANGELOG.md as it is now, or null when there is none. */
 export function readChangelog(): string | null {
   const file = join(root, "CHANGELOG.md")
@@ -139,8 +146,11 @@ export function releaseProblems(
       problems.push(`CHANGELOG.md has no "## ${version}" section with text in it: the release notes take what changed from there`)
     } else {
       const heading = changelogHeading(changelog!, version)!
+      const fix = `make it "## ${version} (YYYY-MM-DD)", with the release date`
       if (/unreleased/i.test(heading)) {
-        problems.push(`CHANGELOG.md's heading "${heading}" still says unreleased: make it "## ${version} (YYYY-MM-DD)", with the release date`)
+        problems.push(`CHANGELOG.md's heading "${heading}" still says unreleased: ${fix}`)
+      } else if (!isDate(heading.slice(`## ${version}`.length).trim().match(/^\((.*)\)$/)?.[1])) {
+        problems.push(`CHANGELOG.md's heading "${heading}" has no release date: ${fix}`)
       }
     }
   }

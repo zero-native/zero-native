@@ -54,12 +54,21 @@ test("a release needs CHANGELOG.md's section for its version, with text in it; t
   ])
 })
 
-test("a release's CHANGELOG heading must not still say unreleased; 0.0.0 is never asked", () => {
+test("a release's CHANGELOG heading has the release date, not unreleased; 0.0.0 is never asked", () => {
   expect(releaseProblems("0.2.0", at("0.2.0"), pins, changelog)).toEqual([
     `CHANGELOG.md's heading "## 0.2.0 (unreleased)" still says unreleased: make it "## 0.2.0 (YYYY-MM-DD)", with the release date`,
   ])
   expect(releaseProblems("0.2.0", at("0.2.0"), pins, changelog.replace("(unreleased)", "(Unreleased)"))[0]).toMatch(/still says unreleased/)
   expect(releaseProblems("0.2.0", at("0.2.0"), pins, dated)).toEqual([])
+  // No date, something else in the brackets, or a date that isn't one
+  const undated = ["0.2.0", "0.2.0 (soon)", "0.2.0 (TBD)", "0.2.0 (2027-1-4)", "0.2.0 (2027-13-04)", "0.2.0 (2027-02-30)"]
+  for (const h of [...undated, "0.2.0 2027-01-04"]) {
+    expect(releaseProblems("0.2.0", at("0.2.0"), pins, changelog.replace("0.2.0 (unreleased)", h))).toEqual([
+      `CHANGELOG.md's heading "## ${h}" has no release date: make it "## 0.2.0 (YYYY-MM-DD)", with the release date`,
+    ])
+  }
+  const spaced = changelog.replace("0.2.0 (unreleased)", "0.2.0 (2027-01-04)  ")
+  expect(releaseProblems("0.2.0", at("0.2.0"), pins, spaced)).toEqual([])
   expect(releaseProblems("0.0.0", at("0.0.0"), pins, "## 0.0.0 (unreleased)\n- x\n")).toEqual([])
   expect(changelogHeading(changelog, "0.1.0")).toBe("## 0.1.0 (2026-12-01)")
   expect(changelogHeading("## 0.1.00\n## 0x1x0", "0.1.0")).toBeNull()
