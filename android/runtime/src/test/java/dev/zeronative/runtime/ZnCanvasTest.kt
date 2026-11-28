@@ -502,4 +502,26 @@ class ZnCanvasTest {
     fun noBlendModeNeedsNoLayer() {
         assertTrue(!parseCanvasCommands("""[{"type": "rect", "x": 0, "y": 0, "w": 10, "h": 10, "paint": {"blendMode": "srcOver"}}]""").needsLayer)
     }
+
+    @Test
+    fun badPathDataNamesD() {
+        // A42: the warning says "d", as on iOS, not Compose's own text (or nothing).
+        val json = """
+            [
+                {"type": "path", "d": "M 0 0 X 5 5"},
+                {"type": "clipPath", "d": "M 0 0 X 5 5"},
+                {"type": "path", "d": "M0 0 L10 0 L10 10 Z"}
+            ]
+        """.trimIndent()
+        val parsed = parseCanvasCommands(json)
+        assertEquals(
+            listOf(
+                "command 0: \"d\" is not valid path data; skipped",
+                "command 1: \"d\" is not valid path data; skipped",
+            ),
+            parsed.errors,
+        )
+        assertEquals(1, parsed.ops.size)
+        assertTrue(parsed.ops[0] is CanvasOp.PathOp)
+    }
 }

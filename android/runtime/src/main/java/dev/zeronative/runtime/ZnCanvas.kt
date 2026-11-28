@@ -456,7 +456,7 @@ private class CanvasParser(private val d: Float) {
             )
             "path" -> {
                 val data = o.opt("d") as? String ?: throw BadCommand("\"d\" must be a string")
-                val nodes = znAbsoluteMovesAfterClose(pathParser.pathStringToNodes(data, ArrayList()))
+                val nodes = znAbsoluteMovesAfterClose(pathNodes(data))
                 // Drawn under scale(density): the paint is in dp, so its gradient and stroke are not scaled twice.
                 CanvasOp.PathOp(nodes, paint(o, 1f), optNumV(o, "trimStart"), optNumV(o, "trimEnd"), optNumV(o, "trimOffset"))
             }
@@ -475,11 +475,21 @@ private class CanvasParser(private val d: Float) {
             "clipRoundRect" -> CanvasOp.ClipRoundRectOp(pxV(o, "x"), pxV(o, "y"), pxV(o, "w"), pxV(o, "h"), pxV(o, "r"), clipOp(o))
             "clipPath" -> {
                 val data = o.opt("d") as? String ?: throw BadCommand("\"d\" must be a string")
-                CanvasOp.ClipPathOp(znAbsoluteMovesAfterClose(pathParser.pathStringToNodes(data, ArrayList())), d, fillType(o), clipOp(o))
+                CanvasOp.ClipPathOp(znAbsoluteMovesAfterClose(pathNodes(data)), d, fillType(o), clipOp(o))
             }
             "" -> throw BadCommand("no \"type\"")
             else -> throw BadCommand("unknown type \"$type\"")
         }
+    }
+
+    /**
+     * A path's `d` as Compose path nodes. Compose's parser throws its own text for bad data ("Unknown command for: X")
+     * or no text at all; the warning names "d" instead, as on iOS (A42).
+     */
+    private fun pathNodes(data: String): List<PathNode> = try {
+        pathParser.pathStringToNodes(data, ArrayList())
+    } catch (e: Exception) {
+        throw BadCommand("\"d\" is not valid path data")
     }
 
     private fun clipOp(o: JSONObject): ClipOp = when (val op = o.opt("op")) {
