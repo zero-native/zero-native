@@ -72,7 +72,7 @@ dashes. **Why not AndroidSVG:** it parses XML on the phone (cold-start cost per 
 ZeroBill doesn't use. **Why not Compose's `ImageVector`:** no group opacity, no dashes, no gradient matrix (needed
 for object-relative radial gradients), and `VectorPainter` keeps one bitmap per instance (a 300 dp illustration is
 ~2.7 MB on a 2.75× phone). **Why our own small interpreter:** it draws with the same Compose `DrawScope` calls the
-current `Icon` already uses ([ZnRenderer.kt:272](../android/runtime/src/main/java/dev/zeronative/runtime/ZnRenderer.kt#L272)),
+current `Icon` already uses (its `ICON` case in [ZnRenderer.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnRenderer.kt)),
 covers exactly the subset we promise, and its data is designed so the iOS renderer (Core Graphics) can draw the same
 bytes later (SVG path text and plain matrices; Core Graphics needs a small helper for arcs, §14).
 
@@ -89,7 +89,7 @@ import Check from "./icons/check-rounded.svg"
 <Logo size={64} accessibilityLabel="ZeroBill" />          // read by TalkBack as an image
 ```
 - The import gives a component, not a string. The compiler reads the file at build time (like token modules today,
-  [plugin.ts:182](../compiler/src/plugin.ts#L182)) and the import itself disappears from the JS bundle.
+  [`loadStaticImports` in plugin.ts](../compiler/src/plugin.ts#L365)) and the import itself disappears from the JS bundle.
 - **Props:**
   | Prop | Runtime? | What it does |
   |---|---|---|
@@ -152,7 +152,7 @@ import { Svg, Defs, RadialGradient, Stop, Path, Circle, G } from "@zeronative/ui
   is easy to type per file later (§10); no new child rules. See `docs/second-opinions.md` entry 51.
 
 ### 4.4 `Icon`
-- **Kept as it is** ([ui/index.ts:183](../packages/ui/src/index.ts#L183)): registry entries are never removed, and
+- **Kept as it is** ([ui/index.ts](../packages/ui/src/index.ts#L434)): registry entries are never removed, and
   screens using it keep working. Docs will say: new code uses `.svg` files.
 - Not rebuilt on the new renderer: it works, and "do no harm".
 - No Material Symbols conversion script in this repo. For the ZeroBill port, the icons are fetched again as `.svg`
@@ -235,8 +235,8 @@ Steps for one SVG:
    node with its index and values (§7).
 
 The compiled result is cached by file path and change time, so `zn dev` doesn't recompile untouched files. `zn dev`'s
-watcher must also react to `.svg` changes (today it only watches `.ts`, `.tsx`, `.json`,
-[zn-dev.ts:202](../tools/zn-dev.ts#L202)). Bun needs to resolve the import: the plugin adds an `onLoad` for `.svg`
+watcher reacts to `.svg` changes too (it watches `.ts`, `.tsx`, `.json` and `.svg`,
+[zn-dev.ts](../tools/zn-dev.ts#L379)). Bun needs to resolve the import: the plugin adds an `onLoad` for `.svg`
 that returns an empty module (the compiler has removed the import before that matters).
 
 ### 6.1 Draw data (format v1, final details in the code header)
@@ -276,7 +276,7 @@ for 11 (or less).
 
 **Where the draw data lives (decision, see `docs/second-opinions.md` entry 52):** as a string prop of the `Svg` node,
 inside `main.zn.ui`. The template writer already stores each distinct string once
-([writer.ts:124](../packages/template/src/writer.ts#L124)), so an icon used in 30 screens costs one copy. The `.svg`
+([`Strings` in writer.ts](../packages/template/src/writer.ts#L140)), so an icon used in 30 screens costs one copy. The `.svg`
 source stays in the app's source; its compiled form sits once in the bundle and is attached to every place that
 uses it. No new bundle file, no change to bundle loading, OTA checks or signing. The other way, a separate
 `main.zn.svg` pack file, is kept for later if SVG data grows past ~500 KB or a runtime `src` slot is needed (§10).
@@ -298,10 +298,10 @@ the RN basics session; whichever branch merges second renumbers if needed):
 | prop | `replay` | 191 | number (any element) | **yes** | 2 |
 | format | `timing.motion` | | the `~` options inside `animate` / `enter` / `exit` strings | | 2 |
 
-**A new kind of registry entry, `format`** ([registry.ts:408](../packages/template/src/registry.ts#L408)): a newer
+**A new kind of registry entry, `format`** ([registry.ts](../packages/template/src/registry.ts#L786)): a newer
 form *inside* a string prop's value. A timing with loops or keyframes is still an `animate` string, but an older app
 would misread it, so the writer raises the bundle's registry to 11 when a value uses it
-([writer.ts:254](../packages/template/src/writer.ts#L254)); `animate="*=t250e0"` still asks for the old registry.
+([writer.ts](../packages/template/src/writer.ts#L288)); `animate="*=t250e0"` still asks for the old registry.
 
 `fill` and `stroke` go in `DynamicProps` and in `Added.dynamic` too: the registry lock checks runtime props on their own.
 
@@ -378,14 +378,14 @@ TalkBack reads it once, as an image. The SVG's own `<title>` is ignored (design 
 - **Trims** cut fill and stroke, like VectorDrawable and Lottie. `start > end` swaps them; `trimOffset` moves the
   piece round the line and wraps. A group's trim treats all its shapes as one line, in draw order; the nearest
   trim wins (a shape's own trim over its group's). Lengths are measured on the first trimmed draw only.
-- **Code:** compiler [compile.ts:893](../compiler/src/compile.ts#L893) (timing options),
-  [compile.ts:548](../compiler/src/compile.ts#L548) (part values and pivot), boxes in
-  [svg.ts:200](../compiler/src/svg.ts#L200); phone [ZnAnimation.kt:378](../android/runtime/src/main/java/dev/zeronative/runtime/ZnAnimation.kt#L378)
+- **Code:** compiler [compile.ts](../compiler/src/compile.ts#L3316) (`timing`: timing options),
+  [compile.ts](../compiler/src/compile.ts#L2626) (`partProp`, `partPivot`: part values and pivot), boxes in
+  [svg.ts](../compiler/src/svg.ts#L46) (`boxes`); phone [ZnAnimation.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnAnimation.kt)
   (`znMotion`: the clock for loops and keyframes, [motionAt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnAnimation.kt#L400)
-  for the play position), [ZnSvg.kt:504](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L504)
-  (per-part readers), [ZnSvg.kt:595](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L595)
-  (drawing with transforms), [ZnSvg.kt:760](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L760)
-  (trims).
+  for the play position), [ZnSvg.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt)
+  (`znSvgParts`: per-part readers), [ZnSvg.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt)
+  (`ZnSvgDrawing.draw`: drawing with transforms), [ZnSvg.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt)
+  (`ZnSvgTrim`, `trimPath`: trims).
 - **Changed from the plan below:** `repeat: "loop" | "reverse"` became `repeat` (a count or `"forever"`) plus
   `reverse`, the names CSS and Compose use. `paused` is an element prop, not a timing option, so it can change at
   runtime without a new timing. Trim lengths come from `PathMeasure` as planned, but the cut runs on every draw
@@ -502,14 +502,14 @@ agrees, §9), S.11 lab screen with a spinner, a gauge and a line drawing itself;
 
 Where the code is:
 - Compiler: [svg-xml.ts](../compiler/src/svg-xml.ts) (XML reader), [svg-path.ts](../compiler/src/svg-path.ts)
-  (path data, arcs, matrices, boxes), [svg.ts](../compiler/src/svg.ts#L149) (checks, inheritance, gradients, clips,
+  (path data, arcs, matrices, boxes), [svg.ts](../compiler/src/svg.ts#L231) (`SvgCompiler`: checks, inheritance, gradients, clips,
   parts), [svg-data.ts](../compiler/src/svg-data.ts) (format v1 and its writer). In TSX:
-  [compile.ts:488](../compiler/src/compile.ts#L488) (`.svg` components and `parts`),
-  [compile.ts:537](../compiler/src/compile.ts#L537) (inline `<Svg>`), re-export files in
-  [plugin.ts:185](../compiler/src/plugin.ts#L185).
-- Phone: [ZnSvg.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L122) (reader, cache at line 429,
-  drawing at line 508, the composable at line 773), one line in
-  [ZnRenderer.kt:288](../android/runtime/src/main/java/dev/zeronative/runtime/ZnRenderer.kt#L288).
+  [compile.ts](../compiler/src/compile.ts#L2543) (`svgFileElement`: `.svg` components and `parts`),
+  [compile.ts](../compiler/src/compile.ts#L2651) (`inlineSvgElement`: inline `<Svg>`), re-export files in
+  [`svgReexports` in plugin.ts](../compiler/src/plugin.ts#L322).
+- Phone: [ZnSvg.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt) (reader `ZnSvgReader`, cache `ZnSvgCache`,
+  drawing `ZnSvgDrawing`, the composable `ZnSvg`), one line in
+  [ZnRenderer.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnRenderer.kt) (the `SVG` case).
 - Tests: [compiler/test/svg.test.ts](../compiler/test/svg.test.ts) (59 tests: every supported and refused feature,
   TSX use), [ZnSvgTest.kt](../android/runtime/src/test/java/dev/zeronative/runtime/ZnSvgTest.kt).
 - Sample: [SvgLab.tsx](../examples/sample/src/SvgLab.tsx), route `/dev/svg`, a row on the Dev screens list.
@@ -563,7 +563,7 @@ What is in (details in §9):
   [compile.test.ts](../compiler/test/compile.test.ts) (timing encodings, errors, old format unchanged), the registry format test,
   [ZnAnimationTest.kt](../android/runtime/src/test/java/dev/zeronative/runtime/ZnAnimationTest.kt) (options, play positions),
   [ZnSvgTest.kt](../android/runtime/src/test/java/dev/zeronative/runtime/ZnSvgTest.kt) (trim ranges). JS 385, Kotlin 142.
-- Lab: the Motion section of [SvgLab.tsx:142](../examples/sample/src/SvgLab.tsx#L142): a spinner, a live pulse, a gauge (tap),
+- Lab: the Motion section of [SvgLab.tsx](../examples/sample/src/SvgLab.tsx#L176) (`MotionSection`): a spinner, a live pulse, a gauge (tap),
   an ECG line, a paid badge whose ring and tick draw themselves (tap to replay), a wrong-OTP shake, a looping Pay button, one pause.
 
 Not checked yet: the lab on the phone, frame times while loops run, "Remove animations" (the rest values must show), TalkBack.
@@ -571,7 +571,7 @@ Not checked yet: the lab on the phone, frame times while loops run, "Remove anim
 (two shots 1.5 s apart are identical); with the three animation scales at 0 the rest values show and nothing loops (scales
 put back to 1.0). 8 s with all loops on screen: 736 frames at 90 Hz, 0 janky, GPU median 4 ms. **A crash found and fixed:** a
 shape whose own trim showed the whole line (`trimEnd={1}` at rest) read index -1 in `trimPath`
-([ZnSvg.kt:722](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L722)). TalkBack still not checked.
+([ZnSvg.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt)). TalkBack still not checked.
 
 Known limits:
 - Trim lengths ignore a shape's own matrix shape (a skew); they use its average scale. Only matters for a group trim across
@@ -628,9 +628,9 @@ What it adds, and how. All of it is framework work.
 
 **Stroke motion** (S.15):
 - **A stroked shape that grows** (`r`, `rx`, `ry`, `width`, `height` animated on a circle, ellipse or rect with a stroke):
-  the compiler sets the part's `scaleOutline` ([svg-anim.ts:1547](../compiler/src/svg-anim.ts#L1547)). On the phone the
+  the compiler sets the part's `scaleOutline` ([svg-anim.ts](../compiler/src/svg-anim.ts#L2176)). On the phone the
   part's scale goes into the path, not the canvas, so the stroke keeps its width, as when the browser changes `r`
-  ([ZnSvg.kt:838](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L838)). A stroked shape that only moves
+  (`scaleOutline` in [ZnSvg.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt)). A stroked shape that only moves
   (`cx`, `cy`, `x`, `y`) needs no flag. Inside a stretched group (a stroke under a non-uniform scale) it still fails.
 - **`strokeWidth`** on a part: the width of every stroke inside it, in viewBox units. Animated `stroke-width` in a file
   maps to it (it starts from the inherited width; a width that starts at 0 is baked at its largest). Authors can set it
@@ -648,7 +648,7 @@ What it adds, and how. All of it is framework work.
 
 **`vector-effect="non-scaling-stroke"`** (S.16): the stroke is that many dp wide, whatever the SVG's size, the shape's
 matrix or a part's scale. The draw data writes the width negative (format v1, no new token;
-[svg.ts:419](../compiler/src/svg.ts#L419), read at [ZnSvg.kt:251](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L251)).
+[svg-data.ts](../compiler/src/svg-data.ts#L450), read by `strokeSpec` in [ZnSvg.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt)).
 Dashes on a non-scaling stroke fail (their lengths would need the same rule). Other `vector-effect` values fail. An
 older app refuses a negative width, so the registry `format` "svg.nonScaling" (since 12) makes such a bundle ask for 12.
 
@@ -726,7 +726,7 @@ What compiles now that failed before ([svg.ts](../compiler/src/svg.ts), tokens i
 - **Text** ("T", [text](../compiler/src/svg.ts#L801)): `<text>` and `<tspan>` with `x`, `y`, one `dx` / `dy` per piece,
   `text-anchor`, `font-size`, `font-weight`, `font-style`, a generic `font-family` (sans-serif, serif, monospace: the
   phone's own fonts), `letter-spacing`, `dominant-baseline`, fill and stroke. The joined text is the Svg's TalkBack
-  label when the author gave none ([compile.ts:516](../compiler/src/compile.ts#L516)). Refused: `<textPath>`, `rotate`, `textLength`,
+  label when the author gave none ([compile.ts](../compiler/src/compile.ts#L2536)). Refused: `<textPath>`, `rotate`, `textLength`,
   several `dx` / `dy` values (one per character), decorations. Text drawn in a design tool is best exported as
   outlines; this is for simple labels.
 - **Clips** with `clipPathUnits="objectBoundingBox"` on a group now use the group's box.
@@ -768,7 +768,7 @@ In the importer ([svg-anim.ts](../compiler/src/svg-anim.ts)):
   properties with `var()` and fallbacks (inherited), and static `d: path()`.
 - **A tap to start** (`begin="click"`, `begin="id.click"`, and chains that start from them; Pavan: "follow the industry
   standard"): the timing gets the `~w` option. On the phone a tap anywhere on the Svg starts it, and each tap plays it
-  again from the start ([ZnSvg.kt:2021](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L2021)). The tap
+  again from the start (the tap count in the `ZnSvg` composable, [ZnSvg.kt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt)). The tap
   is counted, not taken, so a Pressable around the Svg still gets it. Before the first tap the part shows its rest
   values. A tap mixed with a time (`begin="click;2s"`) fails with a hint. Other events (`mouseover`, `focusin`) fail.
 

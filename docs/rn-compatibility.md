@@ -211,9 +211,9 @@ React Navigation. [`nav` in nav.ts](../packages/core/src/nav.ts), [routes.ts](..
 | `URL`, `URLSearchParams` | installed by the runtime ([url.ts](../packages/core/src/url.ts)) | same | The web standard, tested against Bun. Non-ASCII host names (`https://café.com`) throw a TypeError: no punycode. No `createObjectURL`. |
 | `atob`, `btoa` | Hermes | same | Built into Hermes V1. |
 | `crypto.getRandomValues`, `structuredClone` | none | missing | Not provided. |
-| `setTimeout`, `setInterval` | [timers.ts:57](../packages/core/src/timers.ts#L57) | different | Timers made in a screen **stop when the screen closes**. For work that must go on, use [`detached`](../packages/core/src/signals.ts#L351). `setImmediate`, `InteractionManager` are missing. |
-| `requestAnimationFrame`, `cancelAnimationFrame` | [timers.ts:78](../packages/core/src/timers.ts#L78) | different | A timer of about 16 ms, not a real frame; it stops with its screen. Fine for "after this frame"; don't animate with it (use `animate`). |
-| `TextEncoder` / `TextDecoder`, `Intl` | installed by the runtime ([text.ts:78](../packages/core/src/text.ts#L78)) | same | |
+| `setTimeout`, `setInterval` | [`setTimeout` in timers.ts](../packages/core/src/timers.ts#L63) | different | Timers made in a screen **stop when the screen closes**. For work that must go on, use [`detached`](../packages/core/src/signals.ts#L351). `setImmediate`, `InteractionManager` are missing. |
+| `requestAnimationFrame`, `cancelAnimationFrame` | [`requestAnimationFrame` in timers.ts](../packages/core/src/timers.ts#L84) | different | A timer of about 16 ms, not a real frame; it stops with its screen. Fine for "after this frame"; don't animate with it (use `animate`). |
+| `TextEncoder` / `TextDecoder`, `Intl` | installed by the runtime ([`installText` in text.ts](../packages/core/src/text.ts#L78)) | same | |
 | `console.log` | installed by the runtime | same | |
 | `ErrorUtils.setGlobalHandler` | [`onError`](../packages/core/src/errors.ts#L37) | renamed | Also sees unhandled promise rejections. |
 
@@ -285,7 +285,7 @@ React Navigation. [`nav` in nav.ts](../packages/core/src/nav.ts), [routes.ts](..
 | Native method with `Promise` | `ZnModuleBase` + `function("name") { call -> call.resolve(...) }` | different | Kotlin only. Read args with `call.string("x")`, `call.int("n")`; a wrong type rejects with `invalid_args`. [native-modules.md](native-modules.md). |
 | `NativeEventEmitter` / `DeviceEventEmitter` | `handle.on("event", fn)` / [`onNativeEvent`](../packages/core/src/calls.ts#L172) | renamed | Declare events in the interface (`events: { tick: number }`). |
 | Module available on old app builds | module `version` in `nativeModule(...)` | different | An app whose APK has an older native module **ignores the bundle** (a safety rule for OTA). Raise the version when TS needs new native code. |
-| Native binary data (base64 strings) | `BytesResult` ([calls.ts:49](../packages/core/src/calls.ts#L49)) | different | Bytes cross as `ArrayBuffer`, not base64. |
+| Native binary data (base64 strings) | `BytesResult` ([calls.ts](../packages/core/src/calls.ts#L51)) | different | Bytes cross as `ArrayBuffer`, not base64. |
 | Autolinking (`react-native.config.js`, CLI) | `ZnPlugins.register(this, MyPlugin())` in `Application.onCreate` | different | By hand today: Gradle dependency + one line. Autolinking is decided for later (D1). [plugins.md](plugins.md) §8. |
 | A library package with `android/` + `src/` | plugin package (`plugins/device-test` is the sample) | renamed | [`ZnPlugin`](../android/runtime/src/main/java/dev/zeronative/runtime/ZnPlugins.kt#L10) registers modules. Guide: [guide-notes.md](guide-notes.md) §30. |
 | `requireNativeComponent` / Fabric native view | `<NativeView name="plugin.view">` + `r.view(...)` in Kotlin | different | A Compose composable. Props are one JSON value; events come as `{ name, data }`. The name must be a literal, and its plugin's `nativeModule` must be in the bundle. |
