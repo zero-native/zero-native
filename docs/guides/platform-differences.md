@@ -216,8 +216,10 @@ marked **gap**.
   - Image preload has Android's limits. An on-screen picture joins a running preload, so iOS never downloads a picture
     twice; Android may (A83).
   - The scroll extras (`onScroll`, begin / end drag, momentum, `pagingEnabled`, `snapTo*`, `decelerationRate`,
-    `keyboardDismissMode`) work as on `<Scroll>`. Offsets are exact on iOS (Android estimates them from item sizes,
-    A81) and leave out the refresh spinner. An inverted list's fling velocity follows the content direction.
+    `keyboardDismissMode`) work as on `<Scroll>`. Offsets are exact on iOS and leave out the refresh spinner. On
+    Android they are exact over rows that were laid out, but `onScroll` y for rows never laid out is an estimate until
+    they are measured (for example right after an animated `scrollToOffset` across them), so scrolling stays cheap
+    (A81). An inverted list's fling velocity follows the content direction.
   - An inverted List at its newest row follows a new newest row: both platforms. With a `header`, iOS still measures
     from the start of the content (the header comes first there), so once a header taller than 24 pt has scrolled
     out, a new row does not follow; Android tests the newest row itself (A40).
