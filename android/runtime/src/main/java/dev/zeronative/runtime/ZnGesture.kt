@@ -276,12 +276,16 @@ internal class ZnGesture private constructor(
      */
     fun zoomAnimate(s: Float, tx: Float, ty: Float, spec: ZnTimingSpec = ZOOM_TWEEN, c: ZnCall? = null, sendEnd: Boolean = true,
                     accessibility: Boolean = false) {
+        // The tween before this one ends first (its "end" says cancelled), as on iOS.
+        zoomStop()
         val parts = listOfNotNull(scale?.to(s), x?.to(tx), y?.to(ty))
         // This tween's goal holds until it rests (a newer tween's goal is not cleared by this one's end).
         zoomSeq++
         val seq = zoomSeq
         zoomGoal = if (parts.isEmpty()) null else Triple(s, tx, ty)
-        ZnMotion.scope.launch {
+        val run = ZoomRun(seq, sendEnd, accessibility, c)
+        zoomRun = run
+        run.job = ZnMotion.scope.launch {
             var finished = true
             val jobs = parts.map { (v, to) ->
                 v.interrupt()
@@ -289,6 +293,23 @@ internal class ZnGesture private constructor(
                 launch { if (!v.animate(to, spec)) finished = false }.also { v.job = it }
             }
             jobs.forEach { it.join() }
+            // A run cut short (a JS command to the value) throws out of animate, so only its job says so.
+            run.close(finished && jobs.none { it.isCancelled })
+        }
+    }
+
+    /** The zoom tween under way (zoomAnimate), until it has sent its "end" and "settle". Main thread. */
+    private var zoomRun: ZoomRun? = null
+
+    private inner class ZoomRun(val seq: Int, val sendEnd: Boolean, val accessibility: Boolean, val c: ZnCall?) {
+        var job: kotlinx.coroutines.Job? = null
+        private var open = true
+
+        /** Sends this tween's "end" (when it has one) and "settle", and answers zoomTo. Once. */
+        fun close(finished: Boolean) {
+            if (!open) return
+            open = false
+            if (zoomRun === this) zoomRun = null
             if (zoomSeq == seq) zoomGoal = null
             val at = JSONObject().put("scale", (scale?.value ?: 1f).toDouble()).put("x", (x?.value ?: 0f).toDouble())
                 .put("y", (y?.value ?: 0f).toDouble())
@@ -296,6 +317,16 @@ internal class ZnGesture private constructor(
             send("settle", at)
             c?.resolve(JSONObject().put("finished", finished))
         }
+    }
+
+    /**
+     * Stops the zoom tween under way, if any, and sends its "end" (cancelled) and "settle" now, before what comes next
+     * (a drag's "start", a newer tween), as iOS does; zoomTo's promise says finished: false.
+     */
+    fun zoomStop() {
+        val r = zoomRun ?: return
+        r.job?.cancel()
+        r.close(false)
     }
 
     /** A double tap at ([bx], [by]) in the box: zoom in there, or back out. */
@@ -511,7 +542,8 @@ internal class ZnGesture private constructor(
                 launch { if (!v.animate(to, spec)) finished = false }.also { v.job = it }
             }
             jobs.forEach { it.join() }
-            c.resolve(JSONObject().put("finished", finished))
+            // A run cut short (a finger, a JS command) throws out of animate, so only its job says so.
+            c.resolve(JSONObject().put("finished", finished && jobs.none { it.isCancelled }))
         }
     }
 
@@ -1267,6 +1299,8 @@ private class ZoomRec(g: ZnGesture) : ZnRecognizer(g) {
 
     override fun activate(ctx: ZnTouchCtx) {
         val goal = g.zoomGoal
+        // A double tap's (or zoomTo's) tween is cut off: its "end" (cancelled) and "settle" go before "start", as on iOS.
+        g.zoomStop()
         for (v in listOfNotNull(g.scale, g.x, g.y)) {
             v.interrupt()
             v.heldBy = g.touch
