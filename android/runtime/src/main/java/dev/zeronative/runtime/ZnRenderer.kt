@@ -84,6 +84,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.withLink
@@ -864,10 +866,12 @@ private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, nod
     // Registry 24: drag to reorder (ZnReorder.kt). Not with pinned rows (they can't move).
     val view = LocalView.current
     val reorderScope = rememberCoroutineScope()
+    // A109: row 0 at the far end (an inverted column's bottom, a sideways list's right in RTL) turns touches around.
+    val reorderMirrored = if (s.horizontal) LocalLayoutDirection.current == LayoutDirection.Rtl else s.inverted
     val reorder = if (s.reorderable && sticky.isEmpty()) {
-        remember(state, s, inst) {
+        remember(state, s, inst, reorderMirrored) {
             ZnReorder(
-                state, reorderScope, view, s.horizontal,
+                state, reorderScope, view, s.horizontal, reorderMirrored,
                 head = { if (list.header.value != null) 1 else 0 },
                 rowCount = { rows.size },
                 keyOfRow = { rows.getOrNull(it)?.key },

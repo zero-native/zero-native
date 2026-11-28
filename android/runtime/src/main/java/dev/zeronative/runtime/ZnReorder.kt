@@ -30,6 +30,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+/**
+ * A touch's place along a list (px from the top or left of the list, which is [length] long) as the list counts it:
+ * from where row 0 sits. [mirrored]: row 0 is at the far end (the bottom of an inverted list, the right in RTL).
+ */
+internal fun znAlongList(onScreen: Float, length: Int, mirrored: Boolean): Float = if (mirrored) length - onScreen else onScreen
+
 /** How long the order shown after a drop waits for JS to move the row in its data before going back (ms). */
 private const val WAIT_FOR_JS_MS = 1000L
 /** Near this far (dp) from the list's start or end, a dragged row scrolls the list; faster nearer the edge. */
@@ -58,6 +64,11 @@ internal class ZnReorder(
     private val scope: CoroutineScope,
     private val view: View,
     private val horizontal: Boolean,
+    /**
+     * Row 0 sits at the far end of the screen: the bottom of an inverted list, the right of a sideways list in RTL.
+     * The rows' offsets count from there, so touches and the drawn move are turned around (A109).
+     */
+    private val mirrored: Boolean,
     /** Lazy items before the first row (a header, an empty item). */
     private val head: () -> Int,
     private val rowCount: () -> Int,
@@ -107,9 +118,14 @@ internal class ZnReorder(
 
     private fun mainOf(o: Offset) = if (horizontal) o.x else o.y
 
+    /** The list's length on screen (px, main axis). */
+    private fun length() = state.layoutInfo.viewportSize.let { if (horizontal) it.width else it.height }
+
     private fun pick(at: Offset): Boolean {
         if (dragged != null) return false
-        val y = mainOf(at) + state.layoutInfo.viewportStartOffset
+        // A109: before 2026-11-28 the touch was always counted from the top / left, so an inverted list picked the
+        // row mirrored from the one under the finger.
+        val y = znAlongList(mainOf(at), length(), mirrored) + state.layoutInfo.viewportStartOffset
         val hit = state.layoutInfo.visibleItemsInfo.firstOrNull { y >= it.offset && y < it.offset + it.size } ?: return false
         val pos = hit.index - head()
         if (pos < 0 || pos >= rowCount()) return false // a header, footer or empty item
@@ -222,7 +238,8 @@ internal class ZnReorder(
                 while (true) {
                     val e = awaitPointerEvent(PointerEventPass.Initial)
                     val c = e.changes.firstOrNull { it.id == down.id } ?: break
-                    val d = mainOf(c.positionChange())
+                    // Along the list: up the screen is forward in an inverted list (A109).
+                    val d = mainOf(c.positionChange()).let { if (mirrored) -it else it }
                     e.changes.forEach { it.consume() }
                     if (!c.pressed) break
                     move(d)
@@ -237,7 +254,8 @@ internal class ZnReorder(
     fun rowModifier(key: String): Modifier =
         if (dragged != key) Modifier
         else Modifier.zIndex(1f).graphicsLayer {
-            val t = translation()
+            // translation() is along the list; on screen it goes the other way when row 0 is at the far end (A109).
+            val t = translation().let { if (mirrored) -it else it }
             if (horizontal) translationX = t else translationY = t
             shadowElevation = 8f * density
         }
