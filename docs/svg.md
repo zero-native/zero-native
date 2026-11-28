@@ -496,7 +496,7 @@ agrees, §9), S.11 lab screen with a spinner, a gauge and a line drawing itself;
 | Clip edges look jagged on old Android versions | [check] on an older phone or emulator; else clip with a layer and `DstIn` |
 | Design tools export features we refuse, so authors hit build errors | Clear hints per feature (§5 table); the RN assets show the common cases pass |
 | The RN basics session takes the same registry ids | Renumber at the second merge (agreed); ids picked from the top of the range |
-| Draw data parse on the main thread at first draw for a huge SVG | Measure; if over ~4 ms, parse the bundle's SVGs on the I/O thread after the first frame (not before it, so cold start stays the same). **Measured:** a 23 KB SVG takes 6–7 ms on a fresh install, 1.4 ms with AOT code; kept on first draw for now (entry 54, §14). **Phase 4:** draw data of 8 KB or more is read on a background thread after the first frame ([ZnSvgCache.prefetch](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L688)); an SVG drawn before that still reads on first draw |
+| Draw data parse on the main thread at first draw for a huge SVG | Measure; if over ~4 ms, parse the bundle's SVGs on the I/O thread after the first frame (not before it, so cold start stays the same). **Measured:** a 23 KB SVG takes 6–7 ms on a fresh install, 1.4 ms with AOT code; kept on first draw for now (entry 54, §14). **Phase 4:** draw data of 8 KB or more is read on a background thread after the first frame ([ZnSvgCache.prefetch](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L689)); an SVG drawn before that still reads on first draw |
 
 ## 14. As built (phase 1, 2026-11-03)
 
@@ -788,7 +788,7 @@ In the importer ([svg-anim.ts](../compiler/src/svg-anim.ts)):
 ### Speed (Pavan: "your call")
 
 - Draw data of 8 KB or more is read on a background thread after the first frame
-  ([prefetch](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L688)), so a big SVG further down the
+  ([prefetch](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L689)), so a big SVG further down the
   screen doesn't cost a main-thread parse when it first shows. An SVG drawn in the first frame still reads on first
   draw (cold start stays the same, §13).
 - The part transform uses one shared matrix, and the effects reuse their paints, nodes and tiles.
