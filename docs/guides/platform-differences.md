@@ -165,10 +165,10 @@ marked **gap**.
   - `pointerEvents` "none" / "box-only" also stop TextField and OtpInput focus and NativeView touches.
   - A TextField takes taps only in its box (border and padding included) where it is drawn, as on Android. Until
     2026-11-28 iOS also took taps up to about 18 pt past it, so a tap on empty space beside a field focused it. A
-    Switch or Checkbox turns (and shows its halo) only for a finger that goes down in its 48 pt touch area, as
-    Android's 48 dp; until 2026-11-28 iOS also took taps up to about 16 pt past it (SwiftUI's Button). A finger that
-    goes down on it and slides off still turns it at the lift on iOS while it is less than about 70 pt away (as UIKit's
-    buttons; 66 pt past the area did); Android cancels once it leaves the area.
+    Switch or Checkbox turns (and shows its halo) only for a finger that goes down in its 48 pt touch area where it is
+    drawn (turned or scaled too), as Android's 48 dp; until 2026-11-28 iOS also took taps up to about 16 pt past it
+    (SwiftUI's Button). A finger that goes down on it and slides off still turns it at the lift on iOS while it is less
+    than about 70 pt away (as UIKit's buttons; 66 pt past the area did); Android cancels once it leaves the area.
   - A Pressable moved, turned or scaled by `transform` takes taps where it is drawn on both platforms, and its ripple
     moves with it. A Pressable inside it wins taps by its size as drawn.
   - In a see-through screen, touches go to Pressables, Scrolls and Lists, fields, tappable Text, enabled Switch /
