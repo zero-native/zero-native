@@ -239,6 +239,18 @@ internal object ZnOtaInstall {
             }
             val (infoText, info) = readInfo(zf, m, "patch")
             val listedSha = JSONObject(infoText).getJSONObject("files")
+            // A69, as iOS: the listed sizes and SHAs must give the signed bundle SHA right now, before any file is
+            // read, made or written. Else a hostile list (main.hbc at 1.5 GB) is only found in finish, after the patch
+            // step has tried a ByteArray of that size.
+            val signed = HashMap<String, Pair<Long, String>>()
+            for ((name, size) in info.files) {
+                val sha = listedSha.optJSONObject(name)?.optString("sha256", null)
+                    ?: throw ZnOtaError("patch", "${ZnBundles.INFO_FILE} has no sha256 for $name")
+                signed[name] = size to sha
+            }
+            if (bundleSha256(signed) != m.bundleSha256 || info.sha256 != m.bundleSha256) {
+                throw ZnOtaError("patch", "the bundle's files don't match the signed bundle SHA-256")
+            }
             val specs = p.optJSONObject("files") ?: throw ZnOtaError("patch", "$PATCH_FILE has no files")
             val names = specs.keys().asSequence().toSet()
             (names - info.files.keys).firstOrNull()?.let { throw ZnOtaError("patch", "$PATCH_FILE has $it, which ${ZnBundles.INFO_FILE} doesn't list") }
@@ -250,7 +262,7 @@ internal object ZnOtaInstall {
                 val spec = specs.optJSONObject(name) ?: throw ZnOtaError("patch", "$PATCH_FILE: $name isn't an object")
                 val how = listOf("copy", "patch", "zip").filter { spec.has(it) }
                 if (how.size != 1) throw ZnOtaError("patch", "$PATCH_FILE: $name needs one of copy, patch or zip, it has ${how.ifEmpty { listOf("none") }.joinToString()}")
-                val listed = listedSha.getJSONObject(name).getString("sha256")
+                val listed = signed.getValue(name).second
                 val out = File(dest, name).also { it.parentFile!!.mkdirs() }
                 val sha = when (how[0]) {
                     "copy" -> {

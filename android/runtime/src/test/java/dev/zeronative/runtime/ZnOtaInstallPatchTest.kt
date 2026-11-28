@@ -129,14 +129,36 @@ class ZnOtaInstallPatchTest {
 
     @Test
     fun aWrongShaIsRefused() {
-        // The listed SHA of a file isn't what the patch makes.
+        // The listed (signed) SHA of a file isn't what the zip holds: same size, other bytes.
+        refused(patchZip(edit = { it["f/images/b.png"] = "other p".toByteArray() }), "images/b.png doesn't match its SHA-256")
+        // A file list that isn't the signed one: refused before any file is made (A69, as iOS).
         val other = newFiles + ("images/b.png" to "other png".toByteArray())
         val bad = info().also { it.getJSONObject("files").put("images/b.png", JSONObject().put("size", 7).put("sha256", sha("other p".toByteArray()))) }
-        refused(patchZip(infoJson = bad), "images/b.png doesn't match its SHA-256")
+        refused(patchZip(infoJson = bad), "don't match the signed bundle SHA-256")
+        // A file listed with no SHA-256 at all.
+        refused(patchZip(infoJson = info().also { it.getJSONObject("files").put("images/b.png", JSONObject().put("size", 7)) }), "has no sha256 for images/b.png")
         // Every file checks out, but zn-bundle.json's bundle SHA claims another bundle.
         refused(patchZip(infoJson = info(sha = "0".repeat(64))), "don't match the signed bundle SHA-256")
         // The files of another bundle with their own true SHAs: the bundle SHA no longer matches the manifest.
         refused(patchZip(infoJson = info(other, newSha), edit = { it["f/images/b.png"] = "other png".toByteArray() }), "don't match the signed bundle SHA-256")
+    }
+
+    @Test
+    fun aHugeListedSizeIsRefusedBeforeAnythingIsMade() {
+        // A69: a hostile patch zip lists main.hbc at 1.5e9 bytes and its patch header says the same newSize. The list
+        // isn't the signed one, so it is refused right after reading zn-bundle.json: no ~1.5 GB ByteArray, no file written.
+        val huge = 1_500_000_000L
+        val bad = info().also { it.getJSONObject("files").put("main.hbc", JSONObject().put("size", huge).put("sha256", sha(newHbc))) }
+        val hugePatch = hbcPatch.copyOf().also { p -> for (i in 0 until 8) p[8 + i] = (huge shr (8 * i)).toByte() }
+        val dest = File(root, "dest-huge")
+        try {
+            ZnOtaInstall.buildFromPatch(patchZip(infoJson = bad, edit = { it["p/main.hbc"] = hugePatch }), manifest, "sample_11", baseSha, baseOf(baseFiles), dest)
+            fail("should refuse a huge listed size")
+        } catch (e: ZnOtaError) {
+            assertEquals("patch", e.code)
+            assertTrue("\"${e.message}\" should mention the signed bundle SHA", e.message!!.contains("don't match the signed bundle SHA-256"))
+        }
+        assertFalse("nothing is written", dest.exists())
     }
 
     @Test
