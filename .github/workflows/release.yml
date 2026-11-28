@@ -9,10 +9,12 @@
 # Before tagging: `bun run tools/check-release.ts --set <x.y.z>`, commit, push, then tag v<x.y.z> on that commit.
 #
 # The order: `check` (Linux), then `ios` (the Swift package sample built, the plugin package copies made and checked).
-# Neither publishes anything. Only when both pass do the publishing jobs start: npm, maven and plugin-packages, then
-# github-release after all of them. An npm version or a Central release can never be undone, so they wait for every
-# check that can fail before them. The pushed tag is the main repo's SwiftPM release from the start: if a job fails
-# after the tag, the fix ships as the next patch version (docs/releasing.md, "If a release fails partway").
+# Neither publishes anything. Only when both pass do the publishing jobs start: maven and plugin-packages, then npm
+# after maven, then github-release after all of them. An npm version can never be reused, and signed Maven files have
+# not been made before the first release, so npm also waits for maven: a failed Maven upload stops the release while
+# its deployment can still be dropped in the Central Portal and no npm version is used up. The pushed tag is the main
+# repo's SwiftPM release from the start: if a job fails after the tag, the fix ships as the next patch version
+# (docs/releasing.md, "If a release fails partway").
 name: Release
 
 on:
@@ -57,8 +59,10 @@ jobs:
           bun run gen:registry
           git diff --exit-code
 
+  # After maven: a failed Maven upload stops the release before any npm version is used up. In the dry run it waits
+  # for publishToMavenLocal the same way.
   npm:
-    needs: [check, ios]
+    needs: [check, ios, maven]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: ${{ github.event_name == 'push' && 'release' || 'dry-run' }}
@@ -158,8 +162,9 @@ jobs:
           for d in build/plugin-packages/*/; do (cd "$d" && swift package dump-package > /dev/null && echo "ok: $d"); done
 
   # The Firebase and Lottie Swift packages, each in its own repo (tools/make-plugin-packages.ts): committed and tagged
-  # with the same version, after the main tag exists (it does: this run is that tag's). It starts with npm and maven,
-  # after ios.
+  # with the same version, after the main tag exists (it does: this run is that tag's). It starts with maven, after ios.
+  # A re-run is safe: a repo that already has the tag with the same files is skipped, one whose tag has other files
+  # stops the job (a tag is never moved).
   plugin-packages:
     needs: [check, ios]
     runs-on: macos-15
@@ -191,9 +196,20 @@ jobs:
             find "$work" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
             cp -R "$d". "$work/"
             git -C "$work" add -A
+            # Already tagged (a re-run after a part of the release failed): the same files are done, other files stop.
+            if git -C "$work" rev-parse --quiet --verify "refs/tags/v${V}" > /dev/null; then
+              if git -C "$work" diff --cached --quiet "v${V}" --; then
+                echo "zero-native-${name} already has v${V} with these files: skipped"
+                continue
+              fi
+              git -C "$work" diff --cached --stat "v${V}" --
+              echo "::error::zero-native-${name} already has v${V} with other files. A tag is never moved: release the next patch (docs/releasing.md)"
+              exit 1
+            fi
             git -C "$work" commit --quiet -m "zero-native-${name} ${V}" || echo "no change in ${name}"
             git -C "$work" tag "v${V}"
-            git -C "$work" push --quiet origin HEAD:main "v${V}"
+            # --atomic: main and the tag land together or not at all, so a re-run never finds one without the other.
+            git -C "$work" push --quiet --atomic origin HEAD:main "v${V}"
             echo "pushed zero-native-${name} v${V}"
           done
 
