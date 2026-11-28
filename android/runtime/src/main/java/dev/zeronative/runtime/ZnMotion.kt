@@ -672,6 +672,9 @@ internal object ZnMotion : ZnModuleBase("Motion", version = 1) {
         val repeat = c.args.optInt("repeat", 1)
         val reverse = c.args.optBoolean("reverse")
         v.interrupt()
+        // No steps: nothing to play, so it is done now (A34; iOS does the same). A forever loop of no steps never waited,
+        // so it froze the main thread.
+        if (steps.length() == 0) return c.resolve(JSONObject().put("finished", true))
         val seq = ++v.seq
         v.command = c
         v.job = scope.launch {

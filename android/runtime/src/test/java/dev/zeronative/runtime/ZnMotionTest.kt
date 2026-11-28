@@ -295,4 +295,28 @@ class ZnMotionTest {
             watching.clear()
         }
     }
+
+    /** `v.sequence([], { repeat: "forever" })` is done at once (A34): before, the loop never waited and froze the main thread. */
+    @Test(timeout = 5_000)
+    fun anEmptySequenceFinishesAtOnce() {
+        val answers = ArrayList<Any?>()
+        val c = object : ZnCall {
+            override val args = JSONObject("""{"id":961,"steps":[],"repeat":-1}""")
+            override val bytes: ByteArray? = null
+            override val isCancelled = false
+            override fun resolve(value: Any?) { answers.add(value) }
+            override fun resolveBytes(value: Any?, bytes: ByteArray) {}
+            override fun reject(code: String, message: String) { answers.add("$code: $message") }
+            override fun onCancel(block: () -> Unit) {}
+        }
+        ZnMotion.putValue(961, 3f)
+        try {
+            ZnMotion::class.java.getDeclaredMethod("animate", ZnCall::class.java).apply { isAccessible = true }.invoke(ZnMotion, c)
+            assertEquals(1, answers.size)
+            assertEquals(true, (answers[0] as JSONObject).getBoolean("finished"))
+            assertEquals(3f, ZnMotion.value(961).value, 0f)
+        } finally {
+            ZnMotion.dispose(961)
+        }
+    }
 }
