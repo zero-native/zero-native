@@ -16,7 +16,7 @@
 // mailto:, ...) are not fetched. Links inside code spans and fenced code are skipped.
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
+import { join, posix, resolve } from "node:path"
 import { publishable } from "./pack"
 
 const root = resolve(import.meta.dir, "..")
@@ -98,7 +98,8 @@ export function linkProblem(
   try {
     p = decodeURIComponent(p)
   } catch {}
-  const to = p === "" ? file : join(p.startsWith("/") ? "" : dirname(file), p).replace(/^\/+/, "")
+  // Repo paths as git writes them (forward slashes), so posix joins: node's join gives backslashes on Windows.
+  const to = p === "" ? file : posix.join(p.startsWith("/") ? "" : posix.dirname(file), p).replace(/^\/+/, "")
   if (to.startsWith("..")) return "points outside the repo"
   if (!exists(to)) {
     const colon = /^(.*):\d+(-\d+)?$/.exec(to)
@@ -121,7 +122,7 @@ export function trackedPaths(files: string[]): { files: Set<string>; all: Set<st
   const all = new Set<string>([""])
   for (const f of files) {
     all.add(f)
-    for (let d = dirname(f); d !== "." && !all.has(d); d = dirname(d)) all.add(d)
+    for (let d = posix.dirname(f); d !== "." && !all.has(d); d = posix.dirname(d)) all.add(d)
   }
   return { files: new Set(files), all }
 }
