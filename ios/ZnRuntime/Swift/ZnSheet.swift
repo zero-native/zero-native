@@ -3,8 +3,10 @@
 // it stays. Detents "content" (its content's height), "half", "full"; the first is where it opens. A drag that comes
 // to rest on another detent sends onDetentChange with its name (not on open, close, or a spring back to the same one).
 // The sheet card is the Sheet's backgroundColor (white when not written) with its borderRadius on the top corners
-// (iOS's 10 pt when not written; Android's default is 24 dp). The content inside paints the same style again, as on
-// Android.
+// (iOS's 10 pt when not written; Android's default is 24 dp). The content inside paints the same style again, so a
+// see-through backgroundColor looks more solid below the grabber band. Android no longer does (A29, 2026-11-28): its
+// content box leaves out a static backgroundColor, so the card is one even tint there. Logged in
+// docs/guides/platform-differences.md until iOS does the same.
 //
 // UIKit variant: our own sheet in a layer over the full screen (ZnSheetLayer, as Android's), not
 // UISheetPresentationController, whose dismiss blocks every touch for ~0.3 s (2026-11-12). The layer sits in ZnPopups'

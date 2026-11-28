@@ -223,6 +223,9 @@ marked **gap**.
 - **`<Sheet>`:**
   - `backgroundColor` / `borderRadius` colour the whole card, grabber band included, radius on the top corners. Not
     written: white and iOS's 10 pt (Android 24 dp).
+  - A see-through `backgroundColor` (alpha under 1): Android paints it once, so the whole card is one even tint. iOS
+    paints it on the card and again on the content below the grabber band, so that part looks more solid (A29,
+    2026-11-28; iOS to follow). A solid colour looks the same on both.
   - `onDetentChange` fires when a drag rests on another detent; nothing on open, close or a spring back.
   - `<Sheet motion={m}>` gives `m.progress` each frame of the drag, the slides and the close, in the default UIKit
     sheet, a fast flick close included (since 2026-11-25). On iOS it reaches 0 at the safe-area bottom (Android: the
