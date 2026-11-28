@@ -77,9 +77,14 @@ export function ImageViewerScreen(props: ImageViewerScreenProps) {
   // Open: from the thumbnail, or a fade. It waits for the start photo (a cached one loads in a frame or two), else
   // the flight would be over before there is a photo to fly.
   let started = false
+  // The bar (with the X) takes taps only from the moment it starts to show, until close starts (A101). Android hands
+  // taps to a view at any opacity, so the hidden X closed the viewer in the first 0.4 s; iOS skips alpha below 0.01.
+  // A signal, not shown(): reading a motion value in JS would make JS hear it every frame of the flight.
+  const barLive = signal(false)
   const start = () => {
     if (started || closing) return // closed before the photo came: don't open again
     started = true
+    barLive.set(true)
     void shown.to(1, { duration: FLY_MS, easing: "standard" })
   }
   const wait = setTimeout(start, WAIT_MS)
@@ -88,6 +93,7 @@ export function ImageViewerScreen(props: ImageViewerScreenProps) {
   const close = () => {
     if (closing) return
     closing = true
+    barLive.set(false)
     clearTimeout(wait)
     const back = page() === o.index && from ? { duration: FLY_MS, easing: "standard" as const } : { duration: 180, easing: "standard" as const }
     if (!(page() === o.index && from)) flying.set(0) // another photo: fade, don't fly to a thumbnail it isn't
@@ -162,7 +168,7 @@ export function ImageViewerScreen(props: ImageViewerScreenProps) {
         />
       </Column>
       {/* The bar: close and the count, over a dark fade, under the status bar. It fades with the backdrop. */}
-      <Column style={{ position: "absolute", top: 0, start: 0, end: 0, opacity: backdrop, paddingBottom: 24, backgroundColor: "rgba(0,0,0,0.35)" }}>
+      <Column pointerEvents={barLive() ? "auto" : "none"} style={{ position: "absolute", top: 0, start: 0, end: 0, opacity: backdrop, paddingBottom: 24, backgroundColor: "rgba(0,0,0,0.35)" }}>
         <Column style={{ height: env.insets.top }} />
         <Row style={{ height: 56, alignItems: "center", paddingHorizontal: 4 }}>
           {/* Clear of the notch side when turned (the screen is full bleed on every side). */}
