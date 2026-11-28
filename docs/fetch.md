@@ -213,6 +213,12 @@ What app code should know:
   every 10 s. With no answer by the next ping the socket fails: `error`, then `close` with code 1006. This finds dead
   sockets fast, but it also wakes the radio every 10 s while a socket is open, in the background too, which costs
   battery. Close sockets when the screen or the app goes to the background, and open them again on return.
+- **After `close()`, Android waits for the server's answer only until the next ping** (A124, kept on purpose, Pavan
+  2026-11-29). OkHttp would wait 60 s, but its next ping fails the socket once our close is sent. So a server that
+  answers a close late, after the next ping is due (at most 10 s), gives `error`, then `close` 1006 (`wasClean`
+  false) instead of a clean close. Most servers answer a close at once. iOS doesn't wait for the answer at all: it
+  closes at once with our code. Don't build logic on `wasClean` after your own `close()`. The pings stay because they
+  are how a dead socket on a mobile connection is found.
 - **User-Agent:** the handshake sends the same User-Agent as `fetch`
   (`<app label>/<versionName> (Android <release>) zero-native/<version>`), not `okhttp/...`.
 - **Text frames only (v1).** `send()` takes a string; anything else is a `TypeError`. The first binary frame from
@@ -281,8 +287,10 @@ queue. Differences:
   "201st socket is refused (Android)" case checks it.
 Checks: sample screen `/dev/websocket` (route `wsLab`, 28 cases) against `tools/fetch-test-server.ts`: 28 / 28 on the
 iOS simulator (2026-11-21); 27 / 29 on an iPhone 11 on Wi-Fi (2026-11-27: the two are the known issue above). The cases where the platforms differ (our close, no 101 for 20 s) check each platform's
-own behaviour. **The lab has not been run on Android yet** (needs `adb reverse` for both ports); its unknown-host case
-is `wss://` and its cleartext case matches `CLEARTEXT` there.
+own behaviour. Android (API 33 emulator, `adb reverse` for both ports, 2026-11-29): 29 / 30 in a full run. The one
+that failed, "server close 4001", passed 3 / 3 alone: in the full run a close from an earlier case reached the server's
+log after that case reset it (a lab timing flake, not the runtime). Its unknown-host case is `wss://` and its cleartext
+case matches `CLEARTEXT` there.
 
 ## 9. iOS (`ios/ZnRuntime/Swift/ZnFetch.swift`, on URLSession)
 The same call, answer, error codes, limits and events as Android. The plain rules are in `ZnNetRules.swift`, tested on

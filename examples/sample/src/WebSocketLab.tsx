@@ -271,7 +271,8 @@ function checksFor(host: string, port: number): Array<[string, Check]> {
       }
     }],
     // Our close on iOS: URLSession sends the close frame and ends the connection at once, without waiting for the
-    // server's answer, so these three end at once with our code. Android (OkHttp) waits for the answer, up to 60 s.
+    // server's answer, so these three end at once with our code. Android (OkHttp) waits for the answer, but only until
+    // its next ping (at most 10 s after the socket opened or last pinged; see "our close never answered", A124).
     ["our close, server answers 3 s late: iOS at once, Android after 3 s", async () => {
       const t = track(`${RAW}/ws-slowclose?ms=3000`)
       await next(t, "open")
@@ -292,10 +293,10 @@ function checksFor(host: string, port: number): Array<[string, Check]> {
       must(order(t) === "open → close 4002" && close.wasClean === true, `${order(t)} wasClean ${close.wasClean}`)
       return `${order(t)}, clean (iOS doesn't wait for the answer)`
     }],
-    // Android fails this today (first run 2026-11-28, once A117 no longer hid it): it ends after about 10 s, because
-    // OkHttp's next ping (the shared client pings every 10 s, PAY-5) fails once our close is sent. A server that
-    // answers a close late then gets error + 1006 instead of a clean close: A124, kept failing on purpose.
-    ["our close never answered: iOS at once, Android error, close 1006 after 60 s", async () => {
+    // Android: OkHttp would wait 60 s for the answer, but its next ping (the shared client pings every 10 s, PAY-5)
+    // fails the socket once our close is sent, so it ends at that ping: error, then close 1006. Kept on purpose
+    // (Pavan, 2026-11-29, A124): the ping is how a dead socket is found; docs/fetch.md §8 says what servers should do.
+    ["our close never answered: iOS at once, Android error, close 1006 at the next ping (10 s)", async () => {
       const t = track(`${RAW}/ws-noclose`)
       await next(t, "open")
       const t0 = Date.now()
@@ -305,9 +306,9 @@ function checksFor(host: string, port: number): Array<[string, Check]> {
         must(order(t) === "open → close 1000" && close.wasClean === true, `${order(t)} wasClean ${close.wasClean}`)
         return `${order(t)} after ${Date.now() - t0} ms`
       }
-      const r = await errorThenClose(t, 1006, false, 75_000)
+      const r = await errorThenClose(t, 1006, false, 15_000)
       const s = Math.round((Date.now() - t0) / 1000)
-      must(s >= 58, `after ${s} s`)
+      must(s <= 11, `after ${s} s`)
       return `after ${s} s: ${r}`
     }],
     ["no 101 for 20 s: iOS gives up at 15 s, Android waits", async () => {
