@@ -31,8 +31,9 @@ would also need `ORG_GRADLE_PROJECT_signingInMemoryKeyId`.
 on the current versions: the checks and tests, `npm publish --dry-run` of all 25 packages, `publishToMavenLocal` (it
 counts 20 artifacts), the Swift package sample built for the simulator and an iPhone, and the plugin package copies
 made and checked. Nothing is uploaded, pushed or tagged, and no secret is used. The dry run checks the version the
-packages have, `0.0.0` between releases, so it skips the checks that only a real version needs (below) and the wait
-for Maven Central.
+packages have. Before the first release that is `0.0.0`, so it skips the checks that only a real version needs (below);
+after a release it is that release's version, which passes them. A dry run never waits for Maven Central: it isn't a
+tag.
 
 **The release:**
 
@@ -44,7 +45,7 @@ for Maven Central.
 
    In the same commit, change CHANGELOG.md's heading `## 0.1.0 (unreleased)` to the release date:
    `## 0.1.0 (YYYY-MM-DD)`. The release notes take that section, and the release check stops a version that has no
-   section with text in it, or whose heading still says "unreleased" (the dry run's `0.0.0` needs neither).
+   section with text in it, or whose heading has no such date (still "unreleased", say). `0.0.0` needs neither.
 
 2. Check it's ready (the workflow checks again):
 
@@ -128,8 +129,10 @@ SHA-256 pinned in `tools/fetch-hermes-apple.ts`), only its iOS device and simula
 19.3 MB for all of Meta's), zero-native's privacy manifest in each slice, and Hermes's MIT `LICENSE`. The
 XCFramework is code-signed with zero-native's Apple Distribution certificate. `tools/make-hermes-zip.ts` makes it.
 
-**When:** once now, and again each time Hermes is upgraded. An upgrade changes all of these together, because the
-bytecode compiler, the JSI headers, `libjsi.so` and the engine must come from one release:
+**When:** once now, and again each time Hermes is upgraded. Every run that isn't a dry run publishes the next
+`-signed.<n>` release, whose tag can never be moved or deleted, even when nothing changed: run it only for a new
+Hermes, a new certificate or a fix to the zip. An upgrade changes all of these together, because the bytecode
+compiler, the JSI headers, `libjsi.so` and the engine must come from one release:
 - `VERSION` and the two hashes in `tools/fetch-hermes-apple.ts`;
 - `hermes-android` in `android/runtime/build.gradle.kts`;
 - `hermes-compiler` in `package.json` and `tools/package.json`, then `bun install` and commit `bun.lock` (CI installs
@@ -262,7 +265,7 @@ the repo or a chat.
    gh release download hermes-260318099.0.5-signed.1 --repo zero-native/zero-native -p hermesvm.xcframework.zip -D "$d"
    ditto -x -k "$d/hermesvm.xcframework.zip" "$d/x"
    codesign --verify --strict --verbose=2 "$d/x/hermesvm.xcframework"
-   codesign -dv "$d/x/hermesvm.xcframework" 2>&1 | grep -E '^(Authority|TeamIdentifier|Timestamp)='
+   codesign -dvv "$d/x/hermesvm.xcframework" 2>&1 | grep -E '^(Authority|TeamIdentifier|Timestamp)='
    ```
 
    It should say "valid on disk", `Authority=Apple Distribution: ...`, the team id and a timestamp.

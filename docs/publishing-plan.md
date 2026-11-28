@@ -343,7 +343,7 @@ CHANGELOG.md checks, and `--set` to write a version), `tools/publish-npm.ts` (de
 1. **check** (Linux): `bun install --frozen-lockfile`, `bun run sample:js`, `bun run test`, the version script (§6).
    On a pushed tag (`--from-tag`) the version script refuses `0.0.0`. For any version but `0.0.0` it also wants
    `Package.swift` on a signed Hermes release (`hermes-<version>-signed.<n>`) and the version's CHANGELOG section,
-   with text and a dated heading, not "(unreleased)". The dry run's `0.0.0` skips those.
+   with text and a heading dated `(YYYY-MM-DD)`, not "(unreleased)". The dry run's `0.0.0` skips those.
 2. **npm** (Linux, environment `release`, after check, ios and maven): it waits for maven because an npm version can
    never be used again and the dry run never signs or uploads to Central. On a tag it then waits until Maven Central
    serves `io/github/zero-native/runtime/<version>/runtime-<version>.pom` (asked every 60 s, for up to 120 minutes),
@@ -414,8 +414,8 @@ Developer team of Pavan's company, with an Apple Distribution certificate. A sig
 new Hermes release (`hermes-<version>-signed.<n>`) and a new url and checksum in `Package.swift`, which 0.1.0 ships.
 
 **Decided 2026-11-29:** `bunx @zeronative/cli new` is built before 0.1.0. The release workflow refuses a CHANGELOG
-heading still "(unreleased)", refuses `0.0.0` from a tag, and starts plugin-packages and npm only after maven, npm
-also waiting until Maven Central has the runtime (§7).
+heading with no release date (still "(unreleased)", say), refuses `0.0.0` from a tag, and starts plugin-packages and
+npm only after maven, npm also waiting until Maven Central has the runtime (§7).
 
 The rest of this plan assumes one version for everything from 0.1.0 (§6), SwiftPM only (§5.4), Bun only for 0.x, and
 a release that a maintainer approves (§7).

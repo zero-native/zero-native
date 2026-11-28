@@ -1,9 +1,10 @@
-# The Hermes zip for the Swift package (docs/releasing.md, "Hermes for the Swift package"). Run by hand from main, once
-# per Hermes version: Actions → Hermes release → Run workflow. It makes the zip (tools/make-hermes-zip.ts) with the
-# XCFramework code-signed, builds the package sample against it, puts it on a draft GitHub Release named
-# hermes-<version>-signed.<n>, downloads it back and checks the checksum, and only then publishes the release. The
-# summary has the url and checksum for Package.swift. It never replaces a release or reuses a tag: apps that resolved
-# the package hold its checksum.
+# The Hermes zip for the Swift package (docs/releasing.md, "Hermes for the Swift package"). Run by hand from main:
+# Actions → Hermes release → Run workflow. Every run but a dry run publishes the next hermes-<version>-signed.<n>,
+# whose tag can never move or go, so run it only for a new Hermes, a new certificate or a fix to the zip. It makes
+# the zip (tools/make-hermes-zip.ts) with the XCFramework code-signed, builds the package sample against it, puts it
+# on a draft GitHub Release of that name, downloads it back and checks the checksum, and only then publishes the
+# release. The summary has the url and checksum for Package.swift. It never replaces a release or reuses a tag: apps
+# that resolved the package hold its checksum.
 #
 # Signing (docs/releasing.md, "Signing"): the job runs in the `apple-signing` environment (a required reviewer, main
 # only), whose secrets APPLE_SIGNING_CERT_P12_BASE64 and APPLE_SIGNING_CERT_PASSWORD hold the Apple Distribution
