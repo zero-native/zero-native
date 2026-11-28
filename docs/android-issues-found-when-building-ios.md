@@ -682,14 +682,14 @@ Each entry says:
 
 ## A46. A raw motion value in a `<Text>` prints control characters (from iOS work, Motion)
 - **Status:** fixed on Android 2026-11-28 (d3dad69): native display() shows nothing for a raw motion value (unit test). **But** on the API 33 emulator `<Text>{t}</Text>` with a timeline still shows 'function read() { [bytecode] }' with no warning: JS turns the motion value (a function) into text before native sees it, so the fix is never reached. Needs a look at how a motion value in a Text child is sent from JS (packages/core), and what iOS shows. *(Earlier: open, minor.)*
-  **iOS 2026-11-28:** iOS shows the same 'function read() { [bytecode] }' (simulator "zn g3 b", /dev/motion/bindings
-  g), testID raw-motion, label read by a UI test probe). Same JS path on both: the compiler turns `<Text>{t}</Text>` into
+  **iOS 2026-11-28:** iOS shows the same 'function read() { [bytecode] }' (simulator "zn g3 b", /dev/motion/bindings g),
+  testID raw-motion, label read by a UI test probe). Same JS path on both: the compiler turns `<Text>{t}</Text>` into
   `slot(i, s, () => str(t))`, and core `str()` (packages/core/src/view.ts) only knows `v.format()` labels, so a motion
   value (a function) goes through `String(v)`. A bun probe of `slot(() => str(t))` sends the function's source as the
-  patch, while `slot(() => t)` sends "\u0000m<id>". So neither native fix is reached; iOS needs no change. Fix in core
-  (shared, not done here): `str()` turns a motion value into "" (or its "\u0000m<id>" ref) and logs once "use
-  v.format()", with a test in packages/core/test/motion.test.ts. The lab comment at MotionBindingsLab g) ("shows
-  nothing (as on iOS)") is true only after that fix.
+  patch (under Hermes that source reads 'function read() { [bytecode] }'), while `slot(() => t)` sends "\u0000m100". So
+  neither native fix is reached; iOS needs no change. Fix in core (shared, not done here): `str()` turns a motion value
+  into "" (or its "\u0000m<id>" ref) and logs once "use v.format()", with a test in packages/core/test/motion.test.ts.
+  The lab comment at MotionBindingsLab g) ("shows nothing (as on iOS)") is true only after that fix.
 - **Problem:** `ZnRenderer.kt` ~1322 (`display`): a "\u0000m<id>" string (a motion value put in a Text without
   `format`) is drawn as is. iOS shows "".
 - **Fix:** show "" for such a string (and maybe a debug warning to use `v.format()`).
@@ -1217,27 +1217,30 @@ Each entry says:
 
 ## A120. pan.snapTo() sends no settle event, so onSettle never runs (found on Android)
 - **Status:** open. Found on the API 33 emulator 2026-11-28; the 77314e5 code is the same (not from the fixes).
+  iOS 2026-11-28: the same on iOS (snapTo sends no `end` and no `settle`); Pavan to choose (a) or (b) below.
 - **Problem:** MotionCardsLab's like and skip buttons call `snapTo('right' / 'left')`. The card flies off, but no
   `settle` event comes, so onSettle (which counts and brings the next card) never runs: Liked / Skipped stay 0 and more
   taps do nothing until a restart. A flick that ends on the same anchor does send settle.
 - **Check:** cards lab, tap the heart: "Liked 1" and the next card. Compare with iOS (does iOS send settle for snapTo?).
 - **iOS 2026-11-28:** the same on iOS (simulator "zn g3 b", UI test probe with logs added to the lab for the run only).
-  Tap the heart: the card flies off to the right, "Liked 0 · Skipped 0" stays, no next card; the skip button then
-  flies it to the left, still 0. JS gets only snapTo's answer `{"finished":true}`: no `end`, no `settle`. A finger
-  flick right on a fresh open gets `end` (anchor "right") and `settle` (anchor "right"), "Butter Chicken Thali" goes
-  and the next card comes. The code matches Android: ZnGesture.swift `snapTo` resolves the promise only, as
-  ZnGesture.kt `snapTo`. Two more paths end on an anchor with no `settle` on both platforms: the accessibility
-  "swipe" action (ZnAccessibility.swift `go`, ZnGesture.kt ~1648: it sends `end` with the anchor), so the cards stall
-  under VoiceOver / TalkBack too; and a pan with `withParent: "after-edge"` released after its list (ZnGestureHub.swift
-  `release`, ZnGesture.kt ~1713). The docs say only "onSettle: after the spring to an anchor ends" (motion.ts,
-  docs/motion.md), which reads as covering snapTo. Options: (a) native sends `settle` whenever the pan comes to rest on
-  an anchor (snapTo, accessibility action, after-edge release), both platforms; (b) keep snapTo silent, document "a
-  snapTo answers by its promise, not onSettle", and fix the lab to count in `.then`; still give the accessibility
-  action a `settle`. Recommendation: (a). iOS not changed, waiting for the choice.
+  Tap the heart: the card flies off to the right, "Liked 0 · Skipped 0" stays, no next card; the skip button then flies
+  it to the left, still 0. JS gets only snapTo's answer `{"finished":true}`: no `end`, no `settle`. A finger flick right
+  on a fresh open gets `end` (anchor "right") and `settle` (anchor "right"), so onSettle runs, and "Butter Chicken
+  Thali" goes (the probe did not read "Liked 1" or the next card after the flick). The code matches Android:
+  ZnGesture.swift `snapTo` resolves the promise only, as ZnGesture.kt `snapTo`. Two more paths end on an anchor with no
+  `settle` on both platforms: the accessibility "swipe" action (ZnAccessibility.swift `go`, ZnGesture.kt ~1648: it sends
+  `end` with the anchor), so the cards stall under VoiceOver / TalkBack too; and a pan with `withParent: "after-edge"`
+  released after its list (ZnGestureHub.swift `release`, ZnGesture.kt ~1713). The docs say only "onSettle: after the
+  spring to an anchor ends" (motion.ts, docs/motion.md), which reads as covering snapTo. Options: (a) native sends
+  `settle` whenever the pan comes to rest on an anchor (snapTo, accessibility action, after-edge release), both
+  platforms; (b) keep snapTo silent, document "a snapTo answers by its promise, not onSettle", and fix the lab to count
+  in `.then`; still give the accessibility action a `settle`. Recommendation: (a). iOS not changed, waiting for the
+  choice.
 
 ## A121. ImpressionsLab: clip-40 counts, but the lab says it never should
 - **Status:** open, check (the lab or the code is wrong). Seen on every run on the API 33 emulator 2026-11-28, before
-  and after the fixes.
+  and after the fixes. iOS 2026-11-28: clip-40 never counts on iOS, as the lab says; Android likely lays the 100 tall
+  card out 40 tall (a layout difference, not impressions), see the iOS note below.
 - **Problem:** on a cold open the first batch has clip-40 ('imp-lab +tab-a,clip-40,...'). The lab says clip-40 (40% of
   the row visible, threshold 0.5) must never count.
 - **Check:** compare with iOS. If iOS does not count it, Android's visible fraction for a clipped row is wrong.
