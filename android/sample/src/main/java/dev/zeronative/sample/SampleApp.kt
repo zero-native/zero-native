@@ -88,6 +88,8 @@ class SampleApp : Application() {
         // OTA updates from the update server on this computer (`bun run updates:server`, or the old reference server
         // `bun run ota serve`, reached over `adb reverse tcp:8790 tcp:8790`), staging channel, signed with the sample's
         // key (the private key stays in ~/.zero-native/keys). A real app uses its HTTPS server and a main + backup key.
+        val keepOnReinstall = BuildConfig.DEBUG && systemProperty("debug.zn.ota_keep_on_reinstall") == "1"
+        if (keepOnReinstall) Log.w("zn-sample", "OTA keeps downloaded bundles after a reinstall (debug.zn.ota_keep_on_reinstall)")
         ZnOta.configure(this, ZnOta.Config(
             server = "http://127.0.0.1:8790",
             channel = "staging",
@@ -98,7 +100,9 @@ class SampleApp : Application() {
             // 800 ms the launch gate waits for the check: give the debug sample more, so the gate can be tried.
             launchDecisionMs = if (BuildConfig.DEBUG) 2_500L else 800L,
             // A new debug APK runs its own JS, not a bundle the older APK downloaded (A122). Release builds ignore it.
-            dropDownloadedOnDebugReinstall = true,
+            // `adb shell setprop debug.zn.ota_keep_on_reinstall 1` turns it off, as in a release build (matrix case
+            // apk-newer: it checks the clean-up that runs on every Play update). Reset with `... ota_keep_on_reinstall 0`.
+            dropDownloadedOnDebugReinstall = !keepOnReinstall,
             // Every update outcome (rollbacks and blocked bundles too): where an app would log to Crashlytics, e.g.
             // recordException for a serious one. The sample only logs it.
             onReport = { r -> Log.println(if (r.serious) Log.WARN else Log.INFO, "zn-sample", "onReport $r (serious=${r.serious})") },

@@ -9,7 +9,7 @@
 // `.zn-ota-test/` (its own bundles and telemetry, signed with the sample's key from ~/.zero-native/keys; never the
 // real `.zn-ota-store`), the sample's sources for a moment (each test bundle is a small change, put back right after
 // its build; a backup in `.zn-ota-test/sources-backup` is put back at the next run if this one was killed), and two
-// phone settings put back at the end (screen timeout, debug.zn.ota_free_bytes). Ports: 8790 (a fault proxy the phone
+// phone settings put back at the end (screen timeout, the debug.zn.* properties). Ports: 8790 (a fault proxy the phone
 // talks to, over `adb reverse`) and 8791 (the reference server). Needs the phone unlocked; debug builds only
 // (Device.crash and DebugWakeProvider).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
@@ -1051,12 +1051,19 @@ const cases: Case[] = [
       run(["bun", "run", "examples/sample/build.ts", "--serial", "50"])
       apkSerialChanged = true
       gradle(":sample:assembleDebug")
-      check(adb("install", "-r", apk).includes("Success"), "install of the serial-50 APK failed")
-      await launch()
-      await expectLog(/running bundle sample_50@/)
-      const line = await expectLog(/new APK: \d+ bundle\(s\) that no longer fit/)
-      await expectLog(/check staging: NONE APK_NEWER/)
-      return line
+      // The sample's debug-only drop of downloaded bundles (A122) is turned off here, as in a release build: else it
+      // empties bundles/ first and the clean-up below (it runs on every Play update) has nothing to delete.
+      shell("setprop", "debug.zn.ota_keep_on_reinstall", "1")
+      try {
+        check(adb("install", "-r", apk).includes("Success"), "install of the serial-50 APK failed")
+        await launch()
+        await expectLog(/running bundle sample_50@/)
+        const line = await expectLog(/new APK: [1-9]\d* bundle\(s\) that no longer fit/)
+        await expectLog(/check staging: NONE APK_NEWER/)
+        return line
+      } finally {
+        shell("setprop", "debug.zn.ota_keep_on_reinstall", "0")
+      }
     },
   },
   {
@@ -1190,6 +1197,7 @@ async function main() {
     console.log("• putting things back…")
     shell("setprop", "debug.zn.ota_free_bytes", "0")
     shell("setprop", "debug.zn.launch_result_delay_ms", "0")
+    shell("setprop", "debug.zn.ota_keep_on_reinstall", "0")
     if (/^\d+$/.test(timeout)) shell("settings", "put", "system", "screen_off_timeout", timeout)
     adb("reverse", "--remove", `tcp:${PORT}`)
     proxy?.stop(true)
