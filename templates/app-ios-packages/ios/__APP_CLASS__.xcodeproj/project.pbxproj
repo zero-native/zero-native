@@ -111,7 +111,12 @@
 			mainGroup = BDA71972676DED1E699A14BA;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				<!-- zn:checkout -->
 				0C3C269E5CA0FDF4924065CB /* XCLocalSwiftPackageReference "__ZN_DIR_SUB__" */,
+				<!-- /zn:checkout -->
+				<!-- zn:npm -->
+				0C3C269E5CA0FDF4924065CB /* XCRemoteSwiftPackageReference "zero-native" */,
+				<!-- /zn:npm -->
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 693D1CFC2C21B3F9FB21479F /* Products */;
@@ -265,16 +270,33 @@
 		};
 /* End XCConfigurationList section */
 
+<!-- zn:checkout -->
 /* Begin XCLocalSwiftPackageReference section */
 		0C3C269E5CA0FDF4924065CB /* XCLocalSwiftPackageReference "__ZN_DIR_SUB__" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = "__ZN_DIR_SUB__";
 		};
 /* End XCLocalSwiftPackageReference section */
+<!-- /zn:checkout -->
+<!-- zn:npm -->
+/* Begin XCRemoteSwiftPackageReference section */
+		0C3C269E5CA0FDF4924065CB /* XCRemoteSwiftPackageReference "zero-native" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "__ZN_PACKAGE_URL__";
+			requirement = {
+				kind = exactVersion;
+				version = __ZN_VERSION__;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+<!-- /zn:npm -->
 
 /* Begin XCSwiftPackageProductDependency section */
 		23D9BF6D737889F87380DCBC /* ZnRuntime */ = {
 			isa = XCSwiftPackageProductDependency;
+			<!-- zn:npm -->
+			package = 0C3C269E5CA0FDF4924065CB /* XCRemoteSwiftPackageReference "zero-native" */;
+			<!-- /zn:npm -->
 			productName = ZnRuntime;
 		};
 /* End XCSwiftPackageProductDependency section */

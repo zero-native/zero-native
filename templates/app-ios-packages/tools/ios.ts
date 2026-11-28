@@ -1,6 +1,12 @@
 // Builds the app for the iOS simulator, installs it on the booted simulator and starts it with its console attached.
+<!-- zn:checkout -->
 // The iOS host is a plain Xcode project (ios/__APP_CLASS__.xcodeproj) on zero-native's Swift package, from the
-// checkout below (until the packages are published). Needs Xcode 26 and a booted simulator (open -a Simulator).
+// checkout below. Needs Xcode 26 and a booted simulator (open -a Simulator).
+<!-- /zn:checkout -->
+<!-- zn:npm -->
+// The iOS host is a plain Xcode project (ios/__APP_CLASS__.xcodeproj) on zero-native's Swift package, which Xcode
+// downloads from GitHub at the tag v__ZN_VERSION__. Needs Xcode 26 and a booted simulator (open -a Simulator).
+<!-- /zn:npm -->
 //
 //   bun run ios                                 JS, build, install, launch
 //   bun run ios --build-only                    JS and build only (CI)
@@ -8,12 +14,19 @@
 //   bun run ios --link __APP_NAME__://app/about?from=link   then open this link in the app (iOS asks "Open in ...?" first)
 //
 // You can also open ios/__APP_CLASS__.xcodeproj in Xcode (after `bun run app:js:ios`) and press Run.
+<!-- zn:checkout -->
 import { existsSync } from "node:fs"
 import { join, resolve } from "node:path"
+<!-- /zn:checkout -->
+<!-- zn:npm -->
+import { join } from "node:path"
+<!-- /zn:npm -->
 
 const root = join(import.meta.dir, "..")
+<!-- zn:checkout -->
 /** The zero-native checkout (the same folder as package.json, android/gradle.properties and the Xcode project name). */
 const zn = resolve(root, "__ZN_DIR__")
+<!-- /zn:checkout -->
 const project = join(root, "ios/__APP_CLASS__.xcodeproj")
 const scheme = "__APP_CLASS__"
 const derived = join(root, "ios/build")
@@ -38,12 +51,17 @@ function must(cmd: string[], quietFilter?: RegExp) {
   }
 }
 
+<!-- zn:checkout -->
 if (!existsSync(join(zn, "Package.swift"))) {
   console.error(`No zero-native at ${zn}. Change the path in tools/ios.ts, package.json, android/gradle.properties and the Xcode project's package.`)
   process.exit(1)
 }
 // Hermes: the Swift package downloads its zip from zero-native's GitHub Release (Package.swift), or uses the
 // checkout's own copy when one was fetched (bun run tools/fetch-hermes-apple.ts release).
+<!-- /zn:checkout -->
+<!-- zn:npm -->
+// Hermes: the Swift package downloads its zip from zero-native's GitHub Release (its Package.swift).
+<!-- /zn:npm -->
 must(["bun", "run", "app:js:ios"])
 
 // On a CI machine (CI is set) the app isn't signed at all, as zero-native's own CI builds its sample.

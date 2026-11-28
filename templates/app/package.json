@@ -3,18 +3,38 @@
   "private": true,
   "type": "module",
   "scripts": {
+    <!-- zn:checkout -->
     "app:js": "bun run __ZN_DIR__/tools/zn-build.ts app --name __APP_NAME__ --assets android/app/src/main/assets",
     "app:js:ios": "bun run __ZN_DIR__/tools/zn-build.ts app --name __APP_NAME__ --assets ios/bundle",
+    <!-- /zn:checkout -->
+    <!-- zn:npm -->
+    "app:js": "zn build app --name __APP_NAME__ --assets android/app/src/main/assets",
+    "app:js:ios": "zn build app --name __APP_NAME__ --assets ios/bundle",
+    <!-- /zn:npm -->
     "android": "bun run app:js && cd android && ./gradlew :app:installDebug",
     "ios": "bun run tools/ios.ts",
+    <!-- zn:checkout -->
     "dev": "bun run __ZN_DIR__/tools/zn-dev.ts app --name __APP_NAME__",
+    <!-- /zn:checkout -->
+    <!-- zn:npm -->
+    "dev": "zn dev app --name __APP_NAME__",
+    <!-- /zn:npm -->
     "typecheck": "tsc -p app"
   },
   "dependencies": {
+    <!-- zn:checkout -->
     "@zeronative/core": "link:__ZN_DIR__/packages/core",
     "@zeronative/ui": "link:__ZN_DIR__/packages/ui"
+    <!-- /zn:checkout -->
+    <!-- zn:npm -->
+    "@zeronative/core": "__ZN_VERSION__",
+    "@zeronative/ui": "__ZN_VERSION__"
+    <!-- /zn:npm -->
   },
   "devDependencies": {
+    <!-- zn:npm -->
+    "@zeronative/cli": "__ZN_VERSION__",
+    <!-- /zn:npm -->
     "typescript": "5.9.3"
   }
 }
