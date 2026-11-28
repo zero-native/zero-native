@@ -27,4 +27,24 @@ class ZnPropsPackTest {
         assertNull(parseHitSlop("0,0,0,0")) // nothing to add
         assertNull(parseHitSlop("1,2,3")) // not the compiler's form
     }
+
+    /** One Text node with [props] written in the template. */
+    private fun textSpec(props: Map<Int, Any?>): ZnNodeSpec = ZnTemplate(RawTemplate(
+        component = intArrayOf(Registry.Component.TEXT),
+        parent = intArrayOf(-1),
+        props = arrayOf(props),
+        slots = emptyList(),
+        events = emptyList(),
+    )).nodes[0]
+
+    @Test
+    fun aFontScaleCapOfZeroOrLessIsNoCap() {
+        // A49: as iOS and RN's maxFontSizeMultiplier, 0 or less means no cap (before, 0 drew the text at size 0).
+        assertEquals(1f, textSpec(mapOf(Registry.Prop.MAX_FONT_SCALE to 0.0)).fontScaleCap(1.3f), 0f)
+        assertEquals(1f, textSpec(mapOf(Registry.Prop.MAX_FONT_SCALE to -1.0)).fontScaleCap(1.3f), 0f)
+        // A real cap still brings the phone's 1.3 down to 1.2, and does nothing below it.
+        assertEquals(1.2f / 1.3f, textSpec(mapOf(Registry.Prop.MAX_FONT_SCALE to 1.2)).fontScaleCap(1.3f), 1e-6f)
+        assertEquals(1f, textSpec(mapOf(Registry.Prop.MAX_FONT_SCALE to 1.2)).fontScaleCap(1.0f), 0f)
+        assertEquals(1f, textSpec(emptyMap()).fontScaleCap(1.3f), 0f)
+    }
 }

@@ -298,6 +298,11 @@ export function TextPolishLinesLabScreen() {
       <Text testID="tp-lines0" numberOfLines={0} fontSize={14} color={c.ink} style={{ width: 200, backgroundColor: "#E0E7FF" }}>
         numberOfLines zero means no limit, so this sentence wraps over several lines.
       </Text>
+      {/* A49: maxFontScale 0 or less is no cap too (RN's maxFontSizeMultiplier): with the phone's font size above 1.0
+          these draw as big as the uncapped line, not at size 0. */}
+      <Text testID="tp-cap-none" fontSize={14} color={c.ink}>No cap</Text>
+      <Text testID="tp-cap-zero" maxFontScale={0} fontSize={14} color={c.ink}>Cap zero</Text>
+      <Text testID="tp-cap-negative" maxFontScale={-1} fontSize={14} color={c.ink}>Cap minus one</Text>
     </Column>
   )
 }

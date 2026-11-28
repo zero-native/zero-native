@@ -439,7 +439,8 @@ class ZnNodeSpec internal constructor(
      * reached). Sizes in sp already include the phone's scale, so capping multiplies them by this.
      */
     fun fontScaleCap(fontScale: Float): Float {
-        val max = maxFontScale ?: return 1f
+        // A cap of 0 or less is no cap, as on iOS and RN's maxFontSizeMultiplier (A49: 0 drew the text at size 0).
+        val max = maxFontScale?.takeIf { it > 0f } ?: return 1f
         return if (fontScale > max && fontScale > 0f) max / fontScale else 1f
     }
 
