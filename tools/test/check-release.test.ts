@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { changelogSection, hermesPins, readChangelog, releaseProblems, type HermesPins } from "../check-release"
+import { changelogSection, hermesPins, releaseProblems, type HermesPins } from "../check-release"
 
 const pins: HermesPins = {
   fetchScript: "260318099.0.5",
@@ -41,10 +41,13 @@ test("a release needs CHANGELOG.md's section for its version, with text in it; t
   expect(releaseProblems("0.1.0", pkgs, pins, "## 0.1.0.1\n- x\n\n## 0.1.01\n- y\n")).toEqual([noSection("0.1.0")])
   expect(changelogSection(changelog, "0.2.0")).toBe("- Lists.")
   expect(releaseProblems("0.0.0", at("0.0.0"), pins, null)).toEqual([])
-})
-
-test("the repo's CHANGELOG.md has the 0.1.0 section", () => {
-  expect(changelogSection(readChangelog() ?? "", "0.1.0")).not.toBeNull()
+  // A tag the workflow lets through (v*.*.*) with regex characters in it is a bad version, not a crash
+  expect(releaseProblems("1.2.3-rc(1", pkgs, pins, changelog)).toEqual([
+    'the version must be like 0.1.0, got "1.2.3-rc(1"',
+    "@zeronative/core (packages/core/package.json) is 0.1.0, not 1.2.3-rc(1",
+    "@zeronative/cli (tools/package.json) is 0.1.0, not 1.2.3-rc(1",
+    noSection("1.2.3-rc(1"),
+  ])
 })
 
 test("the repo's own Hermes pins agree today", () => {

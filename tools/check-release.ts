@@ -50,7 +50,7 @@ export function hermesPins(file: (f: string) => string = read): HermesPins {
  */
 export function changelogSection(changelog: string, version: string): string | null {
   const lines = changelog.split(/\r?\n/)
-  const heading = new RegExp(`^## ${version.replace(/\./g, "\\.")}(\\s|$)`)
+  const heading = new RegExp(`^## ${version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`)
   const start = lines.findIndex((l) => heading.test(l))
   if (start < 0) return null
   const rest = lines.slice(start + 1)
