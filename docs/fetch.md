@@ -274,8 +274,11 @@ queue. Differences:
   `Expected HTTP 101 response but was '401 Unauthorized'`), or have the server wait a moment (100–200 ms) after the
   handshake before it sends a close. An own RFC 6455 client on `NWConnection` that keeps them (as RN's SocketRocket
   and Flutter's dart:io do) is on the branch `ios-websocket-nwconnection`, waiting for an Autobahn run.
-- Many sockets to one host: no limit (80 at once seen; URLSession doesn't count WebSocket tasks against
-  `httpMaximumConnectionsPerHost`, and ours is set high anyway). Android has none either.
+- Many sockets to one host: no limit on iOS (80 at once seen; URLSession doesn't count WebSocket tasks against
+  `httpMaximumConnectionsPerHost`, and ours is set high anyway). Android has no limit per host, but at most 200 sockets
+  open at once in all (A126: OkHttp keeps one thread per open socket). One more is refused: JS gets `error`, then
+  `close` 1006 (`wasClean` false), as a browser does at its own limit; logcat (tag `zn`) says so once. The lab's
+  "201st socket is refused (Android)" case checks it.
 Checks: sample screen `/dev/websocket` (route `wsLab`, 28 cases) against `tools/fetch-test-server.ts`: 28 / 28 on the
 iOS simulator (2026-11-21); 27 / 29 on an iPhone 11 on Wi-Fi (2026-11-27: the two are the known issue above). The cases where the platforms differ (our close, no 101 for 20 s) check each platform's
 own behaviour. **The lab has not been run on Android yet** (needs `adb reverse` for both ports); its unknown-host case

@@ -232,6 +232,28 @@ function checksFor(host: string, port: number): Array<[string, Check]> {
         all.forEach((t) => t.ws.close())
       }
     }],
+    // A126: Android opens at most 200 sockets at once (ZnWebSocket.MAX_OPEN_SOCKETS); one more gets error, then close
+    // 1006 at once, as a browser does at its own limit. After the 200 close, a new socket opens again. iOS has no cap.
+    ["201st socket is refused (Android)", async () => {
+      if (Platform.OS === "ios") return "iOS: no socket cap (skipped)"
+      const all = Array.from({ length: 200 }, () => track(`ws://${many}:${port}/ws`))
+      let extra: Tracked | undefined
+      try {
+        await Promise.all(all.map((t) => next(t, "open", 10000)))
+        extra = track(`ws://${many}:${port}/ws`)
+        const refused = await errorThenClose(extra, 1006, false, 3000)
+        all.forEach((t) => t.ws.close())
+        await Promise.all(all.map((t) => next(t, "close")))
+        const again = track(`ws://${many}:${port}/ws`)
+        await next(again, "open")
+        again.ws.close()
+        await next(again, "close")
+        return `200 open, 201st ${refused}; after closing, a new one opens`
+      } finally {
+        all.forEach((t) => t.ws.close()) // as above (A117)
+        extra?.ws.close()
+      }
+    }],
     // 20 to the host (localhost on the simulator) at once, with the time the last open took (the slow path above; 8 s
     // each is the limit).
     [`20 sockets to ${host} (timed)`, async () => {

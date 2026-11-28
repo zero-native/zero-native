@@ -10,6 +10,7 @@ import okio.utf8Size
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The built-in WebSocket module (browser WebSocket API): packages/core/src/websocket.ts.
@@ -28,6 +29,19 @@ import java.util.concurrent.Executors
 internal object ZnWebSocket : ZnModuleBase("WebSocket", version = 1) {
     private const val TAG = "zn"
     private const val MAX_MESSAGE_SIZE = 1_048_576L // 1 MB cap in UTF-8 bytes (second-opinions 161)
+
+    /**
+     * A126: at most this many open sockets. OkHttp keeps one reader thread per open socket and the WebSocket
+     * dispatcher has no limit (A117), so a JS loop that opens sockets and never closes them would use up threads and
+     * memory. A connect over the cap is refused: JS gets error, then close 1006, as a browser does at its own limit.
+     */
+    internal const val MAX_OPEN_SOCKETS = 200
+
+    /** A new socket may open. A connect for an id that is already in the map replaces it, so the map doesn't grow. */
+    internal fun mayOpen(openCount: Int, idAlreadyOpen: Boolean) = idAlreadyOpen || openCount < MAX_OPEN_SOCKETS
+
+    /** The cap line goes to logcat only once, so a loop that keeps trying doesn't flood it. */
+    private val loggedCap = AtomicBoolean(false)
 
     /** One socket, as JS knows it. [ws] is set (under [lock]) right after OkHttp creates it. */
     private class Entry {
@@ -159,11 +173,25 @@ internal object ZnWebSocket : ZnModuleBase("WebSocket", version = 1) {
             }
         }
 
-        synchronized(lock) {
+        val refused = synchronized(lock) {
             if (e != epoch) return
-            // The entry goes into the map before OkHttp starts, so an onFailure that comes at once still finds it.
-            sockets.put(id, entry)?.ws?.cancel() // the same id twice would be a JS bug: don't leak the old socket
-            entry.ws = client.newWebSocket(request, listener) // doesn't block: OkHttp connects on its own threads
+            // Counted under the lock, so two connects at once can't both take the last free place (A126).
+            if (!mayOpen(sockets.size, sockets.containsKey(id))) {
+                true
+            } else {
+                // The entry goes into the map before OkHttp starts, so an onFailure that comes at once still finds it.
+                sockets.put(id, entry)?.ws?.cancel() // the same id twice would be a JS bug: don't leak the old socket
+                entry.ws = client.newWebSocket(request, listener) // doesn't block: OkHttp connects on its own threads
+                false
+            }
+        }
+        if (refused) {
+            // No OkHttp socket was made. JS turns this reject into error, then close 1006 (websocket.ts).
+            if (loggedCap.compareAndSet(false, true)) {
+                Log.w(TAG, "WebSocket limit: $MAX_OPEN_SOCKETS sockets are open; new ones are refused until some close (A126)")
+            }
+            call.reject("too_many_sockets", "WebSocket limit: $MAX_OPEN_SOCKETS sockets are open; this one was refused")
+            return
         }
         call.resolve(null)
     }

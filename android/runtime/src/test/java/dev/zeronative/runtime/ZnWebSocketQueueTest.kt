@@ -18,6 +18,8 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -130,5 +132,16 @@ class ZnWebSocketQueueTest {
             sockets.forEach { it.cancel() }
             fetch.dispatcher.cancelAll()
         }
+    }
+
+    @Test
+    fun theOpenSocketCapIs200() {
+        // A126: connect refuses a new socket when 200 are open; a connect that reuses an open id replaces it.
+        assertEquals(200, ZnWebSocket.MAX_OPEN_SOCKETS)
+        assertTrue(ZnWebSocket.mayOpen(0, idAlreadyOpen = false))
+        assertTrue(ZnWebSocket.mayOpen(199, idAlreadyOpen = false))
+        assertFalse(ZnWebSocket.mayOpen(200, idAlreadyOpen = false))
+        assertFalse(ZnWebSocket.mayOpen(250, idAlreadyOpen = false))
+        assertTrue(ZnWebSocket.mayOpen(200, idAlreadyOpen = true))
     }
 }
