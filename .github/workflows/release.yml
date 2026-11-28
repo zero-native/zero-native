@@ -154,6 +154,17 @@ jobs:
           n=$(ls -d ~/.m2/repository/io/github/zero-native/*/ | wc -l)
           echo "$n artifacts in mavenLocal"
           [ "$n" -eq 20 ] || { echo "::error::expected 20 artifacts (runtime and 19 plugins), got $n"; exit 1; }
+          # Each artifact has its debug and release AAR, and its .module names the debug variant (A127): an app's
+          # debug build takes the debug AAR, where zn dev runs. One gone back to release only would pass the count.
+          for d in ~/.m2/repository/io/github/zero-native/*/; do
+            a=$(basename "$d")
+            for v in debug release; do
+              ls "$d"*/"$a"-*-"$v".aar >/dev/null 2>&1 || { echo "::error::$a has no $v AAR"; exit 1; }
+            done
+            grep -q '"debugVariantMavenRuntimePublication"' "$d"*/"$a"-*.module \
+              || { echo "::error::$a's .module has no debug variant"; exit 1; }
+          done
+          echo "every artifact has its debug and release AAR"
       - name: Publish to Maven Central (signed; the deployment waits in the Central Portal)
         if: github.event_name == 'push'
         working-directory: android
