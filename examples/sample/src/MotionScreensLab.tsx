@@ -404,8 +404,10 @@ export function MotionScreensDetailScreen(props: { storeId: string }) {
   })
 
   return (
-    // Dark behind the page, so the shrinking page reads as a card being put away.
-    <Stack style={{ flex: 1, backgroundColor: "#0F172A" }}>
+    // Dark behind the page, so the shrinking page reads as a card being put away. A Column, not a Stack: a Stack's
+    // child that is not absolute gets no height from flex: 1 on Android, so the page ended 366 px short of the
+    // screen's bottom there (A86).
+    <Column style={{ flex: 1, backgroundColor: "#0F172A" }}>
       <Stack
         gesture={drag}
         style={{
@@ -497,6 +499,6 @@ export function MotionScreensDetailScreen(props: { storeId: string }) {
           </Pressable>
         </Row>
       </Stack>
-    </Stack>
+    </Column>
   )
 }
