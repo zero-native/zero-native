@@ -227,7 +227,9 @@ private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, 
                 for (ref in refs) key(ref.key) {
                     val child = ref.template.nodes[ref.node]
                     var m: Modifier = Modifier
-                    val childFlex = if (child.flexSlot >= 0) inst.finiteNum(child.flexSlot) ?: child.flex else child.flex
+                    // The child's slot is read from its own instance: a mounted component's root lives in another
+                    // instance than this Row (A26; iOS znSlotFlexes does the same).
+                    val childFlex = if (child.flexSlot >= 0) ref.instance.finiteNum(child.flexSlot) ?: child.flex else child.flex
                     if (childFlex > 0f) m = m.weight(childFlex) // finiteNum: never NaN or Infinity
                     val pct = child.width as? ZnPercent
                     if (pct != null && childFlex <= 0f && child.widthSlot < 0) m = m.znPercentOfRow(rowWidth, pct)
@@ -574,7 +576,8 @@ internal fun ZnColumn(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, s: Z
         for (ref in shownRefs(f, t, inst, s)) key(ref.key) {
             val child = ref.template.nodes[ref.node]
             var m: Modifier = Modifier
-            val childFlex = if (child.flexSlot >= 0) inst.finiteNum(child.flexSlot) ?: child.flex else child.flex
+            // From the child's own instance, as in a Row (A26).
+            val childFlex = if (child.flexSlot >= 0) ref.instance.finiteNum(child.flexSlot) ?: child.flex else child.flex
             if (childFlex > 0f) m = m.weight(childFlex)
             // zn flex rule 4: Column stretches children without a width (docs/styling-and-layout.md §5).
             val stretched = definiteWidth && child.width == null && child.widthSlot < 0 && child.type != Registry.Component.SPACER &&
@@ -1671,7 +1674,8 @@ private fun ZnWrapRow(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, s: Z
     ZnWrapLayout(mod, s.justify, gap, s.alignItems, s.alignContent, crossGap) {
         for (ref in shownRefs(f, t, inst, s)) key(ref.key) {
             val child = ref.template.nodes[ref.node]
-            val childFlex = if (child.flexSlot >= 0) inst.finiteNum(child.flexSlot) ?: child.flex else child.flex
+            // From the child's own instance, as in a Row (A26).
+            val childFlex = if (child.flexSlot >= 0) ref.instance.finiteNum(child.flexSlot) ?: child.flex else child.flex
             val stretch = (child.alignSelf == Registry.AlignSelf.STRETCH ||
                 (child.alignSelf == -1 && s.alignItems == Registry.AlignItems.STRETCH)) &&
                 child.height == null && child.heightSlot < 0
