@@ -41,7 +41,7 @@ Each entry says:
 | A25 | 2026-11-19 | Updates (Android) | The update screen's icon check used an Android 8 class on Android 7 | not run on Android 2026-11-28 (needs API 24 + a staging publish) |
 | A26 | 2026-11-21 | Layout (Android) | A child's flex from a signal is read from the parent's instance | fixed on Android 2026-11-28 (d10041a, de2060e); API 33 emulator: pass; iOS 2026-11-28: lab's component rows pass on the simulator (1:1, 1:3) |
 | A27 | 2026-11-21 | Layout (Android) | A "%" width from a signal inside a Row is a fraction of the room left, not of the Row | fixed on Android 2026-11-28 (3a00a70); API 33 emulator: pass; iOS 2026-11-28: 33/50% pass; 75/100% stick out of the Row on iOS (210/280 pt measured on screen; the Row stays 280), a difference |
-| A28 | 2026-11-21 | Navigation (Android) | A transparent route with a transition other than "none" may animate the screen below it too | open, likely (code read again 2026-11-22), not run |
+| A28 | 2026-11-21 | Navigation (Android) | A transparent route with a transition other than "none" may animate the screen below it too | documented 2026-11-29 |
 | A29 | 2026-11-21 | Sheet (Android) | A Sheet's backgroundColor may be painted twice (the card and the sheet's own content box) | fixed on Android 2026-11-28 (ef1dda3, 912feaf); API 33 emulator: pass; iOS 2026-11-28: platform-differences line right; iOS still paints twice (code read) |
 | A30 | 2026-11-21 | Compiler (shared) | The Motion OTA gate's name list misses some motion APIs, so a bundle using only them doesn't declare Motion | checked on Android 2026-11-28 (API 33 emulator): pass |
 | A31 | 2026-11-21 | Lists (Android) | A reorderable List row's `onLongPress` probably fires as the drag starts (Pavan: the long press only drags) | fixed on Android 2026-11-28 (c224e2b, 4037367, b19e5bc); API 33 emulator: pass |
@@ -49,36 +49,36 @@ Each entry says:
 | A33 | 2026-11-21 | Motion (Android) | After a dev reload or in-place OTA, window values (env.width …) stay 0 in JS: `reset()` keeps the old watch jobs | fixed on Android 2026-11-28 (15851eb); API 33 emulator: pass |
 | A34 | 2026-11-21 | Motion (Android) | `v.sequence([], { repeat: "forever" })` spins on the main thread (ANR) | fixed on Android 2026-11-28 (1a18b56); API 33 emulator: pass |
 | A35 | 2026-11-21 | Motion (shared JS) | A motion value read in JS on a screen with no gesture never got native's values (fixed in core motion.ts) | checked on Android 2026-11-28 (API 33 emulator): pass |
-| A36 | 2026-11-21 | fetch (Android) | A missing / unreadable FormData file part fails as `connection_lost` mid-upload, not `invalid_request` before sending | fixed on Android 2026-11-28 (a0fba84, 83ce8a9); API 33 emulator: partly (timeout gap left, Pavan to decide) |
+| A36 | 2026-11-21 | fetch (Android) | A missing / unreadable FormData file part fails as `connection_lost` mid-upload, not `invalid_request` before sending | fixed on Android 2026-11-29 |
 | A37 | 2026-11-21 | Background tasks (Android) | A kept task JS is still running may be aborted by a limit counted from `run()`, dropping its saved copy | open, possible |
-| A38 | 2026-11-21 | Svg (Android) | Check the stacked drop-shadow fixture (shadow-skew.svg), especially the fallback path | checked on Android 2026-11-28 (API 33 emulator): fail |
+| A38 | 2026-11-21 | Svg (Android) | Check the stacked drop-shadow fixture (shadow-skew.svg), especially the fallback path | fixed on Android 2026-11-29 |
 | A39 | 2026-11-22 | Lists (Android) | An animated `scrollToOffset` to anything but 0 goes to an estimated place, off with rows of different heights | not reproduced on Android 2026-11-28 |
-| A40 | 2026-11-22 | Lists (Android) | An inverted List with a ListHeaderComponent: "follow the newest" may test the header, not the newest row | checked on Android 2026-11-28 (API 33 emulator): fail (confirmed) |
-| A41 | 2026-11-22 | Canvas (Android) | Canvas image loads restart on every new command list, so a slow picture never shows under a ticking chart | open, a difference (Pavan to decide) |
+| A40 | 2026-11-22 | Lists (Android) | An inverted List with a ListHeaderComponent: "follow the newest" may test the header, not the newest row | fixed on Android 2026-11-29 |
+| A41 | 2026-11-22 | Canvas (Android) | Canvas image loads restart on every new command list, so a slow picture never shows under a ticking chart | fixed on Android 2026-11-29 |
 | A42 | 2026-11-22 | Canvas (Android) | Bad path data warns with Compose's own text, or none, and doesn't name `"d"` | fixed on Android 2026-11-28 (a871a81); API 33 emulator: pass (part) |
 | A43 | 2026-11-22 | Canvas (Android) | A boolean `fontWeight` in a text command is dropped with no warning | fixed on Android 2026-11-28 (98e2168); API 33 emulator: pass |
 | A44 | 2026-11-22 | Motion (Android) | A corner slot from a null value reads 0 instead of falling back to the written corner, then borderRadius | fixed on Android 2026-11-28 (4fc5ccd); API 33 emulator: pass |
 | A45 | 2026-11-22 | Motion (Android) | `siteUsed` misses `cameraDistanceSlot`, so a cameraDistance from `self` / `parent` alone never changes | fixed on Android 2026-11-28 (338b7c0); API 33 emulator: pass; iOS 2026-11-28: lab card looks deeper on the simulator (one screenshot, not measured) |
-| A46 | 2026-11-22 | Motion (Android) | A motion value put in a `<Text>` without `format` prints raw control characters | fixed on Android 2026-11-28 (d3dad69) in native only; the real path is in JS (open). iOS 2026-11-28: the same text on iOS ('function read() { [bytecode] }'): shared JS, core `str()`; fix in core |
-| A47 | 2026-11-22 | Motion (Android) | backgroundColor, width / height and corner formulas are read with no site, so `parent.*` / `self.*` read 0 there | open, a gap (iOS matches) |
+| A46 | 2026-11-22 | Motion (Android) | A motion value put in a `<Text>` without `format` prints raw control characters | fixed on branch fix/r3-motion, waiting for Pavan |
+| A47 | 2026-11-22 | Motion (Android) | backgroundColor, width / height and corner formulas are read with no site, so `parent.*` / `self.*` read 0 there | fixed 2026-11-29 (unit test; Swift needs the Mac) |
 | A48 | 2026-11-22 | Motion (Android + iOS) | An `animate` `from` play towards a moving motion value restarts every frame and stays at `from` | open, a design question (Pavan to decide) |
 | A49 | 2026-11-22 | Text (Android) | `maxFontScale={0}` draws the text at size 0 (a negative value, a negative scale) | fixed on Android 2026-11-28 (c409b3c); API 33 emulator: pass; iOS 2026-11-28: lab lines pass on the simulator |
-| A50 | 2026-11-22 | Accessibility (Android) | Pressable roles "link" / "text" and a tappable Text always read as a button | open, a difference (Pavan to decide) |
+| A50 | 2026-11-22 | Accessibility (Android) | Pressable roles "link" / "text" and a tappable Text always read as a button | fixed on Android 2026-11-29 (TalkBack not run) |
 | A51 | 2026-11-22 | Accessibility (Android) | A labelled Box with a Switch inside: check TalkBack reads the label, then the Switch | not run on Android 2026-11-28 (TalkBack hand test) |
 | A52 | 2026-11-22 | Navigation (Android) | Predictive back on a see-through "push" route probably drags the screen below too | not run on Android 2026-11-28 (needs API 34+) |
 | A53 | 2026-11-22 | Touch (Android) | A Switch or Checkbox inside a Pressable fires both onValueChange and onPress | fixed on Android 2026-11-28 (11ab89f, 028b504); API 33 emulator: pass |
 | A54 | 2026-11-22 | Navigation (Android) | See-through lab: taps on the backdrop reach the screen below; a disabled Switch in a row only presses the row | checked on Android 2026-11-28 (API 33 emulator): pass |
-| A55 | 2026-11-22 | Compiler (shared) | A white luminance mask whose shape has a `filter` is compiled into a clip, so the filter is lost (both platforms) | open, a one-line fix (Pavan to decide) |
-| A56 | 2026-11-22 | Compiler (shared) | A filter, mask or clip in object units on text alone gets an empty box, so the text vanishes (both platforms) | open (Pavan to decide: estimate a text box or document userSpaceOnUse) |
+| A55 | 2026-11-22 | Compiler (shared) | A white luminance mask whose shape has a `filter` is compiled into a clip, so the filter is lost (both platforms) | fixed 2026-11-29 (compiler) |
+| A56 | 2026-11-22 | Compiler (shared) | A filter, mask or clip in object units on text alone gets an empty box, so the text vanishes (both platforms) | documented 2026-11-29 |
 | A57 | 2026-11-22 | Svg (Android) | A blur with one side 0 still blurs that side about half a pixel (iOS copies it) | checked on Android 2026-11-28 (API 33 emulator): reproduced (minor) |
 | A58 | 2026-11-22 | firebase-perf (Android) | The first `screen_<route>` trace may have no `zn_bundle` | fixed on Android 2026-11-28 (99e6a7c); unit tests only |
 | A59 | 2026-11-22 | firebase-perf (Android) | Smaller: a frozen frame isn't also counted slow; the 64-trace check and a reused id aren't safe | fixed on Android 2026-11-28 (ed3be8b, 50bcb97); unit tests only |
 | A60 | 2026-11-22 | webview (Android) | Media may keep playing while the page is paused | checked on Android 2026-11-28 (API 33 emulator): fail |
 | A61 | 2026-11-22 | webview (Android) | Uploads: a cancelled picker on Android 14+, showPicker() and shadow-root inputs | checked on Android 2026-11-28 (API 33 emulator): pass on API 33 |
 | A62 | 2026-11-22 | webview (Android) | Reload of an inline (loadDataWithBaseURL) page may fetch the base URL instead | checked on Android 2026-11-28 (API 33 emulator): pass, nothing to fix |
-| A63 | 2026-11-23 | Gestures (Android) | Pinch and rotation are measured in the node's own transformed space, so a node scaled or turned by its own gesture lags | open, Pavan to decide (rec: fix Android) |
-| A64 | 2026-11-23 | Gestures (Android) | useLongPress sends `begin` twice per touch | open, Pavan to decide (rec: fix) |
-| A65 | 2026-11-23 | Gestures (Android + iOS) | After snapTo, a gesture doesn't rest on the anchor and follow it when the anchor moves | open, Pavan to decide (rec: fix both) |
+| A63 | 2026-11-23 | Gestures (Android) | Pinch and rotation are measured in the node's own transformed space, so a node scaled or turned by its own gesture lags | fixed on Android 2026-11-29 (not run: needs two fingers) |
+| A64 | 2026-11-23 | Gestures (Android) | useLongPress sends `begin` twice per touch | fixed 2026-11-29 (Android checked; iOS needs the Mac) |
+| A65 | 2026-11-23 | Gestures (Android + iOS) | After snapTo, a gesture doesn't rest on the anchor and follow it when the anchor moves | fixed 2026-11-29 (Android checked; iOS needs the Mac) |
 | A66 | 2026-11-23 | Gestures (Android) | A settle re-attaches to its old anchor even when its runs were cancelled (snapTo or a grab during a settle) | fixed on Android 2026-11-28 (b24e346, bc609c4); TalkBack part needs a hand test; iOS 2026-11-28: code read; no UI test drives the action |
 | A67 | 2026-11-23 | Gestures (Android) | A pan's velocity tracker never gets the up: hold still, then lift, keeps the last move's speed | fixed on Android 2026-11-28 (9aa3814, b81e0d7, 09e7ab4); API 33 emulator: pass |
 | A68 | 2026-11-23 | Gestures (Android) | An after-edge panel being dragged through a list can be pulled back by a moving anchor | fixed on Android 2026-11-28 (99d2655); API 33 emulator: pass |
@@ -86,22 +86,22 @@ Each entry says:
 | A70 | 2026-11-23 | Impressions (Android) | A numeric impressionKey from a slot can reach JS as "7.0" (iOS sends "7") | fixed on Android 2026-11-28 (a363ed5, 5c23c03); API 33 emulator: pass; iOS 2026-11-28: unit tests pass |
 | A71 | 2026-11-23 | Impressions (Android) | A keyed node composed before its screen's NAV IMPRESSIONS may never measure | fixed on Android 2026-11-28 (f9164d4); API 33 emulator: pass |
 | A72 | 2026-11-23 | Impressions (Android) | A second configure of the same screen drops counted-but-unsent keys | fixed on Android 2026-11-28 (4ecbce0, c1d877e); API 33 emulator: pass; iOS 2026-11-28: unit tests pass |
-| A73 | 2026-11-23 | firebase-perf (Android) | A network trace stops at the headers: no body time, and no size for chunked or gzip answers | open (Pavan: rec make Android measure the body, as iOS) |
+| A73 | 2026-11-23 | firebase-perf (Android) | A network trace stops at the headers: no body time, and no size for chunked or gzip answers | fixed on Android 2026-11-29 |
 | A74 | 2026-11-23 | firebase-perf (Android) | Only an IOException stops a network trace; another exception leaves it started | fixed on Android 2026-11-28 (3ef8f79); unit tests only |
 | A75 | 2026-11-23 | Canvas (Android) | Canvas blur (BlurMaskFilter) and shadows (setShadowLayer) may not draw on hardware canvases before Android 9 | not run on Android 2026-11-28 (no x86_64 API 24-27 image) |
-| A76 | 2026-11-23 | Motion (Android) | animateLayout: a style size change (`height: open ? 110 : 50`) jumps instead of animating | open, Pavan to decide (rec: animate, as iOS) |
-| A77 | 2026-11-23 | Motion (Android) | useTilt: x and y have the wrong sign in landscape | open, Pavan to decide (rec: fix Android) |
+| A76 | 2026-11-23 | Motion (Android) | animateLayout: a style size change (`height: open ? 110 : 50`) jumps instead of animating | fixed on Android 2026-11-29 |
+| A77 | 2026-11-23 | Motion (Android) | useTilt: x and y have the wrong sign in landscape | fixed on Android 2026-11-29 |
 | A78 | 2026-11-23 | Motion (Android) | useTilt keeps its old lean for a new user or after a reload; its lifecycle observer stays | fixed on Android 2026-11-28 (c54ccea, 0b73acc); check blocked by older useTilt bugs (A119) |
 | A79 | 2026-11-23 | Motion (Android) | A plugin Handle's second onDispose replaces the first | fixed on Android 2026-11-28 (5ecf57a, 682ff65); unit tests only |
 | A80 | 2026-11-23 | Motion (both) | 3D turns: check the camera distance matches (iOS may turn harder than Android) | checked on Android 2026-11-28 (API 33 emulator): Android overflows too |
-| A81 | 2026-11-24 | List (Android) | A List's scroll offset is estimated from the visible rows, so onScroll, paging and snapToInterval drift with mixed heights | fixed on Android 2026-11-28 (5e85e5e, 9314ac8); API 33 emulator: measured rows exact, unmeasured rows still estimated |
+| A81 | 2026-11-24 | List (Android) | A List's scroll offset is estimated from the visible rows, so onScroll, paging and snapToInterval drift with mixed heights | documented 2026-11-29 |
 | A82 | 2026-11-24 | List (Android) | A reorderable List row's onLongPress still runs when the drag starts | fixed on Android 2026-11-28 (c224e2b); API 33 emulator: pass |
-| A83 | 2026-11-24 | List (Android) | A picture on screen whose preload is still running downloads twice | checked on Android 2026-11-28 (API 33 emulator): fail (confirmed) |
-| A84 | 2026-11-24 | List (Android) | With itemAnimation, a List's header, footer and empty item jump; iOS fades them | open, Pavan to decide (rec: animate on Android) |
+| A83 | 2026-11-24 | List (Android) | A picture on screen whose preload is still running downloads twice | fixed on branch fix/r3-image-canvas, waiting for Pavan |
+| A84 | 2026-11-24 | List (Android) | With itemAnimation, a List's header, footer and empty item jump; iOS fades them | fixed on Android 2026-11-29 |
 | A85 | 2026-11-24 | List (Android) | Check: rows JS adds while a reorder drag is held | checked on Android 2026-11-28 (API 33 emulator): pass |
-| A86 | 2026-11-24 | Sample (both) | Check: MotionScreensDetail's "Scan & Pay" bar | checked on Android 2026-11-28 (API 33 emulator): fail: Android shows the strip too |
+| A86 | 2026-11-24 | Sample (both) | Check: MotionScreensDetail's "Scan & Pay" bar | fixed in the sample 2026-11-29; cause logged as A133 |
 | A87 | 2026-11-24 | Gestures (Android) | useZoom: a drag right after a double tap turns the page instead of moving the photo | fixed on Android 2026-11-28 (05635b2, 1c276d6); API 33 emulator: pass |
-| A88 | 2026-11-24 | Gestures (Android) | TalkBack can't move a plain bounded slider (no tap, zoom or anchors) | open, Pavan to decide (rec: add on Android) |
+| A88 | 2026-11-24 | Gestures (Android) | TalkBack can't move a plain bounded slider (no tap, zoom or anchors) | fixed on Android 2026-11-29 (TalkBack reading not run) |
 | A89 | 2026-11-24 | Gestures (Android) | useZoom's TalkBack zoom in / out end without `accessibility: true` | fixed on Android 2026-11-28 (062cf4b); TalkBack part needs a hand test |
 | A90 | 2026-11-24 | Gestures (Android) | Check: the order TalkBack lists gesture actions | checked on Android 2026-11-28 (API 33 emulator): pass |
 | A91 | 2026-11-24 | Motion (shared) | Check: a motion value read outside derive() in a handler (env.width() gave 0 on iOS) | not run on Android 2026-11-28 (needs a temporary log line) |
@@ -114,32 +114,40 @@ Each entry says:
 | A98 | 2026-11-24 | image-viewer (shared) | Check: the TSX image viewer on Android after the iOS fixes (window width, side insets) | checked on Android 2026-11-28 (API 33 emulator): pass |
 | A99 | 2026-11-24 | image-viewer (both) | The image viewer's next / previous labels are never used: TalkBack has no next / previous actions | open |
 | A100 | 2026-11-24 | Routes (both) | Screens under a see-through screen stay in the TalkBack tree | fixed on Android 2026-11-28 (311cc3e, 93ddbc1); TalkBack hand test left |
-| A101 | 2026-11-24 | image-viewer (Android) | The image viewer's invisible ✕ takes taps while the viewer opens | checked on Android 2026-11-28 (API 33 emulator): fail (confirmed) |
+| A101 | 2026-11-24 | image-viewer (Android) | The image viewer's invisible ✕ takes taps while the viewer opens | fixed 2026-11-29 (TSX viewer) |
 | A102 | 2026-11-24 | Layout (Android) | Check: a Column raised by minWidth stretches its children to that width (layout case 48) | checked on Android 2026-11-28 (API 33 emulator): fail (confirmed) |
 | A103 | 2026-11-24 | Touch (Android) | hitSlop shrinks a small Pressable's touch area below Compose's 48 dp minimum | fixed on Android 2026-11-28 (f79de8e, 35d821c); API 33 emulator: pass; iOS 2026-11-28: lab button passes on the simulator (44 pt) |
-| A104 | 2026-11-24 | Layout (Android) | A rounded Pressable clips all its children, which React Native doesn't (iOS now matches Android) | open, Pavan to decide (keep as a zn rule or drop on both) |
+| A104 | 2026-11-24 | Layout (Android) | A rounded Pressable clips all its children, which React Native doesn't (iOS now matches Android) | documented 2026-11-29 |
 | A105 | 2026-11-24 | Text (Android) | numberOfLines={0} probably throws (BasicText maxLines must be at least 1) | fixed on Android 2026-11-28 (780d8d6); API 33 emulator: pass |
-| A106 | 2026-11-24 | TextField (Android) | returnKeyType: Done keeps focus; Next may land on a read-only field or wrap | checked on Android 2026-11-28 (API 33 emulator): fail (confirmed) |
+| A106 | 2026-11-24 | TextField (Android) | returnKeyType: Done keeps focus; Next may land on a read-only field or wrap | part 2 fixed on Android 2026-11-29; Done is Pavan's call |
 | A107 | 2026-11-24 | Theme (Android) | colorScheme() reports the phone's night mode while the Light theme keeps windows and dialogs light | open, Pavan to decide |
-| A108 | 2026-11-24 | Navigation and touch (Android) | Check: the iOS polish round's labs (nav race, edge swipe over a rail, touch) | checked on Android 2026-11-28 (API 33 emulator): fail |
+| A108 | 2026-11-24 | Navigation and touch (Android) | Check: the iOS polish round's labs (nav race, edge swipe over a rail, touch) | fixed on Android 2026-11-29 (scroll part) |
 | A109 | 2026-11-24 | Lists (Android) | A reorderable inverted (or RTL horizontal) List likely picks and moves the wrong row | fixed on Android 2026-11-28 (5bb6eb6); API 33 emulator: pass |
 | A110 | 2026-11-24 | TextField (Android) | Check: returnKeyType next in an inverted List (iOS goes down the screen; Android likely by row order) | checked on Android 2026-11-28 (API 33 emulator): pass (side finding A118) |
 | A111 | 2026-11-24 | Layout and text (Android) | Check: round 6's lab cases (layout 50a-j and 51, text spacing, touch fixes, fade list) | checked on Android 2026-11-28 (API 33 emulator): touch part passes now (A53); WebSocket burst fails (A117) |
 | A112 | 2026-11-24 | Shared (compiler) | <NativeView> allows testID and pointerEvents in its type, but the compiler rejects them | checked on Android 2026-11-28 (API 33 emulator): pass |
 | A113 | 2026-11-25 | NativeView (Android) | <NativeView pointerEvents="none"> probably still takes touches on Android | fixed on Android 2026-11-28 (769092a, 62435ce); API 33 emulator: pass |
-| A114 | 2026-11-25 | Layout and touch (Android) | Check: round 7's cases (layout 52, modal drag-down is iOS only, checks lab f/g, 3D turned field) | checked on Android 2026-11-28 (API 33 emulator): fail (unchanged) |
+| A114 | 2026-11-25 | Layout and touch (Android) | Check: round 7's cases (layout 52, modal drag-down is iOS only, checks lab f/g, 3D turned field) | fixed on Android 2026-11-29, with a new gap (A132) |
 | A115 | 2026-11-28 | Baseline profile (Android) | SampleJourney's backToHome() takes the text "Dev screens" to mean Home, but the Dev screen's own header says it too | fixed on Android 2026-11-28 (efdffd8); compiles, not run on a phone |
 | A116 | 2026-11-28 | Sample (Android) | Check: iPhone round 2's sample changes (Dev screens search, push lab skips shown pushes, fetch/WebSocket labs never run on Android) | checked on Android 2026-11-28 (API 33 emulator): search pass; fetch 41/41; WebSocket 27/29 after A117 (one lab flake, one real bug A124); push not run |
 | A117 | 2026-11-28 | WebSocket (Android) | After 64 open WebSockets, every fetch and every new socket waited until the app restarted (the lab's 80-socket burst showed it) | fixed on Android 2026-11-28 (84183d2, 09e7ab4); API 33 emulator: pass |
-| A118 | 2026-11-28 | Text input (Android) | Next on the last field of a screen moves focus back to the first field (wraps) instead of closing the keyboard | open, Pavan to decide (rec: close the keyboard, as iOS) |
-| A119 | 2026-11-28 | Motion (Android) | useTilt stops for good after a rotation; leaving its screen never stops the sensor, and the old Activity stays in memory | open (found on Android) |
-| A120 | 2026-11-28 | Gestures (Android) | pan.snapTo() sends no settle, so onSettle never runs: the cards lab's like / skip buttons leave the card off screen | open (found on Android). iOS 2026-11-28: the same on iOS (snapTo sends no end and no settle); Pavan to decide whether snapTo sends settle |
-| A121 | 2026-11-28 | Sample (shared) | ImpressionsLab's clip-40 counts on a cold open, but the lab says it must never count | open, check (lab or code). iOS 2026-11-28: clip-40 never counts on iOS, as the lab says; Android likely squeezes the 100 tall card to 40 (layout) |
-| A122 | 2026-11-28 | OTA (Android, dev) | Reinstalling a debug APK with the same versionCode keeps a newer downloaded bundle, so the APK's own JS never runs | open, Pavan to decide |
-| A123 | 2026-11-28 | Dev overlay (Android) | Back on a screen's dev error overlay pops the screen under it and leaves the overlay up | open, minor (debug only) |
-| A124 | 2026-11-28 | WebSocket (Android) | After our close(), OkHttp's next ping (every 10 s, PAY-5) fails the socket: a server that answers the close late gets error + 1006 instead of a clean close | open, Pavan to decide |
-| A125 | 2026-11-28 | Gestures (Android) | A system cancel (a parent takes the touch, a dialog steals focus) ends a pan as a normal release, with speed, and onEnd says cancelled: false | open (found in review) |
-| A126 | 2026-11-28 | WebSocket (Android) | Since A117 there is no limit on open WebSockets (one thread each): a JS leak uses threads and file descriptors with no cap | open, Pavan to decide (rec: cap at 200, refuse with error + 1006) |
+| A118 | 2026-11-28 | Text input (Android) | Next on the last field of a screen moves focus back to the first field (wraps) instead of closing the keyboard | fixed on Android 2026-11-29 |
+| A119 | 2026-11-28 | Motion (Android) | useTilt stops for good after a rotation; leaving its screen never stops the sensor, and the old Activity stays in memory | fixed on Android 2026-11-29 |
+| A120 | 2026-11-28 | Gestures (Android) | pan.snapTo() sends no settle, so onSettle never runs: the cards lab's like / skip buttons leave the card off screen | fixed on branch fix/r3-gesture, waiting for Pavan |
+| A121 | 2026-11-28 | Sample (shared) | ImpressionsLab's clip-40 counts on a cold open, but the lab says it must never count | answered 2026-11-29: a layout difference (Pavan to decide) |
+| A122 | 2026-11-28 | OTA (Android, dev) | Reinstalling a debug APK with the same versionCode keeps a newer downloaded bundle, so the APK's own JS never runs | fixed on Android 2026-11-29 |
+| A123 | 2026-11-28 | Dev overlay (Android) | Back on a screen's dev error overlay pops the screen under it and leaves the overlay up | fixed on Android 2026-11-29 |
+| A124 | 2026-11-28 | WebSocket (Android) | After our close(), OkHttp's next ping (every 10 s, PAY-5) fails the socket: a server that answers the close late gets error + 1006 instead of a clean close | open: Pavan to decide (pings find dead sockets) |
+| A125 | 2026-11-28 | Gestures (Android) | A system cancel (a parent takes the touch, a dialog steals focus) ends a pan as a normal release, with speed, and onEnd says cancelled: false | fixed on Android 2026-11-29 |
+| A126 | 2026-11-28 | WebSocket (Android) | Since A117 there is no limit on open WebSockets (one thread each): a JS leak uses threads and file descriptors with no cap | fixed on Android 2026-11-29 |
+| A127 | 2026-11-29 | Maven (Android) | An app on the Maven runtime never had BuildConfig.DEBUG in its debug build | fixed on Android 2026-11-29 |
+| A128 | 2026-11-29 | Release | The release dry run doesn't check that every artifact has both AARs | open: the Mac adds it after the Windows push |
+| A129 | 2026-11-29 | Text input (Android) | A hardware Enter on the last field still wraps | open |
+| A130 | 2026-11-29 | Motion (shared JS) | format() with a prefix puts the minus before the prefix | open |
+| A131 | 2026-11-29 | Activity (Android) | After a rotation one old Activity stays while a screen is open | open, check |
+| A132 | 2026-11-29 | Touch (Android) | A turned TextField takes no taps near its drawn near edge after A114 | open |
+| A133 | 2026-11-29 | Layout (Android) | A Stack's non-absolute child gets no height from flex: 1 | open, Pavan to decide |
+| A134 | 2026-11-29 | Lists (Android) | After Newest, an inverted List's header is left partly cut | open |
 
 ---
 
@@ -513,8 +521,8 @@ Each entry says:
   bar in the same Row: 33 % and 50 % of the Row's width, as on iOS.
 
 ## A28. A transparent route with a transition other than "none" may animate the screen below it too (from iOS work)
-- **Status:** open, possible, not run on Android. Seen in the code on the Mac 2026-11-21 while mapping iOS's
-  `transparent: true`.
+- **Status:** documented 2026-11-29 (2932e2f): a transparent route with a push or slide may also move the screen below on Android; use transition "none" or "fade" for a see-through screen. *(Earlier: open, possible, not run on Android. Seen in the code on the Mac 2026-11-21 while mapping iOS's
+  `transparent: true`.)*
 - **Problem:** `ZnSeeThroughStrategy` (`ZnNavHost.kt` ~371) puts the screen below a transparent one in the same scene.
   When the transparent route has a transition other than `"none"`, the screen below appears in both the old and the new
   scene, so it may slide or fade along with the transparent screen instead of staying still. The code's own comment
@@ -602,7 +610,7 @@ Each entry says:
   gesture screen: on a build with the fix the "derive" and "map" checks pass (before it they stay at 0).
 
 ## A36. A missing FormData file part fails mid-upload as `connection_lost` (from iOS work, fetch)
-- **Status:** fixed on Android 2026-11-28 (a0fba84, 83ce8a9). Checked on the API 33 emulator: a missing file is refused as invalid_request (before: connection_lost), the 3 MB and 200 MB parts stream, abort works, and a blocked file open no longer holds other fetches. **Left:** `timeout` does not cover a file open that blocks (a FIFO, a slow provider): ZnFetch rejects JS only from OkHttp's onFailure (ZnFetch.kt ~419-437), which waits for the open to return (seen 7 s and 30 s). Decision: reject JS when the call timeout fires, without waiting for onFailure. *(Earlier: open, not run on Android. Found on the Mac 2026-11-21 (iOS round 1).)*
+- **Status:** fixed on Android 2026-11-29 (deed62a, e94c977): a FormData file whose open or read never returns fails at the timeout, once, with the same timeout error. Only calls with a file part change. Checked on the API 33 emulator with a pipe as the file: timeout at 2.0 s, and the whole fetch lab still passes (42 / 42). *(Earlier: fixed on Android 2026-11-28 (a0fba84, 83ce8a9). Checked on the API 33 emulator: a missing file is refused as invalid_request (before: connection_lost), the 3 MB and 200 MB parts stream, abort works, and a blocked file open no longer holds other fetches. **Left:** `timeout` does not cover a file open that blocks (a FIFO, a slow provider): ZnFetch rejects JS only from OkHttp's onFailure (ZnFetch.kt ~419-437), which waits for the open to return (seen 7 s and 30 s). Decision: reject JS when the call timeout fires, without waiting for onFailure. *(Earlier: open, not run on Android. Found on the Mac 2026-11-21 (iOS round 1).)*)*
 - **Problem:** `ZnFetch.kt` `multipart` (~583-595) and `UriBody` (~637-650): a missing or unreadable `file://` /
   `content://` part isn't refused before sending. `contentLength()` swallows the error (-1, so the body goes chunked),
   then `writeTo` throws `FileNotFoundException` during the call, which `errorCode`'s else branch reports as
@@ -624,7 +632,7 @@ Each entry says:
   saved copy dropped before JS finishes?
 
 ## A38. Stacked SVG drop shadows: check the fixture on Android (from iOS work)
-- **Status:** checked on Android 2026-11-28 (API 33 emulator): the SVG shadow fallback (before Android 12, run on API 28) is right at 40 dp but wrong at 96 dp: the offsets seem scaled twice or cached by size. *(Earlier: check only. Added 2026-11-21 with iOS's drop-shadow fallback.)*
+- **Status:** fixed on Android 2026-11-29 (b898577): drop shadows where filters can't run move by the offset in the group's units. Checked on the API 33 emulator in a pattern tile (the measured edge matches dy × scale, not dy × scale²). Not run: API 28. *(Earlier: checked on Android 2026-11-28 (API 33 emulator): the SVG shadow fallback (before Android 12, run on API 28) is right at 40 dp but wrong at 96 dp: the offsets seem scaled twice or cached by size. *(Earlier: check only. Added 2026-11-21 with iOS's drop-shadow fallback.)*)*
 - **Check on Android (Windows):** svgLab's `shadow-skew.svg` should show the dot's green shadow on its left and both
   stacked shadows to the right and below. Android 12+ runs the real filter (RenderEffect); also look at the fallback
   path (a pattern tile, or Android before 12).
@@ -638,7 +646,7 @@ Each entry says:
   animated: true })`, then the same with `animated: false`, and compare where each lands.
 
 ## A40. An inverted List with a ListHeaderComponent may not follow the newest row (from iOS work, Lists)
-- **Status:** checked on Android 2026-11-28 (API 33 emulator): once the header is out of view, firstVisibleItemIndex is no longer 0, so the chat stops following new rows although the newest row is fully visible. *(Earlier: open, possible, not run on Android. Found on the Mac 2026-11-22.)*
+- **Status:** fixed on Android 2026-11-29 (058e45b, 693536a): an inverted List with a header follows a new row when the newest row is in view, also after the header scrolled out; a header scrolled further than 24 dp is not pulled back. Checked on the API 33 emulator in the chat lab (the tall-header case only by unit test: the lab's header is 14 dp). See A134. *(Earlier: checked on Android 2026-11-28 (API 33 emulator): once the header is out of view, firstVisibleItemIndex is no longer 0, so the chat stops following new rows although the newest row is fully visible. *(Earlier: open, possible, not run on Android. Found on the Mac 2026-11-22.)*)*
 - **Problem:** `ZnRenderer.kt` ~1112, ZnLazyList's follow-newest effect (`LaunchedEffect(firstKey) { if (follow ...)
   state.scrollToItem(0) }`). The header is lazy item 0, so a "follow" test based on `firstVisibleItemIndex == 0` may
   be about the header, not the newest row.
@@ -646,7 +654,7 @@ Each entry says:
   stay in view above "Ravi is typing…".
 
 ## A41. Canvas image loads restart on every command list (from iOS work, Canvas)
-- **Status:** open, a difference. Pavan to decide (the iOS job recommends making Android match iOS).
+- **Status:** fixed on Android 2026-11-29 (59f2818): a Canvas picture that failed is not asked for or warned about again while the lists use it, and one still loading goes on into the next list, as iOS. Checked on the API 33 emulator for the failed half (one warning per picture over ~25 lists); the loading half by code only. *(Earlier: open, a difference. Pavan to decide (the iOS job recommends making Android match iOS).)*
 - **Problem:** `ZnCanvas.kt` ~1048-1051 with `ZnCanvasImage.kt` ~40-88 (`startCanvasImages` in
   `DisposableEffect(commands)`): each new list cancels the loads that haven't finished. A picture slower than the list's
   refresh never shows, and a failed picture is requested and warned about again on every list. iOS keeps a running
@@ -681,7 +689,7 @@ Each entry says:
 - **Check on Android (Windows):** `cameraDistance: derive(() => self.width / 20)` alone on a turned box never changes.
 
 ## A46. A raw motion value in a `<Text>` prints control characters (from iOS work, Motion)
-- **Status:** fixed on Android 2026-11-28 (d3dad69): native display() shows nothing for a raw motion value (unit test). **But** on the API 33 emulator `<Text>{t}</Text>` with a timeline still shows 'function read() { [bytecode] }' with no warning: JS turns the motion value (a function) into text before native sees it, so the fix is never reached. Needs a look at how a motion value in a Text child is sent from JS (packages/core), and what iOS shows. *(Earlier: open, minor.)*
+- **Status:** fixed on branch fix/r3-motion (2026-11-29, shared JS str()): a motion value in a <Text> without format() shows nothing, with one warning. Not merged: waits for Pavan's answer (nothing plus a warning, or a default number format). *(Earlier: fixed on Android 2026-11-28 (d3dad69): native display() shows nothing for a raw motion value (unit test). **But** on the API 33 emulator `<Text>{t}</Text>` with a timeline still shows 'function read() { [bytecode] }' with no warning: JS turns the motion value (a function) into text before native sees it, so the fix is never reached. Needs a look at how a motion value in a Text child is sent from JS (packages/core), and what iOS shows. *(Earlier: open, minor.)*
   **iOS 2026-11-28:** iOS shows the same 'function read() { [bytecode] }' (simulator "zn g3 b", /dev/motion/bindings g),
   testID raw-motion, label read by a UI test probe). Same JS path on both: the compiler turns `<Text>{t}</Text>` into
   `slot(i, s, () => str(t))`, and core `str()` (packages/core/src/view.ts) only knows `v.format()` labels, so a motion
@@ -689,14 +697,14 @@ Each entry says:
   patch (under Hermes that source reads 'function read() { [bytecode] }'), while `slot(() => t)` sends "\u0000m100". So
   neither native fix is reached; iOS needs no change. Fix in core (shared, not done here): `str()` turns a motion value
   into "" (or its "\u0000m<id>" ref) and logs once "use v.format()", with a test in packages/core/test/motion.test.ts.
-  The lab comment at MotionBindingsLab g) ("shows nothing (as on iOS)") is true only after that fix.
+  The lab comment at MotionBindingsLab g) ("shows nothing (as on iOS)") is true only after that fix.)*
 - **Problem:** `ZnRenderer.kt` ~1322 (`display`): a "\u0000m<id>" string (a motion value put in a Text without
   `format`) is drawn as is. iOS shows "".
 - **Fix:** show "" for such a string (and maybe a debug warning to use `v.format()`).
 - **Check on Android (Windows):** `<Text>{v}</Text>` with a motion value `v`.
 
 ## A47. Some motion formulas are read with no site (from iOS work, Motion)
-- **Status:** open, a gap. iOS matches Android today.
+- **Status:** fixed 2026-11-29 (77f148b, Android and iOS): a width or height formula that reads self.width or self.height is refused (the size is not written) with one warning. Unit test ZnLayoutGuardsTest; no sample screen uses it, so not run on a device. Swift needs the Mac. *(Earlier: open, a gap. iOS matches Android today.)*
 - **Problem:** `parent.*` / `self.*` read 0 in these, because they are read with no site:
   - backgroundColor colour formulas: `ZnAnimation.kt` ~372-376 (`znBackground`);
   - `width` / `height`: `ZnRenderer.kt` `resolveSizePx`, `read(null)`;
@@ -717,7 +725,7 @@ Each entry says:
 - **Check on Android (Windows):** `<Text maxFontScale={0}>` with the phone's font size above 1.0: the text disappears.
 
 ## A50. Pressable roles "link" and "text" read as a button (from iOS work, accessibility)
-- **Status:** open, a difference. Pavan to decide (iOS reads them as a link and as text, as React Native on iOS).
+- **Status:** fixed on Android 2026-11-29 (88ad76a): roles "link" and "text" get no role instead of Button (Compose has no link role), so TalkBack reads "Terms, double tap to activate". Not run: needs TalkBack and a person (uiautomator shows the same class either way). *(Earlier: open, a difference. Pavan to decide (iOS reads them as a link and as text, as React Native on iOS).)*
 - **Problem:** `ZnPress.kt` ~75-76: roles "link", "text" and any role not listed fall to `else -> Role.Button`, so
   TalkBack says "button". A tappable Text (the TEXT clickable in `ZnRenderer.kt`) is always `Role.Button`.
 - **Check on Android (Windows):** /dev/a11y with TalkBack on. In section 5 "Terms" and "Read only", and in section 11
@@ -750,7 +758,7 @@ Each entry says:
   disabled Switch should log "see-through-lab row press" only.
 
 ## A55. A white mask whose shape has a `filter` becomes a clip (from iOS work, shared compiler)
-- **Status:** open. Both platforms draw it wrong. Pavan to decide (the iOS job recommends the one-line fix).
+- **Status:** fixed 2026-11-29 (45c89cb, b537c3a, f55a3fb): a white mask whose shape has a filter, or a difference / exclusion blend, stays a mask; other blend modes stay a clip (Android fills a luminance mask with black first). Checked by compiling the sample SVG (MK kept with its blur) and svg.test.ts. *(Earlier: open. Both platforms draw it wrong. Pavan to decide (the iOS job recommends the one-line fix).)*
 - **Problem:** `compiler/src/svg.ts` ~1602 (`whiteMask`, used at ~1580) rejects shapes with clip-path or mask, but not
   ones with `filter` (and probably `mix-blend-mode`), although its comment says "no effects". So a luminance mask of
   opaque white shapes, one blurred, is compiled into a clip and the blur is lost: a hard edge where browsers show a
@@ -761,8 +769,8 @@ Each entry says:
   circle path. On Android, use that blurred mask outside a pattern to see its edge go sharp.
 
 ## A56. A filter, mask or clip in object units on text alone hides the text (from iOS work, shared compiler)
-- **Status:** open, both platforms. Pavan to decide: estimate a text box in the compiler (the iOS job's recommendation)
-  or document "use userSpaceOnUse".
+- **Status:** documented 2026-11-29 (a70e99f, d4ea753): docs/svg.md says a filter, mask or clip on text alone needs userSpaceOnUse. *(Earlier: open, both platforms. Pavan to decide: estimate a text box in the compiler (the iOS job's recommendation)
+  or document "use userSpaceOnUse".)*
 - **Problem:** `compiler/src/svg.ts` contentBox (~1620, called from userBox and filterOf ~1272) ignores `<text>`, so a
   `<g filter>` holding only text, with the default objectBoundingBox units, gets an empty box and is hidden.
 - **Check:** in `examples/sample/src/svg/r13/filter-blend.svg`, remove `filterUnits="userSpaceOnUse"` and the
@@ -811,7 +819,7 @@ Each entry says:
   still show "Pick files", with no load error. "Upload, bare base", then Reload, should behave the same.
 
 ## A63. Pinch and rotation are measured in the node's own transformed space, so a node scaled or turned by its own gesture lags (from iOS work, round 3)
-- **Status:** open, Pavan to decide (rec: fix Android). Found on the Mac 2026-11-23.
+- **Status:** fixed on Android 2026-11-29 (1bcdd10, 32fb93a): a pinch and a rotation measure the fingers in the window, as iOS. Not run: the emulator image refuses sendevent, so it needs two fingers on the Lava (GestureLab c, two 60° turns in a row). *(Earlier: open, Pavan to decide (rec: fix Android). Found on the Mac 2026-11-23.)*
 - **Problem:** `ZnGesture.kt` ~870-874 (`PinchRec.spread`) and ~931-934 (`RotateRec.angleOf`) measure the fingers in the
   node's transformed space. When the node's scale or rotation follows the same gesture, the pinch converges to about the
   square root of the finger spread and the rotation lags. iOS measures in the window.
@@ -819,13 +827,13 @@ Each entry says:
   MotionVideoLab: the card grows slower than the fingers.
 
 ## A64. useLongPress sends `begin` twice per touch (from iOS work, round 3)
-- **Status:** open, Pavan to decide (rec: fix). Found on the Mac 2026-11-23.
+- **Status:** fixed 2026-11-29 (8395b23, Android and iOS): a long press sends one begin per touch. Checked on the API 33 emulator with the cards lab's story card (dc647f4 logs each begin): one line per touch. The Swift change and ios/tests/gestures need the Mac. *(Earlier: open, Pavan to decide (rec: fix). Found on the Mac 2026-11-23.)*
 - **Problem:** `ZnGesture.kt` ~1077 (`LongPressRec` sends "begin") and ~1434 (`leaves.forEach { it.send("begin") }`) both
   fire, so onBegin runs twice. The iOS job says iOS does the same today (copied); fix both together.
 - **Check:** `useLongPress({ onBegin: () => console.log("b") })` logs twice per long press.
 
 ## A65. After snapTo, a gesture doesn't rest on the anchor and follow it when the anchor moves (from iOS work, round 3)
-- **Status:** open, Pavan to decide (rec: fix both). Found on the Mac 2026-11-23.
+- **Status:** fixed 2026-11-29 (0bfae48, Android and iOS): after snapTo gets to an anchor the gesture rests there and follows it. Checked on the API 33 emulator: a card placed by snapTo moved up with the keyboard and back. Swift needs the Mac. *(Earlier: open, Pavan to decide (rec: fix both). Found on the Mac 2026-11-23.)*
 - **Problem:** `ZnGesture.kt` ~480-501 (`snapTo`) never calls `attach()`, so a gesture placed by snapTo doesn't follow a
   moving anchor (keyboard, resize).
 - **Check:** MotionVideoLab without dragging the card first: tap the field; the card at br stays under the keyboard.
@@ -876,7 +884,7 @@ Each entry says:
   keys count again?
 
 ## A73. A network trace stops at the headers: no body time, and no size for chunked or gzip answers (from iOS work, round 3)
-- **Status:** open (Pavan: rec make Android measure the body, as iOS). Found on the Mac 2026-11-23.
+- **Status:** fixed on Android 2026-11-29 (4cd8167): firebase-perf network traces stop after the body is read, and a gzip or chunked answer gets its size from the bytes read, as iOS; a WebSocket 101 still stops at once. Unit tests only (the sample does not build this plugin). *(Earlier: open (Pavan: rec make Android measure the body, as iOS). Found on the Mac 2026-11-23.)*
 - **Problem:** `plugins/firebase-perf/android/.../PerfPlugin.kt` ~92-96 stops the HTTPMetric when the headers arrive.
 - **Check:** with Perf on, fetch `/big` and `/gzip` from tools/fetch-test-server.ts: the payload size is missing and the
   time is about the time to first byte.
@@ -896,13 +904,13 @@ Each entry says:
   shadows show?
 
 ## A76. animateLayout: a style size change (`height: open ? 110 : 50`) jumps instead of animating (from iOS work, round 3)
-- **Status:** open, Pavan to decide (rec: animate, as iOS). Found on the Mac 2026-11-23.
+- **Status:** fixed on Android 2026-11-29 (b046740, 496a7f9): animateLayout animates a width or height from style. Checked on the API 33 emulator with screenrecord frames: 50 → 110 dp over about 10 frames and back, ending on the exact size. *(Earlier: open, Pavan to decide (rec: animate, as iOS). Found on the Mac 2026-11-23.)*
 - **Problem:** `ZnTemplate.kt` ~815 (with `ZnRenderer.kt` ~1270 and `ZnMotionUi.kt` ~167): `animateContentSize` comes
   after the fixed `.width` / `.height` modifiers (~754-760).
 - **Check:** `/dev/motion/core` §7: tap the "50 tall" box; if it snaps to 110, it's real.
 
 ## A77. useTilt: x and y have the wrong sign in landscape (from iOS work, round 3)
-- **Status:** open, Pavan to decide (rec: fix Android). Found on the Mac 2026-11-23.
+- **Status:** fixed on Android 2026-11-29 (7e27194, d12cb50): useTilt in landscape leans the same way as iOS. Checked on the API 33 emulator with its sensors in both landscape turns (ROTATION_90 and 270). *(Earlier: open, Pavan to decide (rec: fix Android). Found on the Mac 2026-11-23.)*
 - **Problem:** `ZnMotionApi.kt` ~174-177 (`ZnTilt.onSensorChanged`): ROTATION_90 gives (ax, ay) = (-ay, ax), but the
   reference (AccelerometerPlay) is ax = ay, ay = -ax; ROTATION_270 the reverse. The iOS Mac suite (ios/tests/motion)
   reads these three lines and fails if they change: update that check with the fix.
@@ -930,7 +938,7 @@ Each entry says:
   side by side with iOS's. If Android's card stays inside its box, the iOS camera is too close.
 
 ## A81. A List's scroll offset is estimated from the visible rows, so onScroll, paging and snapToInterval drift with mixed heights (from iOS work, round 4)
-- **Status:** fixed on Android 2026-11-28 (5e85e5e, 9314ac8). Checked on the API 33 emulator with a mixed-height list (40/120/72 dp): for rows that were laid out, onScroll, scrollToOffset and 'scrollToOffset to the current y' agree exactly. **Left:** an animated scrollToOffset across rows never laid out lands at the right place but onScroll y is 116.6 dp off (1116.6 for 1000) until they are measured; rows added at index 0 of an inverted list are estimated (25.6 dp off) and correct with a 22-57 dp jump. Snap drift (a) and (d) not run. *(Earlier: open. Found on the Mac 2026-11-24.)*
+- **Status:** documented 2026-11-29 (23374f2): platform-differences.md says onScroll y on Android is exact over rows that were laid out and an estimate for rows never laid out (scrolling stays cheap). *(Earlier: fixed on Android 2026-11-28 (5e85e5e, 9314ac8). Checked on the API 33 emulator with a mixed-height list (40/120/72 dp): for rows that were laid out, onScroll, scrollToOffset and 'scrollToOffset to the current y' agree exactly. **Left:** an animated scrollToOffset across rows never laid out lands at the right place but onScroll y is 116.6 dp off (1116.6 for 1000) until they are measured; rows added at index 0 of an inverted list are estimated (25.6 dp off) and correct with a 22-57 dp jump. Snap drift (a) and (d) not run. *(Earlier: open. Found on the Mac 2026-11-24.)*)*
 - **Problem:** `ZnScrollExtras.kt` ~58-75 (`ZnLazyPos`) works out a List's offset and max from the average size of the
   visible items. With rows of different heights the onScroll y, paging and snapToInterval targets drift. iOS reads the
   exact offset.
@@ -943,13 +951,13 @@ Each entry says:
 - **Check:** ListsTwoLab Reorder tab: drag a row; the "onLongPress ran N times" counter should stay at 0.
 
 ## A83. A picture on screen whose preload is still running downloads twice (from iOS work, round 4)
-- **Status:** checked on Android 2026-11-28 (API 33 emulator): 5 of 6 rows that came on screen while their preload ran were downloaded twice. *(Earlier: check (likely). Found on the Mac 2026-11-24.)*
+- **Status:** fixed on branch fix/r3-image-canvas (2026-11-29): a picture that comes on screen while its List preload downloads waits for that download, so it is downloaded once. Not merged: in ZeroBill's lists it is one download fewer and the picture shows at the same time or sooner, which is a change, so Pavan decides. *(Earlier: checked on Android 2026-11-28 (API 33 emulator): 5 of 6 rows that came on screen while their preload ran were downloaded twice. *(Earlier: check (likely). Found on the Mac 2026-11-24.)*)*
 - **Problem:** `ZnImagePreload.kt` ~31-33: Coil doesn't join a running preload, so the on-screen request downloads again.
   iOS joins it.
 - **Check:** `/dev/image-list` with `tools/repro/http-stall.ts list`: does the server log show a URL fetched twice?
 
 ## A84. With itemAnimation, a List's header, footer and empty item jump; iOS fades them (from iOS work, round 4)
-- **Status:** open, Pavan to decide (rec: add animateItem to the extras on Android). Found on the Mac 2026-11-24.
+- **Status:** fixed on Android 2026-11-29 (dfdf5b9, fc41b14): a List's header, footer and empty item get its itemAnimation. Checked on the API 33 emulator with frames in the lists lab (dc647f4 adds a footer, an empty item and Clear): the empty item fades in over ~6 frames, the footer glides over ~9. *(Earlier: open, Pavan to decide (rec: add animateItem to the extras on Android). Found on the Mac 2026-11-24.)*
 - **Problem:** `ZnRenderer.kt` ~897-899 and ~943 give the header, footer and empty item no `znItemAnimation`.
 - **Check:** ListsTwoLab Animate tab with a ListHeaderComponent: empty the data and fill it again.
 
@@ -960,7 +968,7 @@ Each entry says:
 - **Check:** ListsTwoLab Reorder tab: tap "Add 3 in 2 s", then hold a dragged row for more than 2 s, and drop it.
 
 ## A86. Check: MotionScreensDetail's "Scan & Pay" bar (from iOS work, round 4)
-- **Status:** checked on Android 2026-11-28 (API 33 emulator): the dark strip shows on Android too, so it is shared, not iOS-only: the inner Stack seems to end at its content height instead of filling the outer one. *(Earlier: check, from iOS. Found on the Mac 2026-11-24.)*
+- **Status:** fixed in the sample 2026-11-29 (e5c1b81, ab488a1): the store page keeps no bottom safe area, and its outer box is a Column, so the white Scan & Pay bar reaches the screen's bottom edge with dark navigation icons. Checked on the API 33 emulator. The cause (a Stack's flex: 1 child gets no height on Android) is A133. *(Earlier: checked on Android 2026-11-28 (API 33 emulator): the dark strip shows on Android too, so it is shared, not iOS-only: the inner Stack seems to end at its content height instead of filling the outer one. *(Earlier: check, from iOS. Found on the Mac 2026-11-24.)*)*
 - **Why:** iOS draws a dark strip under the bar on `motionScreensDetail`. It is likely an iOS issue; a screenshot of the
   Android screen tells which side is right.
 - **Check (Windows):** a screenshot of `motionScreensDetail` on Android.
@@ -972,8 +980,8 @@ Each entry says:
 - **Check:** MotionMediaLab: double tap the photo, then drag sideways within about 100 ms. The page turns.
 
 ## A88. TalkBack can't move a plain bounded slider (no tap, zoom or anchors) (from iOS work, round 4)
-- **Status:** open, Pavan to decide (rec: add an adjustable action on Android, still not for pans with anchors). Found on
-  the Mac 2026-11-24.
+- **Status:** fixed on Android 2026-11-29 (3487fe4, 266d084): a labelled one-axis pan with both bounds and no anchors is a slider for TalkBack, named by its a11yLabel. Checked on the API 33 emulator: the MotionPayLab knobs show as SeekBar "Loan amount", "Lowest price", "Highest price". Not run: TalkBack's percent and swipe (needs a person). *(Earlier: open, Pavan to decide (rec: add an adjustable action on Android, still not for pans with anchors). Found on
+  the Mac 2026-11-24.)*
 - **Problem:** `ZnGesture.kt` ~1502-1543 (semantics): a gesture with an a11yLabel but no tap, zoom or anchors
   (MotionPayLab "Loan amount", the price thumbs) gets no TalkBack action. iOS makes a one-axis pan with both bounds and no
   anchors adjustable (swipe up / down moves a tenth). Pans with anchors stay rotor actions on both, so one swipe can't
@@ -1055,7 +1063,7 @@ Each entry says:
 - **Check:** TalkBack, open the TSX viewer and swipe through: the lab's buttons are reached.
 
 ## A101. The image viewer's invisible ✕ takes taps while the viewer opens (from iOS work, round 5)
-- **Status:** checked on Android 2026-11-28 (API 33 emulator): a tap on the X 120-260 ms after opening, during the 0.4 s fade-in, closes the viewer. The shared fix (pointerEvents none on the bar until it shows) is still needed. *(Earlier: check. Found on the Mac 2026-11-24.)*
+- **Status:** fixed 2026-11-29 (cbb5d12): the TSX image viewer's bar with the X takes no taps until it starts to show. Checked on the API 33 emulator: a tap before start() leaves the viewer open, and the X closes it once shown. *(Earlier: checked on Android 2026-11-28 (API 33 emulator): a tap on the X 120-260 ms after opening, during the 0.4 s fade-in, closes the viewer. The shared fix (pointerEvents none on the bar until it shows) is still needed. *(Earlier: check. Found on the Mac 2026-11-24.)*)*
 - **Why:** on Android an absolute layer takes taps at any alpha, so a tap in the first 0.4 s can close a viewer the user
   can't see yet. iOS answers only once it shows (UIKit skips alpha below 0.01). A fix for both may be `pointerEvents`
   "none" on the bar until it shows.
@@ -1081,7 +1089,7 @@ Each entry says:
   the prop).
 
 ## A104. A rounded Pressable clips all its children, which React Native doesn't (iOS now matches Android) (from iOS work, polish round)
-- **Status:** open, Pavan to decide (keep as a zn rule, or drop it on both). Found on the Mac 2026-11-24.
+- **Status:** documented 2026-11-29 (e08ba99, 9210d6d): styling-and-layout.md and platform-differences.md say a rounded Pressable clips its children (a zn rule, not RN), how to turn it off, and that the inner-Box way shows square press corners. *(Earlier: open, Pavan to decide (keep as a zn rule, or drop it on both). Found on the Mac 2026-11-24.)*
 - **Why:** `ZnTemplate.kt` ~869-876 (`clipsByDefault`) clips a rounded Pressable's children to its corners. React
   Native doesn't. iOS now does the same as Android (polish round), so the two platforms agree; it is an RN difference.
 - **Check:** `/dev/paint` §1: the first card's picture has round corners. Also `/dev/paint` §3 on a phone: the stripe
@@ -1096,7 +1104,7 @@ Each entry says:
 - **Check:** open `zn://sample/dev/text-polish/lines`.
 
 ## A106. returnKeyType: Done keeps focus; Next may land on a read-only field or wrap (from iOS work, polish round)
-- **Status:** checked on Android 2026-11-28 (API 33 emulator): Done keeps focus (no blur) and Next stops on the read-only field. §8 works. *(Earlier: check. Found on the Mac 2026-11-24.)*
+- **Status:** part 2 fixed on Android 2026-11-29 (781f191): Next passes over read-only fields, as iOS; a tap still focuses them. Checked on the API 33 emulator with the keyboard's Next key in the text-polish lab. Open: should Done blur the field (it changes ZeroBill's five Done fields; Pavan to decide). *(Earlier: checked on Android 2026-11-28 (API 33 emulator): Done keeps focus (no blur) and Next stops on the read-only field. §8 works. *(Earlier: check. Found on the Mac 2026-11-24.)*)*
 - **Why:** `ZnTextField.kt` ~165 and ~172-176: Done only hides the keyboard (the field keeps focus, no onBlur); Next uses
   ImeAction.Next, and a readOnly BasicTextField can take focus, so Next may stop on it. iOS: Done blurs, Next skips
   read-only fields and fields under pointerEvents "none", reads in reading order with a List's own rows first, and
@@ -1113,7 +1121,7 @@ Each entry says:
 - **Check:** phone in dark mode: the CoreLab "scheme:" line, then Alert.alert in the RN basics lab.
 
 ## A108. Check: the iOS polish round's labs (nav race, edge swipe over a rail, touch) (from iOS work, polish round)
-- **Status:** checked on Android 2026-11-28 (API 33 emulator): a push during a held back loses a step (the release's back popped the new step 9) and once the back was lost; the box-only and pointerEvents none rails still scroll (taps on them reach the card). API 33 has no in-app predictive back, so part needs API 34+. *(Earlier: check. Found on the Mac 2026-11-24.)*
+- **Status:** fixed on Android 2026-11-29 (0aba437, e30f6fe): a Scroll, List or Carousel inside pointerEvents "none" or "box-only" no longer scrolls by touch, as iOS. Checked on the API 33 emulator in the touch lab (part 6). The nav race part is not changed (API 33 has no in-app back start). *(Earlier: checked on Android 2026-11-28 (API 33 emulator): a push during a held back loses a step (the release's back popped the new step 9) and once the back was lost; the box-only and pointerEvents none rails still scroll (taps on them reach the card). API 33 has no in-app predictive back, so part needs API 34+. *(Earlier: check. Found on the Mac 2026-11-24.)*)*
 - **Check (navigation):** `zn://sample/dev/nav/race`, "Run race": expect "result: 44/44"; with `{"stepwise":true}` each
   case's wait text is on the screen shown. "Push wants Back", then a system back gesture from the edge over the rail:
   "back asked 1", the rail doesn't move. "Push in 2 s", hold a predictive-back gesture past 2 s and release: Back from
@@ -1160,7 +1168,7 @@ Each entry says:
   Pressable: "under direct 1", not "direct view none got an event". With uiautomator, "native-direct-id" is found.
 
 ## A114. Check: round 7's cases (layout 52, modal drag-down is iOS only, checks lab f/g, 3D turned field) (from iOS work, round 7)
-- **Status:** checked on Android 2026-11-28 (API 33 emulator): the 3D-turned card takes taps up to about 90-100 px outside its drawn shape on both sides, and the turned field about 20-30 px past its edge: Android hit-tests the untransformed box. Round 7's other cases pass. Measured again 2026-11-28 on checks lab h)'s Switch turned 40° about Y: drawn (uiautomator bounds) 96 px wide, unturned 48 dp = 126 px, and taps turn it over about 162 px (x 262-424 at 420 dpi), i.e. the unturned width divided by cos 40°, not times it. So Compose's hit test for a `graphicsLayer(rotationY)` maps the finger with the wrong inverse (it seems to drop the depth), and the area is wider than even the untransformed box; top and bottom are right. A Checkbox scaled 1.5 and the plain Switch and Checkbox in h) pass (0 turns from taps 4-24 dp outside each side, 1 turn for each tap 4 dp inside each edge). *(Earlier: check. Found on the Mac 2026-11-25.)*
+- **Status:** fixed on Android 2026-11-29 (d0bb165, 1f4423d, 5474692): a node turned in 3D takes taps only where it is drawn (a clip layer of its drawn shape). Checked on the API 33 emulator: taps outside the turned card, field and Switch no longer count. New gap: A132. *(Earlier: checked on Android 2026-11-28 (API 33 emulator): the 3D-turned card takes taps up to about 90-100 px outside its drawn shape on both sides, and the turned field about 20-30 px past its edge: Android hit-tests the untransformed box. Round 7's other cases pass. Measured again 2026-11-28 on checks lab h)'s Switch turned 40° about Y: drawn (uiautomator bounds) 96 px wide, unturned 48 dp = 126 px, and taps turn it over about 162 px (x 262-424 at 420 dpi), i.e. the unturned width divided by cos 40°, not times it. So Compose's hit test for a `graphicsLayer(rotationY)` maps the finger with the wrong inverse (it seems to drop the depth), and the area is wider than even the untransformed box; top and bottom are right. A Checkbox scaled 1.5 and the plain Switch and Checkbox in h) pass (0 turns from taps 4-24 dp outside each side, 1 turn for each tap 4 dp inside each edge). *(Earlier: check. Found on the Mac 2026-11-25.)*)*
 - **Check:** `/dev/layout`: 124/124 (case 52: a wrap Row of fixed height 20 gives center at -10 and flex-end at -20 in a
   60 share). `/dev/checks` g): Next from n1 goes n2, n3, n4, then s1 to s4. f): type 0 into a maxLength 4 field: it shows
   123456 while focused; type 1234567 fast into the multiline field: 12,34,567. In checksLab, a tap just right of the
@@ -1197,14 +1205,14 @@ Each entry says:
   the burst case, then any other case: it should open. Compare with iOS (the iPhone got 27/29 on this lab).
 
 ## A118. Next on the last field wraps to the first field (found on Android)
-- **Status:** open, Pavan to decide (rec: close the keyboard on the last field, as iOS does). Found on the API 33
-  emulator 2026-11-28 (A110 check).
+- **Status:** fixed on Android 2026-11-29 (e55f13a, 471826a): Next on the last field of a screen, Modal or Sheet closes the keyboard and clears focus, as on iOS. Checked on the API 33 emulator with the keyboard's own Next key; Tab never stops on the hidden end stop. A hardware Enter still wraps: see A129. *(Earlier: open, Pavan to decide (rec: close the keyboard on the last field, as iOS does). Found on the API 33
+  emulator 2026-11-28 (A110 check).)*
 - **Problem:** in the checks lab, Next on s4 (the last field of the screen) moves focus to "turned-field" at the top of
   the lab, so the keyboard never closes. Android's default focus search wraps; a form that ends must say so.
 - **Check:** checks lab, focus s4, press Next: the keyboard should close (or onSubmitEditing runs) with no focus jump.
 
 ## A119. useTilt: stops after a rotation, keeps the sensor after leaving, holds the old Activity (found on Android)
-- **Status:** open. Found on the API 33 emulator 2026-11-28 while checking A78. Older than the A78 fix.
+- **Status:** fixed on Android 2026-11-29 (4d2fb67): useTilt keeps going after a rotation, stops when its screen closes, and no longer keeps the old Activity. Checked on the API 33 emulator (sensorservice shows no ZnTilt after Back). See A131 for an old Activity kept while any screen is open. *(Earlier: open. Found on the API 33 emulator 2026-11-28 while checking A78. Older than the A78 fix.)*
 - **Problem:**
   - After an Activity relaunch (rotation), tilt stays 0 for good: `ZnTilt.add()` is the only place that moves the
     lifecycle observer to the new Activity, and nobody calls it again.
@@ -1216,8 +1224,8 @@ Each entry says:
   ZnTilt; `dumpsys meminfo` Activities 1.
 
 ## A120. pan.snapTo() sends no settle event, so onSettle never runs (found on Android)
-- **Status:** open. Found on the API 33 emulator 2026-11-28; the 77314e5 code is the same (not from the fixes).
-  iOS 2026-11-28: the same on iOS (snapTo sends no `end` and no `settle`); Pavan to choose (a) or (b) below.
+- **Status:** fixed on branch fix/r3-gesture (2026-11-29, Android and iOS): every way a gesture comes to rest on an anchor sends settle. Not merged: waits for Pavan's answer (settle whenever a card lands, or only after a drag). *(Earlier: open. Found on the API 33 emulator 2026-11-28; the 77314e5 code is the same (not from the fixes).
+  iOS 2026-11-28: the same on iOS (snapTo sends no `end` and no `settle`); Pavan to choose (a) or (b) below.)*
 - **Problem:** MotionCardsLab's like and skip buttons call `snapTo('right' / 'left')`. The card flies off, but no
   `settle` event comes, so onSettle (which counts and brings the next card) never runs: Liked / Skipped stay 0 and more
   taps do nothing until a restart. A flick that ends on the same anchor does send settle.
@@ -1238,9 +1246,9 @@ Each entry says:
   choice.
 
 ## A121. ImpressionsLab: clip-40 counts, but the lab says it never should
-- **Status:** open, check (the lab or the code is wrong). Seen on every run on the API 33 emulator 2026-11-28, before
+- **Status:** answered 2026-11-29 on the API 33 emulator: Android draws the 100 dp clip-40 card at 40 dp, squeezed into the pink box, so it is fully seen and counts. iOS and RN keep 100 dp and clip it. A layout difference (a set size bigger than its parent is cut to the parent's room in dynamicSize), not an impressions bug. A fix changes layouts wherever a child is bigger than its parent, so Pavan decides. *(Earlier: open, check (the lab or the code is wrong). Seen on every run on the API 33 emulator 2026-11-28, before
   and after the fixes. iOS 2026-11-28: clip-40 never counts on iOS, as the lab says; Android likely lays the 100 tall
-  card out 40 tall (a layout difference, not impressions), see the iOS note below.
+  card out 40 tall (a layout difference, not impressions), see the iOS note below.)*
 - **Problem:** on a cold open the first batch has clip-40 ('imp-lab +tab-a,clip-40,...'). The lab says clip-40 (40% of
   the row visible, threshold 0.5) must never count.
 - **Check:** compare with iOS. If iOS does not count it, Android's visible fraction for a clipped row is wrong.
@@ -1254,8 +1262,8 @@ Each entry says:
   its parent), wider than impressions.
 
 ## A122. A debug reinstall with the same versionCode keeps running a newer downloaded bundle (found on Android)
-- **Status:** open, Pavan to decide. Found on the API 33 emulator 2026-11-28: it hid the new lab cases from the first
-  after-fix check run.
+- **Status:** fixed on Android 2026-11-29 (3a92995, 95e0ebd): opt-in Config.dropDownloadedOnDebugReinstall (on in the sample, off by default, never in a non-debuggable build). Checked on the API 33 emulator with a real downloaded bundle: deleted after a debug reinstall, kept with debug.zn.ota_keep_on_reinstall=1. The matrix case apk-newer sets that property, so it still checks the Play-update clean-up. *(Earlier: open, Pavan to decide. Found on the API 33 emulator 2026-11-28: it hid the new lab cases from the first
+  after-fix check run.)*
 - **Problem:** the sample had downloaded bundle sample_2 (serial 2) from the local updates server. A reinstall of a new
   debug APK with the same versionCode kept it ('apk_changed ... versionCode 1 installed again'), and serial 2 beats the
   built-in sample_0, so the app ran the old downloaded JS, not the APK's. Native fixes ran; JS changes silently did not.
@@ -1265,14 +1273,14 @@ Each entry says:
   debug build; (c) document it and clear the OTA store in test scripts. Rec: (a) for debug builds at least.
 
 ## A123. Back on a screen's dev error overlay pops the screen under it (found on Android, debug only)
-- **Status:** open, minor (the overlay is debug only). Found on the API 33 emulator 2026-11-28 (crash sweep).
+- **Status:** fixed on Android 2026-11-29 (bb25ec3): Back closes the debug error screen, even over a useBack screen. Checked on the API 33 emulator (a handler throw, a build throw, and a useBack screen pushed under the error screen). *(Earlier: open, minor (the overlay is debug only). Found on the API 33 emulator 2026-11-28 (crash sweep).)*
 - **Problem:** on `/dev/crash/screen`, Android Back leaves the 'screen "crashScreen" threw' overlay up and pops the
   screen under it; only Dismiss closes the overlay. Expected: Back closes the overlay first. Not compared with the old
   build or iOS.
 
 ## A124. After our close(), OkHttp's ping fails the socket, so a late close answer becomes an error (found on Android)
-- **Status:** open, Pavan to decide. Found on the API 33 emulator 2026-11-28 (the WebSocket lab's "our close never
-  answered" case ends after about 10 s, not 60 s); the cause was read in the OkHttp 5.5.1 sources by a reviewer.
+- **Status:** open, Pavan to decide (2026-11-29): turning off the 10 s ping fixes this, but the ping is how an idle socket on a dead mobile connection is found (docs/fetch.md, 3 lab cases). Choose: no pings and a 30 s close wait, or keep the pings and document the late close. *(Earlier: open, Pavan to decide. Found on the API 33 emulator 2026-11-28 (the WebSocket lab's "our close never
+  answered" case ends after about 10 s, not 60 s); the cause was read in the OkHttp 5.5.1 sources by a reviewer.)*
 - **Problem:** the shared OkHttp client pings every 10 s (PAY-5), and WebSockets use it. Once our close frame is sent,
   OkHttp's writer is closed (WebSocketWriter.writeClose sets writerClosed), so the next ping throws and the socket
   fails: JS gets error, then close 1006 (not clean). A server that answers our close a few seconds late (after a ping
@@ -1285,7 +1293,7 @@ Each entry says:
   answers 3 s late" started about 8 s after the open.
 
 ## A125. A system cancel ends a pan as a normal release, with speed (found in review, Android)
-- **Status:** open. Found by a code review 2026-11-28 (Compose 1.12 sources); not run.
+- **Status:** fixed on Android 2026-11-29 (21c4242): a system cancel ends a pan as cancelled, with no speed and no anchor, where the finger left it (as iOS; it does not go back). Checked on the API 33 emulator with input motionevent CANCEL on the gesture lab's Mail row; a real lift still snaps. *(Earlier: open. Found by a code review 2026-11-28 (Compose 1.12 sources); not run.)*
 - **Problem:** when the system cancels a touch (a parent View takes it, a system gesture, a dialog steals focus),
   Compose sends a made-up event with every finger up, at the last event's time. ZnGesture's loop treats it as all
   fingers lifting: PanRec.finish runs with cancelled = false, the pan flies to an anchor or decays with the last speed,
@@ -1296,10 +1304,66 @@ Each entry says:
   and onEnd should say cancelled: true.
 
 ## A126. No limit on open WebSockets since A117 (Pavan to decide)
-- **Status:** open, Pavan to decide (rec: a cap of 200, like Firefox). From the review of 84183d2 on 2026-11-28.
+- **Status:** fixed on Android 2026-11-29 (4a023f7): at most 200 open WebSockets; one more gets error, then close 1006, as a browser does, and logcat says so once. Checked on the API 33 emulator: the lab's "201st socket is refused (Android)" case passes, and a new socket opens after the 200 close. iOS has no cap. *(Earlier: open, Pavan to decide (rec: a cap of 200, like Firefox). From the review of 84183d2 on 2026-11-28.)*
 - **Problem:** WebSockets now have a dispatcher with no limit (A117), and OkHttp keeps one thread per open socket. A JS
   bug that opens a socket on every render and never closes it uses threads and file descriptors with no cap. Before
   A117 the same bug froze all networking at 64 sockets, so this is not worse, but a clear refusal is better than both.
 - **Fix idea:** in ZnWebSocket.connect, at the cap don't open: send error, then close 1006 for that id (what a
   browser does), and log it once.
 
+## A127. An app on the Maven runtime never had BuildConfig.DEBUG in its debug build (found on Android)
+- **Status:** fixed on Android 2026-11-29 (06e9e76). Checked with an app outside the repo on mavenLocal.
+- **Problem:** the runtime and plugins were published as the release variant only, so `BuildConfig.DEBUG` was false in
+  every app build on the Maven runtime: zn dev could never connect, and the error screen had no details.
+- **Fix:** android/build.gradle.kts publishes the debug and the release variant (vanniktech AndroidMultiVariantLibrary).
+  Gradle gives an app's debug build the debug AAR and its release build the release AAR, where R8 still drops the dev
+  code. In a publish run the debug AAR has all four CPU types. An app with its own build type (staging) must set
+  `matchingFallbacks += listOf("debug")` (or "release"), or Gradle finds no matching variant.
+- **Check:** done: the debug APK's dex has the dev client, the release APK's doesn't; all 20 artifacts have both AARs.
+
+## A128. The release dry run doesn't check that every artifact has both AARs
+- **Status:** open, the Mac adds the check after the Windows push (2026-11-29).
+- **Problem:** release.yml's dry run counts the 20 artifact folders but not their variants. A module that went back to
+  release only would pass the dry run, and the dry run is the only check before a tag that can't be moved.
+- **Fix:** after the count, check each folder has `-debug.aar`, `-release.aar` and a `.module` with the debug variant.
+
+## A129. A hardware Enter on the last field still wraps to the first field (found on Android)
+- **Status:** open (2026-11-29, found while checking A118 on the API 33 emulator).
+- **Problem:** A118 makes the soft keyboard's Next on the last field close the keyboard. A hardware Enter (a Bluetooth
+  keyboard, a Chromebook, `adb input keyevent 66`) takes another path: on the checks lab's last field (s4) it moved
+  focus to the max4 field at the top, with the keyboard still up (2 of 2 tries).
+- **Check:** checks lab g): focus s4, send keyevent 66: the keyboard should close and no field keep focus.
+
+## A130. format() with a prefix puts the minus sign before the prefix (shared JS)
+- **Status:** open (2026-11-29, seen on the API 33 emulator while checking A77).
+- **Problem:** a motion value's `format()` with a prefix shows "-tilt x 0.61" and "-y 0.61" for a negative value; it
+  should be "tilt x -0.61".
+- **Check:** motion core lab section 6 (useTilt) with a lean to the left.
+
+## A131. After a rotation one old Activity stays in memory while a screen stays open (found on Android)
+- **Status:** open, check (2026-11-29, seen on the API 33 emulator while checking A119; also on the layout screen, so not tilt's).
+- **Problem:** after a rotation, a heap count after GC shows 2 Activities while the screen stays open; it goes back to
+  1 when the screen is left. Something holds the old Activity for the screen's life.
+- **Check:** rotate on any screen, force a GC, count Activities (dumpsys meminfo or a heap dump); expect 1.
+
+## A132. A turned TextField takes no taps near its drawn near edge after A114 (found on Android)
+- **Status:** open (2026-11-29, found while checking A114 on the API 33 emulator).
+- **Problem:** with A114's clip, taps outside the turned field no longer focus it (right). But taps on a strip about
+  52 px wide inside its drawn near edge (checks lab b, rotateY 20) don't focus it either. Before A114 they did. The
+  turned card in the same lab takes taps right up to its drawn edge, so the gap is in the TextField's own hit test,
+  which still uses the unturned box.
+- **Check:** checks lab b): tap 10-50 px inside the turned field's drawn left edge: it should focus.
+
+## A133. A Stack's child that is not absolute gets no height from flex: 1 on Android (layout)
+- **Status:** open, Pavan to decide (2026-11-29; the cause of A86).
+- **Problem:** in a `<Stack>`, a child without position absolute gets only the full width; its `flex: 1` is ignored, so
+  it is as tall as its content. A86's store page ended 366 px above the screen's bottom for this reason. A Column gives
+  the same child its weight.
+- **Fix idea:** give such a child the Stack's full height when the Stack has a bounded height (as RN), on both
+  platforms, with a layout conformance case. It is a layout rule change. ZeroBill has the pattern once
+  (app/src/system/WebViewScreen.tsx, a flex: 1 Column in a Stack), where the WebView fills anyway.
+
+## A134. After "Newest" in an inverted List with a header, the header is left partly cut (found on Android)
+- **Status:** open (2026-11-29, seen in the chat lab while checking A40 on the API 33 emulator).
+- **Problem:** after scrollToIndex(0) with animation, the header ("Ravi is typing…", 37 px) shows only 16 px.
+- **Check:** chat lab: scroll up, tap Newest: the header should show in full.
