@@ -69,8 +69,8 @@ internal object ZnImpressions {
 
     /**
      * NAV IMPRESSIONS: the screen [entry] tracks impressions with these settings. A second call (the screen built
-     * again) starts its counts again, as on iOS. The keys it counted but hasn't sent yet go to JS first (A72; iOS's
-     * ZnImpressionsCore still drops them).
+     * again) starts its counts again, as on iOS. The keys it counted but hasn't sent yet go to JS first (A72), as
+     * iOS's ZnImpressionsCore.configure.
      */
     fun configure(entry: Int, params: String?) {
         if (tracks[entry]?.pending?.isNotEmpty() == true) flush()

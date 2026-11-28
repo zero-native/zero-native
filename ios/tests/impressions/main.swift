@@ -85,6 +85,24 @@ do {
     check("configure again forgets", w.core.done(1, "d"), false)
 }
 
+// A second configure within 500 ms (the screen built again) sends the keys counted but not yet sent first, as Android
+// (A72); the new counts go in their own batch.
+do {
+    let w = World()
+    w.core.configure(1, "{}")
+    w.core.report(1, "a", 1)
+    w.advance(100)
+    w.core.configure(1, "{}")
+    check("configure again sends the unsent keys", w.keys, ["a"])
+    check("configure again: one batch", w.sent.count, 1)
+    w.core.report(1, "a", 1)
+    w.advance(500)
+    check("counted again after configure", w.keys, ["a", "a"])
+    // Nothing pending: configure sends nothing.
+    w.core.configure(1, "{}")
+    check("configure with nothing pending sends nothing", w.sent.count, 2)
+}
+
 // minMs: visible that long, with no move in between (the timer looks again); leaving resets the wait.
 do {
     let w = World()

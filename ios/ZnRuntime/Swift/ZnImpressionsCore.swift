@@ -60,8 +60,10 @@ final class ZnImpressionsCore {
     }
 
     /// NAV IMPRESSIONS: the screen [entry] tracks impressions with these settings (JSON {threshold, minMs}). A second
-    /// call (the screen built again) starts its counts again, as on Android.
+    /// call (the screen built again) starts its counts again, as on Android. The keys it counted but hasn't sent yet go
+    /// to JS first, as on Android (A72).
     func configure(_ entry: UInt32, _ params: String?) {
+        if tracks[entry]?.pending.isEmpty == false { flush() }
         let o = params.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] } ?? [:]
         let threshold = min(max((o["threshold"] as? NSNumber)?.doubleValue ?? 0.35, 0.01), 1)
         let minMs = max(((o["minMs"] as? NSNumber)?.doubleValue ?? 0).rounded(.towardZero), 0)
