@@ -41,7 +41,8 @@ made and checked. Nothing is uploaded, pushed or tagged, and no secret is used.
    ```
 
    In the same commit, change CHANGELOG.md's heading `## 0.1.0 (unreleased)` to the release date:
-   `## 0.1.0 (YYYY-MM-DD)`. The release notes take that section; without one they leave it out.
+   `## 0.1.0 (YYYY-MM-DD)`. The release notes take that section, and the release check stops a version that has no
+   section with text in it (the dry run's `0.0.0` needs none).
 
 2. Check it's ready (the workflow checks again):
 
@@ -56,11 +57,14 @@ made and checked. Nothing is uploaded, pushed or tagged, and no secret is used.
    ```
 
 4. The workflow runs `check`, then `ios` (the Swift package sample, and the plugin package copies checked). Only after
-   both pass do the publishing jobs start (`npm`, `maven`, `plugin-packages`, then `github-release`), and each waits
-   for Pavan's approval. npm publishes in dependency order and skips versions it already has, so a failed run can run
-   again. The Maven deployment waits in the Central Portal until it is published there by hand (the first releases).
-   The `maven` job only uploads it: Central checks it in the portal after the job is green. Check that it passed,
-   and press Publish, before you tell anyone the version is out.
+   both pass do the publishing jobs start: `maven` and `plugin-packages`, then `npm` once `maven` is green, then
+   `github-release`. Each waits for Pavan's approval. npm waits for Maven because an npm version can never be used
+   again, and signed Maven files are made for the first time at a release: a failed Maven upload stops the release
+   before npm. npm publishes in dependency order and skips versions it already has, so a failed run can run again.
+   The Maven deployment waits in the Central Portal until it is published there by hand (the first releases).
+   The `maven` job only uploads it: Central checks it in the portal after the job is green, and nothing in the
+   workflow waits for that check. So a rejection there is still caught only by hand, after npm has published: check
+   that it passed, and press Publish, before you tell anyone the version is out.
 
 ### If a release fails partway
 
@@ -79,25 +83,22 @@ What to do for each job (Actions → the run → Re-run failed jobs; the publish
 | Job failed | What was published | What to do |
 |---|---|---|
 | `check` or `ios` | nothing (the publishing jobs wait for both), but the tag is out | a fault in the code: fix it and release the next patch. A runner fault: re-run |
-| `npm` | the packages before the one that failed | re-run: `tools/publish-npm.ts` skips the versions npm already has. A token fault: Pavan replaces `NPM_TOKEN` in the `release` environment first |
-| `maven` | maybe a deployment in the Central Portal, not published | drop that deployment in the portal, then re-run. Nothing is on Central until someone presses Publish there |
+| `npm` | the Maven deployment (waiting in the portal), maybe the plugin repos, and the npm packages before the one that failed | re-run: `tools/publish-npm.ts` skips the versions npm already has. A token fault: Pavan replaces `NPM_TOKEN` in the `release` environment first |
+| `maven` | maybe a deployment in the Central Portal, not published; maybe the plugin repos. Nothing on npm (npm waits for `maven`) | drop that deployment in the portal, then re-run (npm then runs too). Nothing is on Central until someone presses Publish there |
 | `maven` passed, but the Central Portal rejects the deployment | npm, maybe the plugin repos and the GitHub Release (they don't wait for the portal) | drop the deployment. It can't be fixed under the same version, because the tag can't move: fix it on `main` and release the next patch |
-| `plugin-packages` | maybe one plugin repo committed and tagged | re-run if neither repo has the tag. If one has it, see below |
+| `plugin-packages` | maybe one plugin repo committed and tagged | re-run: a repo that already has the tag with the same files is skipped. If it stops with "already has v<x.y.z> with other files", see below |
 | `github-release` | npm, Maven and the plugin repos | re-run. It runs only on a pushed tag |
 
-**If one plugin repo already has the tag**, a re-run of `plugin-packages` fails again: its `git tag` finds the tag in
-the clone. And `github-release` needs `plugin-packages`, so it is skipped again too. Finish both by hand, in a
-checkout of the tag `v<x.y.z>` (not a later `main`: the tool copies the plugin code from the checkout):
+**If a plugin repo's tag has other files** than this release's copy (someone tagged it by hand, or from another
+commit), `plugin-packages` stops, and `github-release`, which needs it, is skipped. The tag is never moved, so that
+plugin package's version stays as it is: fix it on `main` and release the next patch. To still give this version its
+GitHub Release, make it by hand in a checkout of the tag `v<x.y.z>`, as the `github-release` job does:
 
-1. `bun run tools/make-plugin-packages.ts --version <x.y.z>`, then commit and tag the copy in the repo that has no tag
-   yet, and push it, as the job's "Commit and tag each repo" step does.
-2. Make the GitHub Release as the `github-release` job does:
-
-   ```bash
-   bun install --frozen-lockfile && bun run sample:js
-   bun run tools/release-notes.ts --version <x.y.z> > notes.md
-   gh release create v<x.y.z> --verify-tag --title "zero-native <x.y.z>" --notes-file notes.md --latest
-   ```
+```bash
+bun install --frozen-lockfile && bun run sample:js
+bun run tools/release-notes.ts --version <x.y.z> > notes.md
+gh release create v<x.y.z> --verify-tag --title "zero-native <x.y.z>" --notes-file notes.md --latest
+```
 
 ## Hermes for the Swift package
 
