@@ -80,7 +80,7 @@ Each entry says:
 | A64 | 2026-11-23 | Gestures (Android) | useLongPress sends `begin` twice per touch | open, Pavan to decide (rec: fix) |
 | A65 | 2026-11-23 | Gestures (Android + iOS) | After snapTo, a gesture doesn't rest on the anchor and follow it when the anchor moves | open, Pavan to decide (rec: fix both) |
 | A66 | 2026-11-23 | Gestures (Android) | A settle re-attaches to its old anchor even when its runs were cancelled (snapTo or a grab during a settle) | fixed on Android 2026-11-28 (b8d25d7, b7e3370); TalkBack part needs a hand test |
-| A67 | 2026-11-23 | Gestures (Android) | A pan's velocity tracker never gets the up: hold still, then lift, keeps the last move's speed | fixed on Android 2026-11-28 (bcbf016, c3dd7c0); API 33 emulator: pass after a second fix (c3dd7c0) |
+| A67 | 2026-11-23 | Gestures (Android) | A pan's velocity tracker never gets the up: hold still, then lift, keeps the last move's speed | fixed on Android 2026-11-28 (bcbf016, c3dd7c0, f428186); API 33 emulator: pass |
 | A68 | 2026-11-23 | Gestures (Android) | An after-edge panel being dragged through a list can be pulled back by a moving anchor | fixed on Android 2026-11-28 (37ccc3e); API 33 emulator: pass |
 | A69 | 2026-11-23 | OTA (Android) | A patch zip's listed sizes are trusted until the end: a hostile patch can make Android allocate ~1.5 GB | fixed on Android 2026-11-28 (886b27d); unit tests only |
 | A70 | 2026-11-23 | Impressions (Android) | A numeric impressionKey from a slot can reach JS as "7.0" (iOS sends "7") | fixed on Android 2026-11-28 (a23ff6b, 73ea6cf); API 33 emulator: pass |
@@ -129,14 +129,17 @@ Each entry says:
 | A113 | 2026-11-25 | NativeView (Android) | <NativeView pointerEvents="none"> probably still takes touches on Android | fixed on Android 2026-11-28 (3f1e30b, 72d6606); API 33 emulator: pass |
 | A114 | 2026-11-25 | Layout and touch (Android) | Check: round 7's cases (layout 52, modal drag-down is iOS only, checks lab f/g, 3D turned field) | checked on Android 2026-11-28 (API 33 emulator): fail (unchanged) |
 | A115 | 2026-11-28 | Baseline profile (Android) | SampleJourney's backToHome() takes the text "Dev screens" to mean Home, but the Dev screen's own header says it too | fixed on Android 2026-11-28 (e0add16); compiles, not run on a phone |
-| A116 | 2026-11-28 | Sample (Android) | Check: iPhone round 2's sample changes (Dev screens search, push lab skips shown pushes, fetch/WebSocket labs never run on Android) | check |
-| A117 | 2026-11-28 | WebSocket (Android) | After the WebSocket lab's 80-socket burst to 127.0.0.1 (none opens), every WebSocket stays stuck until the app restarts | open (found on Android) |
+| A116 | 2026-11-28 | Sample (Android) | Check: iPhone round 2's sample changes (Dev screens search, push lab skips shown pushes, fetch/WebSocket labs never run on Android) | checked on Android 2026-11-28 (API 33 emulator): search pass; fetch 41/41; WebSocket 27/29 after A117 (one lab flake, one real bug A124); push not run |
+| A117 | 2026-11-28 | WebSocket (Android) | After 64 open WebSockets, every fetch and every new socket waited until the app restarted (the lab's 80-socket burst showed it) | fixed on Android 2026-11-28 (6458f42, f428186); API 33 emulator: pass |
 | A118 | 2026-11-28 | Text input (Android) | Next on the last field of a screen moves focus back to the first field (wraps) instead of closing the keyboard | open, Pavan to decide (rec: close the keyboard, as iOS) |
 | A119 | 2026-11-28 | Motion (Android) | useTilt stops for good after a rotation; leaving its screen never stops the sensor, and the old Activity stays in memory | open (found on Android) |
 | A120 | 2026-11-28 | Gestures (Android) | pan.snapTo() sends no settle, so onSettle never runs: the cards lab's like / skip buttons leave the card off screen | open (found on Android; iOS not compared) |
 | A121 | 2026-11-28 | Sample (shared) | ImpressionsLab's clip-40 counts on a cold open, but the lab says it must never count | open, check (lab or code) |
 | A122 | 2026-11-28 | OTA (Android, dev) | Reinstalling a debug APK with the same versionCode keeps a newer downloaded bundle, so the APK's own JS never runs | open, Pavan to decide |
 | A123 | 2026-11-28 | Dev overlay (Android) | Back on a screen's dev error overlay pops the screen under it and leaves the overlay up | open, minor (debug only) |
+| A124 | 2026-11-28 | WebSocket (Android) | After our close(), OkHttp's next ping (every 10 s, PAY-5) fails the socket: a server that answers the close late gets error + 1006 instead of a clean close | open, Pavan to decide |
+| A125 | 2026-11-28 | Gestures (Android) | A system cancel (a parent takes the touch, a dialog steals focus) ends a pan as a normal release, with speed, and onEnd says cancelled: false | open (found in review) |
+| A126 | 2026-11-28 | WebSocket (Android) | Since A117 there is no limit on open WebSockets (one thread each): a JS leak uses threads and file descriptors with no cap | open, Pavan to decide (rec: cap at 200, refuse with error + 1006) |
 
 ---
 
@@ -828,7 +831,7 @@ Each entry says:
   stay at "paid".
 
 ## A67. A pan's velocity tracker never gets the up: hold still, then lift, keeps the last move's speed (from iOS work, round 3)
-- **Status:** fixed on Android 2026-11-28 (bcbf016, c3dd7c0). Checked on the API 33 emulator: the first fix (bcbf016, the lift as a speed sample) made every fast flick spring back: the lift's movement pointed backward (+17.5 px on a left swipe). c3dd7c0 drops that sample, gives no speed when the lift comes more than 40 ms after the last move, and feeds the grouped finger samples (historical) to the tracker, as Compose's own tracker does. Now: dish card flicks like / skip (vx +1900 / +2350 / -1750 dp/s), a drag held 300 ms ends with vx 0 and comes back, a feed row opens on a quick flick and closes on a quick flick back. Only a 60 ms adb `input swipe` still ends with no speed: adb gets too few moves in, then the lift jumps to the end point; 100 ms and longer work. *(Earlier: open, low. Found on the Mac 2026-11-23.)*
+- **Status:** fixed on Android 2026-11-28 (bcbf016, then c3dd7c0 and f428186 after the emulator check and a review). The first fix (the lift as a speed sample) made every fast flick spring back: on the emulator the lift's movement pointed backward (+17.5 px on a left swipe). Now: (1) the lift is not a sample; a lift more than 40 ms after the last move gives no speed (Android's own VelocityTracker uses the same 40 ms "finger stopped" rule); (2) the tracker takes every sample from the down on, not only once the pan is active, including the samples the screen groups into one event (with more fingers, their centroid), because Compose's tracker gives no speed with fewer than 3 samples; (3) useZoom gets the same held-still rule (it had the same bug). Checked on the API 33 emulator with monkey flicks that carry real event times: dish card flicks like / skip, a drag held 300 ms ends with no speed and comes back, a feed row opens on a quick flick and closes on a quick flick back; a zoomed photo dragged and held stays put, flicked it glides and stops. adb `input swipe` is not a fair test there: on the busy emulator its UP came 386-827 ms after the last move, so the app rightly saw a held finger. Not done: FlingRec (useFling) still uses the lift's own movement (not checked whether that is wrong there: its element doesn't move with the finger); a system cancel ends a pan as a normal release (A125, older); iOS uses UIKit's own pause rule, so vx / vy at the end can differ for a 0-40 ms pause. *(Earlier: open, low. Found on the Mac 2026-11-23.)*
 - **Problem:** `ZnGesture.kt` ~776 (`PanRec`): the tracker gets only moves, not the up.
 - **Check:** slide-to-pay, drag halfway, hold 300 ms, lift: end's vx should be 0.
 
@@ -1165,7 +1168,7 @@ Each entry says:
 - **Check:** from /dev, call backToHome(): it should press Back and land on Home.
 
 ## A116. Check: iPhone round 2's sample changes (from iOS work, iPhone round 2)
-- **Status:** check. Found on the Mac 2026-11-28.
+- **Status:** checked on Android 2026-11-28 (API 33 emulator, built-in bundle). `/dev` search: pass on every point (drag, "MODAL drag" in any case and order, r23, "No screens match", Clear, a list drag closes the keyboard, a result opens on the first tap). Push lab: not run (needs FCM). Fetch lab: 41 / 41 with all five FormData file cases run (lab files under the app's cache/zn-lab). WebSocket lab: first run 16 / 29, everything after the 80-socket burst hung (A117); after the A117 fix 27 / 29: both iPhone failures pass on Android. The two failures: (1) "server close 4001" passes alone but failed once in the full run (the server log saw a "close 1000" from an earlier case's socket after the log reset: a lab ordering flake, not the app); (2) "our close never answered" ends after about 10 s, not 60 s, most likely the shared client's 10 s ping (PAY-5) failing once our close is sent; that is a real Android bug, A124; the lab keeps its 60 s check so it shows. *(Earlier: check. Found on the Mac 2026-11-28.)*
 - **Check:**
   - `/dev` (Dev screens) has a search field at the top (shared TSX, `examples/sample/src/DevScreen.tsx`): type "drag"
     (the modal and motion labs stay), "MODAL drag" (any case, any order), a step like "r23" (WebSocket checks); "No
@@ -1178,7 +1181,7 @@ Each entry says:
     known issue, docs/fetch.md §8: a server close right at connect is lost on iOS; Android should pass both).
 
 ## A117. After the WebSocket burst, every WebSocket stays stuck until a restart (found on Android)
-- **Status:** open. Found on the API 33 emulator 2026-11-28 (A111 check, old APK; not re-run on the merged one).
+- **Status:** fixed on Android 2026-11-28 (6458f42, test hardened in f428186). Cause: every WebSocket used fetch's OkHttp dispatcher (ZnFetch.kt, maxRequests 64 by default). OkHttp keeps an open WebSocket on a dispatcher thread for its whole life, and the per-host limit doesn't apply to sockets, so 64 open sockets took every slot: socket 65 onward and **every fetch** waited in the queue, with no timeout (a fetch stayed "running" over 90 s), until the app restarted. The lab's burst case also left its 64 open sockets behind when it failed. Fix: WebSockets use `ZnFetch.webSocketClient` (the shared client with a dispatcher of its own, no limit); the lab's burst cases close their sockets in `finally`. Checked: unit test ZnWebSocketQueueTest (70 sockets open and a plain call sent with enqueue, as fetch sends it, still goes through; a control shows the old dispatcher: 64 open, 6 queued, and the call waits). The test can't check that ZnWebSocket uses the new client (ZnFetch.client needs an Android context): the lab's burst does that on a device; on the API 33 emulator the 80-socket burst passes (80 opened at once) and fetch works right after it in the same process; WebSocket lab 27 / 29 (see A116). Note: any app that keeps 64+ sockets open, or leaks them, hit this before the fix. *(Earlier: open. Found on the API 33 emulator 2026-11-28 (A111 check, old APK; not re-run on the merged one).)*
 - **Problem:** in the WebSocket lab, the 80-sockets burst to 127.0.0.1 never opens, and after it no WebSocket in the app
   opens (the other cases hang) until the app is restarted. Looks like a pool, thread or connection limit that is never
   given back (OkHttp dispatcher per-host limit, or sockets that never close).
@@ -1234,4 +1237,37 @@ Each entry says:
 - **Problem:** on `/dev/crash/screen`, Android Back leaves the 'screen "crashScreen" threw' overlay up and pops the
   screen under it; only Dismiss closes the overlay. Expected: Back closes the overlay first. Not compared with the old
   build or iOS.
+
+## A124. After our close(), OkHttp's ping fails the socket, so a late close answer becomes an error (found on Android)
+- **Status:** open, Pavan to decide. Found on the API 33 emulator 2026-11-28 (the WebSocket lab's "our close never
+  answered" case ends after about 10 s, not 60 s); the cause was read in the OkHttp 5.5.1 sources by a reviewer.
+- **Problem:** the shared OkHttp client pings every 10 s (PAY-5), and WebSockets use it. Once our close frame is sent,
+  OkHttp's writer is closed (WebSocketWriter.writeClose sets writerClosed), so the next ping throws and the socket
+  fails: JS gets error, then close 1006 (not clean). A server that answers our close a few seconds late (after a ping
+  tick) loses its clean close. Older than the 2026-11-28 fixes (since PAY-5).
+- **Options:** (a) the WebSocket client with pingInterval(0) and an explicit webSocketCloseTimeout (browsers: 20-60 s);
+  the cost: an idle socket on a dead mobile connection is noticed later; (b) keep the pings and accept it (iOS ends at
+  once anyway); OkHttp has no per-socket ping switch. Rec: (a) with a 30 s close timeout, if WebSockets don't rely on
+  the 10 s ping to find dead connections; check that first.
+- **Check:** WebSocket lab, "our close never answered" (expects error + 1006 after 60 s), and "our close, server
+  answers 3 s late" started about 8 s after the open.
+
+## A125. A system cancel ends a pan as a normal release, with speed (found in review, Android)
+- **Status:** open. Found by a code review 2026-11-28 (Compose 1.12 sources); not run.
+- **Problem:** when the system cancels a touch (a parent View takes it, a system gesture, a dialog steals focus),
+  Compose sends a made-up event with every finger up, at the last event's time. ZnGesture's loop treats it as all
+  fingers lifting: PanRec.finish runs with cancelled = false, the pan flies to an anchor or decays with the last speed,
+  and JS's onEnd says cancelled: false.
+- **Fix idea:** spot the made-up cancel (every change up, already consumed, position and time unchanged) and finish
+  with cancelled = true.
+- **Check:** drag a swipe row and, mid-drag, let a dialog open (or a parent take the touch): the row should go back,
+  and onEnd should say cancelled: true.
+
+## A126. No limit on open WebSockets since A117 (Pavan to decide)
+- **Status:** open, Pavan to decide (rec: a cap of 200, like Firefox). From the review of 6458f42 on 2026-11-28.
+- **Problem:** WebSockets now have a dispatcher with no limit (A117), and OkHttp keeps one thread per open socket. A JS
+  bug that opens a socket on every render and never closes it uses threads and file descriptors with no cap. Before
+  A117 the same bug froze all networking at 64 sockets, so this is not worse, but a clear refusal is better than both.
+- **Fix idea:** in ZnWebSocket.connect, at the cap don't open: send error, then close 1006 for that id (what a
+  browser does), and log it once.
 
