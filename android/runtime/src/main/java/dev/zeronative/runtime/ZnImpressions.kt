@@ -9,15 +9,25 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A node's impressionKey from its slot value, as iOS gives it (znImpressionKey in ZnImpressions.swift): a string as it
- * is, a whole number without ".0" (JS numbers arrive as Double: 7 must reach JS as "7", not "7.0"), another number as
- * Kotlin writes it, and null for anything else.
+ * A node's impressionKey from its slot value, as iOS gives it (ZnImpressionsCore.numberKey in ZnImpressionsCore.swift):
+ * a string as it is, a whole number without ".0" (JS numbers arrive as Double: 7 must reach JS as "7", not "7.0"),
+ * another number as Kotlin writes it, and null for anything else.
+ *
+ * Whole numbers up to JS's safe integer limit (2^53 - 1) are written as JS's String(n) writes them, so a 16-digit
+ * numeric id such as 1234567890123456 stays "1234567890123456" (not "1.234567890123456E15"). Other numbers (7.5,
+ * 1e-7, NaN, bigger whole numbers) are written as Kotlin writes them, which can differ from iOS and JS
+ * ("1.0E-7" / "1e-07" / "1e-7"): use a string key, or a whole number, to compare keys in JS.
  */
 internal fun znImpressionKey(value: Any?): String? = when (value) {
     is String -> value
-    is Number -> value.toDouble().let { n -> if (n == Math.rint(n) && Math.abs(n) < 1e15) n.toLong().toString() else n.toString() }
+    is Number -> value.toDouble().let { n ->
+        if (n == Math.rint(n) && Math.abs(n) <= JS_MAX_SAFE_INTEGER) n.toLong().toString() else n.toString()
+    }
     else -> null
 }
+
+/** JS's Number.MAX_SAFE_INTEGER (2^53 - 1). */
+private const val JS_MAX_SAFE_INTEGER = 9007199254740991.0
 
 /**
  * Impressions (feeds proposal, step 2.4d): which `impressionKey`s were seen, measured natively.

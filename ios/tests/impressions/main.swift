@@ -103,6 +103,16 @@ do {
     check("configure with nothing pending sends nothing", w.sent.count, 2)
 }
 
+// A number key from a slot, as Android's znImpressionKey and JS's String(n): whole numbers up to 2^53 - 1 without
+// ".0" or an exponent (A70).
+check("key 7", ZnImpressionsCore.numberKey(7), "7")
+check("key 0", ZnImpressionsCore.numberKey(0), "0")
+check("key -3", ZnImpressionsCore.numberKey(-3), "-3")
+check("key 7.5", ZnImpressionsCore.numberKey(7.5), "7.5")
+check("key 16 digits", ZnImpressionsCore.numberKey(1234567890123456.0), "1234567890123456")
+check("key max safe", ZnImpressionsCore.numberKey(9007199254740991.0), "9007199254740991")
+check("key -max safe", ZnImpressionsCore.numberKey(-9007199254740991.0), "-9007199254740991")
+
 // minMs: visible that long, with no move in between (the timer looks again); leaving resets the wait.
 do {
     let w = World()

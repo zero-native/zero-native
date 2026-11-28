@@ -121,7 +121,7 @@ func znImpressionKey(_ s: ZnNodeSpec, _ inst: ZnInstance) -> String? {
     if s.impressionKeySlot >= 0 {
         switch inst.slot(s.impressionKeySlot).value {
         case .string(let k): key = k
-        case .number(let n): key = n == n.rounded() && abs(n) < 1e15 ? String(Int64(n)) : String(n)
+        case .number(let n): key = ZnImpressionsCore.numberKey(n)
         default: key = nil
         }
     } else {

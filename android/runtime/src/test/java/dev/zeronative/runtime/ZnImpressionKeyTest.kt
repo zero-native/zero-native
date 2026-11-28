@@ -12,6 +12,10 @@ class ZnImpressionKeyTest {
         assertEquals("0", znImpressionKey(0.0))
         assertEquals("-3", znImpressionKey(-3.0))
         assertEquals("123456789012", znImpressionKey(123456789012.0))
+        // A 16-digit numeric id, as JS's String(n) writes it (not "1.234567890123456E15").
+        assertEquals("1234567890123456", znImpressionKey(1234567890123456.0))
+        assertEquals("9007199254740991", znImpressionKey(9007199254740991.0)) // JS's MAX_SAFE_INTEGER
+        assertEquals("-9007199254740991", znImpressionKey(-9007199254740991.0))
     }
 
     @Test

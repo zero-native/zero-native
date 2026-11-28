@@ -73,6 +73,14 @@ final class ZnImpressionsCore {
 
     func tracking(_ entry: UInt32) -> Bool { tracks[entry] != nil }
 
+    /// A number impressionKey from a slot, as Android's znImpressionKey writes it: a whole number up to JS's safe
+    /// integer limit (2^53 - 1) as JS's String(n) writes it (7 → "7", 1234567890123456 → "1234567890123456", A70);
+    /// any other number as Swift writes it, which can differ from Android and JS ("1e-07" / "1.0E-7" / "1e-7"), so
+    /// compare keys in JS as strings or whole numbers.
+    static func numberKey(_ n: Double) -> String {
+        n == n.rounded() && abs(n) <= 9007199254740991 ? String(Int64(n)) : String(n)
+    }
+
     /// True once [key] was counted on [entry]'s screen (or the screen doesn't track): the node can stop measuring.
     func done(_ entry: UInt32, _ key: String) -> Bool { tracks[entry]?.counted.contains(key) ?? true }
 
