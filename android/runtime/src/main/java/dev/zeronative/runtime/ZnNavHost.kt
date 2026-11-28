@@ -168,9 +168,11 @@ fun ZnNavHost(bundle: ZnBundle, modifier: Modifier = Modifier) {
     // over NavDisplay's predictive pop; keyed by the top entry, so it is registered again (and stays last) whenever
     // the stack changes. On the only screen NavDisplay leaves Back to the system; this takes it only when asked.
     // Sheets and modals are Dialogs with their own back dispatcher, so they still get Back first.
+    // Off while the debug error screen is up (A123): it is registered again on every stack change, so it would
+    // otherwise be newer than the error screen's own Back and take it.
     key(top?.id) {
         androidx.activity.compose.BackHandler(
-            enabled = top != null && ZnNav.backWanted.containsKey(top.id),
+            enabled = top != null && ZnNav.backWanted.containsKey(top.id) && !(BuildConfig.DEBUG && ZnDev.showing),
         ) { ZnNav.systemBack() }
     }
 }

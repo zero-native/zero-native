@@ -197,10 +197,17 @@ internal object ZnDev {
 
     // ---- Error screen --------------------------------------------------------------------------------------------
 
+    /** True while the error screen is up (main thread): Back is then for it, not for the screens under it. */
+    internal val showing: Boolean get() = problem.value != null
+
     /** Drawn over the screens by [ZnNavHost] in debug builds. Empty unless there is an error. */
     @Composable
     fun Overlay() {
         val p = problem.value ?: return
+        // Back closes the error screen, like Dismiss (A123): before, it went to the screen under it, which was popped
+        // while the error screen stayed. Registered when the error screen appears, so it is the newest handler and
+        // gets Back first; ZnNavHost's own handler stays off while it shows (see [showing]).
+        androidx.activity.compose.BackHandler { problem.value = null }
         val mono = TextStyle(color = Color(0xFFE5E7EB), fontSize = 12.sp, fontFamily = FontFamily.Monospace, lineHeight = 17.sp)
         // Opaque, and it takes every touch: the screens under it may be broken.
         Box(Modifier.fillMaxSize().background(Color(0xFF111827)).clickable(enabled = true, onClick = {})) {
