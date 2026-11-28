@@ -54,8 +54,8 @@ Only `@zeronative/image-viewer` has `exports` (`.` and `./screen`).
 checks each one; CI runs it. Installed from those tarballs into an app outside the repo, `zn builtin` built the app,
 and the bundle was byte for byte the one the same app built from a checkout. Two things that test found, both fixed:
 plugins now write `zeroNative.platforms` (the npm package has no `ios/` folder to look at), and a package in the app's
-`node_modules` is named by its package in the bundle's comments, as a linked one is. `zn new`, `zn ota` and `zn server`
-still need a checkout. Versions stay `0.0.0` until the release script (step 5).
+`node_modules` is named by its package in the bundle's comments, as a linked one is. `zn ota` and `zn server` still
+need a checkout; `zn new` runs from npm since 2026-11-29 (§8). Versions stay `0.0.0` until the release script (step 5).
 
 What the CLI package must hold [fact, from `tools/zn.ts` and `tools/zn-build.ts`]:
 - `tools/zn.ts`, `zn-build.ts`, `zn-dev.ts`, `hermesc.ts`, `bundle-info.ts`, `tools/updates/` and `tools/ota/`. Today
@@ -396,9 +396,12 @@ copies name `https://github.com/zero-native/zero-native.git`, so a fork's copies
 - **`zn new`** (since 2026-11-19) makes an app from a checkout: `app/src` with two screens, the Android host (Gradle,
   zero-native as a composite build) and an iOS host. Since 2026-11-20 the iOS host is either CMake (default) or, with
   `--ios packages`, a plain Xcode project on the Swift package (`templates/app-ios-packages`: the app target, a local
-  package reference to the checkout, a build phase that copies the JS bundle). At publishing, the packages host's
-  local reference becomes the package url at the CLI's version, and `package.json` gets `@zeronative/*` at that
-  version instead of `link:`; `firebase.gradle.kts` and `zn-updates.json` are still to add.
+  package reference to the checkout, a build phase that copies the JS bundle). Since 2026-11-29 it also runs from
+  npm (`bunx @zeronative/cli new my-app`) and then makes an app on the published packages: the packages host names
+  the package url at the CLI's exact version, and `package.json` has `@zeronative/*` at that version instead of
+  `link:`. `@zeronative/firebase-app` carries `firebase.gradle.kts` for such an app. Still to add: the Android
+  template's `zn:npm` blocks (its Gradle files still name a checkout, A127 in
+  [android-issues-found-when-building-ios.md](android-issues-found-when-building-ios.md)), and `zn-updates.json`.
 - **zn-updates server:** stays "run it from the repo" for 0.1. A container image on GHCR later if people ask.
 
 ## 9. Open choices
@@ -472,7 +475,11 @@ done. Until then the versions stay `0.0.0`.
    (plugin-packages after maven too, npm's wait for Central, `--from-tag`): run the dry run again. Run the Hermes
    workflow's dry run too (`-f dry_run=true`).
 10. **Done (2026-11-21).** Pavan put the six secrets in the GitHub `release` environment (NPM_TOKEN, SIGNING_KEY, SIGNING_KEY_PASSWORD, CENTRAL_USERNAME, CENTRAL_PASSWORD, PLUGIN_REPOS_TOKEN).
-11. Pavan decides the version and gives the go for the first real publish. The version is **0.1.0** (decided
+11. A new app from npm, made and built with nothing published: `bun run tools/test-published-new.ts`
+    ([releasing.md](releasing.md) step 2). **iOS done 2026-11-29** (from a local Verdaccio and a local tag: built,
+    ran on the simulator, `zn dev` reached it). **Android not yet:** the Android template's `zn:npm` blocks and the
+    runtime's debug check (A127).
+12. Pavan decides the version and gives the go for the first real publish. The version is **0.1.0** (decided
     2026-11-28); the go is still to come.
 
 ## 12. What was checked, and how
