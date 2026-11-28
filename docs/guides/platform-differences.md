@@ -359,8 +359,8 @@ marked **gap**.
   Sheets and Modals read the same values.
 - **Motion plugin API:** `ZnMotionApi.swift` matches `ZnMotionApi.kt`: `Handle.value` / `onDispose`, `onFrame` with a
   FrameToken, `registerDriver` with a public `ZnMotionDriver`, and `reader`. Extra on iOS: `scope.onMotion(name) { v in }`
-  for UIKit views. Lottie follows a motion `progress`. `onDispose` adds blocks on iOS; Android's replaces the first
-  (A79). A frame call lives until it is cancelled, a JS reload included, on both platforms.
+  for UIKit views. Lottie follows a motion `progress`. `onDispose` adds blocks on both platforms (earlier
+  blocks run first, each runs once). A frame call lives until it is cancelled, a JS reload included, on both platforms.
 - **`useTilt`:** CoreMotion gravity at 50 Hz (the accelerometer if there is no device motion), turned with the
   interface orientation, with Android's 0.2 low-pass. It stops on resign active and resets when the last user goes.
   No permission is needed. It reads 0 on the simulator. Until Android is fixed, x and y have the opposite sign in

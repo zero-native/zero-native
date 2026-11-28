@@ -225,7 +225,7 @@ export const wobble = (): MotionTiming => ({ driver: "myplugin.wobble", params: 
 Rules: main thread; what runs each frame must not allocate; in the app binary only (an OTA bundle can't add native
 code). An app without the plugin refuses a bundle that calls its module; an unknown driver fails the command. The test
 plugin `plugins/device-test` (iOS: `ios/Sample/DeviceTestPlugin.swift`) has a working example (orbit, wobble, the fake
-view's `level`). On iOS `onDispose` adds a block; on Android a second one replaces the first (A79).
+view's `level`). `onDispose` adds a block on both platforms: earlier blocks run first, and each runs once.
 
 `useTilt()` is the built-in sensor: `{ x, y }` from -1 to 1 (how the phone leans), smoothed, turned with the screen,
 listening only while held and while the app is in front.
