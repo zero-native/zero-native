@@ -273,4 +273,26 @@ class ZnMotionTest {
         assertEquals("7", ZnMotion.text(text))
         ZnMotion.dispose(941)
     }
+
+    /**
+     * A reload (dev reload, in-place OTA) drops every watch, the window values' too (A33): the new JS starts its window
+     * values at 0 and watches them again, so a watch left from the old JS must not stop it getting the value now.
+     */
+    @Test
+    fun aResetDropsEveryWatchTheWindowValuesToo() {
+        @Suppress("UNCHECKED_CAST")
+        val watching = ZnMotion::class.java.getDeclaredField("watching").apply { isAccessible = true }.get(ZnMotion) as HashMap<Int, kotlinx.coroutines.Job>
+        val width = kotlinx.coroutines.Job()
+        val mine = kotlinx.coroutines.Job()
+        watching[ZnMotion.ENV_WIDTH] = width
+        watching[951] = mine
+        try {
+            ZnMotion.reset()
+            assertTrue(watching.isEmpty())
+            assertTrue(width.isCancelled)
+            assertTrue(mine.isCancelled)
+        } finally {
+            watching.clear()
+        }
+    }
 }

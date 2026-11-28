@@ -546,6 +546,10 @@ internal object ZnMotion : ZnModuleBase("Motion", version = 1) {
     /** Dev reload: the JS that made these is gone. */
     fun reset() {
         for (id in sources.keys.filter { it > ENV_LAST }) dispose(id)
+        // The window values' watches go too: the new JS starts them at 0 and watches them again, so it must get their
+        // value now (A33; iOS does the same).
+        for (job in watching.values) job.cancel()
+        watching.clear()
         refs.clear()
         texts.clear()
         elements.clear()
@@ -744,14 +748,18 @@ internal object ZnMotion : ZnModuleBase("Motion", version = 1) {
 
     // ---- Values to JS ---------------------------------------------------------------------------------------------------
 
-    /** JS reads [id]: send it each time it changes (once per frame at most, newest only). */
+    /**
+     * JS reads [id]: send it each time it changes (once per frame at most, newest only), starting with its value now
+     * (also when it was already watched: a new reader always gets the value now, as on iOS).
+     */
     private fun watch(id: Int, on: Boolean) {
         if (!on) {
             watching.remove(id)?.cancel()
             return
         }
-        if (watching.containsKey(id)) return
         val s = sources[id] ?: return
+        // Already watched: start again on the source now, so its value is sent now (snapshotFlow sends it first).
+        watching.remove(id)?.cancel()
         watching[id] = scope.launch {
             snapshotFlow { s.read(null) }.collectLatest { queueToJs(id, it) }
         }
