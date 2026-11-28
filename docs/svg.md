@@ -381,7 +381,7 @@ TalkBack reads it once, as an image. The SVG's own `<title>` is ignored (design 
 - **Code:** compiler [compile.ts:893](../compiler/src/compile.ts#L893) (timing options),
   [compile.ts:548](../compiler/src/compile.ts#L548) (part values and pivot), boxes in
   [svg.ts:200](../compiler/src/svg.ts#L200); phone [ZnAnimation.kt:378](../android/runtime/src/main/java/dev/zeronative/runtime/ZnAnimation.kt#L378)
-  (`znMotion`: the clock for loops and keyframes, [motionAt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnAnimation.kt#L307)
+  (`znMotion`: the clock for loops and keyframes, [motionAt](../android/runtime/src/main/java/dev/zeronative/runtime/ZnAnimation.kt#L400)
   for the play position), [ZnSvg.kt:504](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L504)
   (per-part readers), [ZnSvg.kt:595](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L595)
   (drawing with transforms), [ZnSvg.kt:760](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L760)
@@ -635,16 +635,16 @@ What it adds, and how. All of it is framework work.
 - **`strokeWidth`** on a part: the width of every stroke inside it, in viewBox units. Animated `stroke-width` in a file
   maps to it (it starts from the inherited width; a width that starts at 0 is baked at its largest). Authors can set it
   in `parts` too, and change it at runtime.
-- **Dashes** ([bakeStroke](../compiler/src/svg-anim.ts#L604)):
+- **Dashes** ([bakeStroke](../compiler/src/svg-anim.ts#L745)):
   - **One dash with a gap at least as long as the line** (the usual "ring that fills" and "draw the line" tricks): only
     the first dash can ever show, so it becomes the part's trims and the shape is drawn solid. The piece runs from
     `-offset` to `dash - offset` along the line, cut at its ends (SVG doesn't wrap dashes round). Where a cut end
-    reaches the line's end, the segment is split exactly at that moment ([clampSplit](../compiler/src/svg-anim.ts#L1767)).
+    reaches the line's end, the segment is split exactly at that moment ([clampSplit](../compiler/src/svg-anim.ts#L2402)).
     `pathLength` is honoured. Lines of one piece only (a circle, a rect, one path).
   - **A fixed pattern whose offset moves** ("marching ants"): the dashes stay in the draw data and move with the part's
     `dashOffset`. Any other changing dash pattern fails with a hint.
 - On the phone a part's width or offset makes one new `Stroke` per shape, made again only when the value changes
-  ([strokeFor](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L870)).
+  ([strokeFor](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L1600)).
 
 **`vector-effect="non-scaling-stroke"`** (S.16): the stroke is that many dp wide, whatever the SVG's size, the shape's
 matrix or a part's scale. The draw data writes the width negative (format v1, no new token;
@@ -654,16 +654,16 @@ older app refuses a negative width, so the registry `format` "svg.nonScaling" (s
 
 **Path morphing** (S.17): SMIL `<animate attributeName="d">` and CSS `d: path("...")` keyframes.
 - The compiler writes every keyframe in one form: M, C and Z only (lines become straight cubics, arcs become cubics, both
-  exact; [cubicForm](../compiler/src/svg-anim.ts#L1705)). Keyframes with different commands fail with a hint, as SMIL itself
+  exact; [cubicForm](../compiler/src/svg-anim.ts#L2340)). Keyframes with different commands fail with a hint, as SMIL itself
   needs matching paths.
 - The part gets `morph` ("MCCZ|x y ...|x y ...", in viewBox space) and an animated `morphAt` (0 = the first keyframe, 1.5 =
   half way from the second to the third), on the same timing as any other motion, so easing, repeat, pause and replay all
   work. At rest (`morphAt` -1, also with "Remove animations") the shape draws its own `d`.
 - On the phone each frame mixes two keyframes' numbers into one reused path
-  ([ZnSvgMorph](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L495)). A morph and a trim on one shape fail at build.
+  ([ZnSvgMorph](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L886)). A morph and a trim on one shape fail at build.
 
 **Typed part names** (S.18): when a TSX file imports `logo.svg`, the build writes `logo.d.svg.ts` next to it with the
-file's part names ([writeSvgTypes](../compiler/src/compile.ts#L1406)), so `parts={{ ri| }}` autocompletes and a typo is a
+file's part names ([writeSvgTypes](../compiler/src/compile.ts#L4072)), so `parts={{ ri| }}` autocompletes and a typo is a
 type error. It needs `"allowArbitraryExtensions": true` in the app's tsconfig, and `*.d.svg.ts` in `.gitignore` (both set
 for the sample and this repo). Until the first build, the plain `*.svg` type stays, and the build still checks the names.
 
@@ -760,7 +760,7 @@ In the importer ([svg-anim.ts](../compiler/src/svg-anim.ts)):
   draws its motion inside it, so the motion stays in the element's own units.
 - **Animated gradient stops** (`stop-color`, `stop-opacity`): each stop becomes a part with a fill ("SL" token). On the
   phone the gradient's brush is made again only on a frame where a stop changed
-  ([updateStops](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L1145)).
+  ([updateStops](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L1150)).
 - **Polygon and polyline `points`** morph like `d` (§16).
 - **CSS extras**: `@media` (`all`, `screen`, `print` is skipped, `prefers-reduced-motion`; others fail), selectors with
   `>` `+` `~` and descendant combinators, attribute selectors (`=` `~=` `^=` `$=` `*=`), `:first-child`,
@@ -776,14 +776,14 @@ In the importer ([svg-anim.ts](../compiler/src/svg-anim.ts)):
 
 1. **Trims on skewed shapes** (§15): a shape whose matrix doesn't keep shapes is measured on its transformed path.
 2. **Nested trims** (§15): they combine; a shape shows only what every trim above it shows
-   ([znTrimIntersect](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L1758)).
+   ([znTrimIntersect](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L1763)).
 3. **A dash of length 0 with a round cap** (§16): the part's `trimCaps` draws the dot.
 4. **Non-scaling stroke under an uneven scale** (§16): when the way from the shape to the screen stretches one axis
    more than the other, the stroke is drawn in screen space at its dp width
-   ([screenStroke](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L1699)). Not inside a filter, a
+   ([screenStroke](../android/runtime/src/main/java/dev/zeronative/runtime/ZnSvg.kt#L1704)). Not inside a filter, a
    mask's content or a pattern tile (those keep the average scale).
 5. **A group part's `strokeWidth` over a child's own width** (§16): the compiler gives such a child its own
-   `strokeWidth` ([pinWidths](../compiler/src/compile.ts#L589)).
+   `strokeWidth` ([pinWidths](../compiler/src/compile.ts#L2608)).
 
 ### Speed (Pavan: "your call")
 
