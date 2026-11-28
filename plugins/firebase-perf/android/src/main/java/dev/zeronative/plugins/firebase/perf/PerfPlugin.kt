@@ -22,7 +22,6 @@ import dev.zeronative.runtime.doubleOrNull
 import dev.zeronative.runtime.string
 import dev.zeronative.runtime.stringOrNull
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -171,7 +170,7 @@ private class ScreenTraces(private val perf: FirebasePerformance) {
 
 /** RN Firebase's `perf()`: custom traces. Each JS trace has an id (JS makes it) until it stops. */
 internal class PerfModule(private val perf: FirebasePerformance?) : ZnModuleBase("FirebasePerf", version = 1) {
-    private val traces = ConcurrentHashMap<String, Trace>()
+    private val traces = OpenTraces<Trace>(PerfRules.MAX_OPEN_TRACES) { it.stop() }
 
     init {
         function("status") { it.resolve(JSONObject().put("available", perf != null).put("enabled", perf?.isPerformanceCollectionEnabled == true)) }
@@ -185,12 +184,14 @@ internal class PerfModule(private val perf: FirebasePerformance?) : ZnModuleBase
             val id = call.string("id")
             val name = call.string("name")
             PerfRules.nameProblem(name)?.let { return@function call.resolve(it) }
-            if (traces.size >= PerfRules.MAX_OPEN_TRACES) return@function call.resolve("too many traces open (${PerfRules.MAX_OPEN_TRACES}): stop some")
             val p = perf ?: return@function call.resolve("")
-            val t = p.newTrace(name)
-            PerfState.bundle?.let { t.putAttribute(PerfRules.ATTR_BUNDLE, it) }
-            t.start()
-            traces[id] = t
+            val started = traces.start(id) {
+                p.newTrace(name).apply {
+                    PerfState.bundle?.let { putAttribute(PerfRules.ATTR_BUNDLE, it) }
+                    start()
+                }
+            }
+            if (!started) return@function call.resolve("too many traces open (${PerfRules.MAX_OPEN_TRACES}): stop some")
             call.resolve("")
         }
 
@@ -218,6 +219,29 @@ internal class PerfModule(private val perf: FirebasePerformance?) : ZnModuleBase
         if (add) t.incrementMetric(name, value.toLong()) else t.putMetric(name, value.toLong())
         call.resolve("")
     }
+}
+
+/**
+ * The open JS traces by id, at most [max]. The check and the insert are one step under the lock, so starts from many
+ * threads never go past [max]. A reused id (JS ids start again after a reload) stops the trace it replaces instead of
+ * leaving it running.
+ */
+internal class OpenTraces<T : Any>(private val max: Int, private val stop: (T) -> Unit) {
+    private val byId = HashMap<String, T>()
+
+    /** Makes a trace with [make] and keeps it under [id]. False when [max] are open: then [make] doesn't run. */
+    fun start(id: String, make: () -> T): Boolean {
+        val old = synchronized(this) {
+            if (byId.size >= max) return false
+            byId.put(id, make())
+        }
+        old?.let(stop)
+        return true
+    }
+
+    operator fun get(id: String): T? = synchronized(this) { byId[id] }
+    fun remove(id: String): T? = synchronized(this) { byId.remove(id) }
+    val size: Int get() = synchronized(this) { byId.size }
 }
 
 /** The plugin's choices with no Android in them. */
