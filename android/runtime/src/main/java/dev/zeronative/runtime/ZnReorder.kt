@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,6 +35,13 @@ private const val WAIT_FOR_JS_MS = 1000L
 /** Near this far (dp) from the list's start or end, a dragged row scrolls the list; faster nearer the edge. */
 private const val EDGE_DP = 56f
 private const val MAX_SCROLL_DP_PER_FRAME = 14f
+
+/**
+ * True inside a row of a <List reorderable> that can reorder now: a long press there picks the row up, so a Pressable's
+ * or a Text's onLongPress is off, and so is its TalkBack long-press action (Pavan's decision 7, 2026-11-21; iOS's
+ * znReorderRow). Not set for the header, footer or empty item: they are never picked up.
+ */
+internal val LocalReorderRow = staticCompositionLocalOf { false }
 
 /**
  * <List reorderable> (registry 24, docs/gestures-and-motion-v1.md §2.9): a long press on a row picks it up, a drag

@@ -383,7 +383,8 @@ private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, 
             }
             val onLayout: (TextLayoutResult) -> Unit = { r -> layout?.value = r }
             val hasPress = s.onPress != 0
-            val hasLongPress = s.onLongPress != 0
+            // In a row of a reorderable List the long press picks the row up (decision 7, ZnReorder.kt).
+            val hasLongPress = s.onLongPress != 0 && !LocalReorderRow.current
             val finalMod = if ((hasPress || hasLongPress) && !LocalTouchOff.current) {
                 if (hasLongPress) {
                     @OptIn(ExperimentalFoundationApi::class)
@@ -876,11 +877,15 @@ private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, nod
             val mounted = list.bound[row.key]?.let(ZnStore::find)
             val t = f.getOrNull(mounted?.templateId ?: row.type)
             if (t != null) {
-                if (s.horizontal) {
-                    val rootNode = t.nodes.firstOrNull()
-                    ZnNode(f, t, mounted ?: ZnStore.placeholder(row.type, t), 0, itemMod, definiteWidth = rootNode?.width != null)
-                } else {
-                    ZnNode(f, t, mounted ?: ZnStore.placeholder(row.type, t), 0, itemMod.fillMaxWidth(), definiteWidth = true)
+                // A reorderable list's row: its long press picks it up, so its onLongPress is off (decision 7). A list
+                // inside such a row keeps it on: the outer list still picks its row up on a long press there.
+                CompositionLocalProvider(LocalReorderRow provides (reorder != null || LocalReorderRow.current)) {
+                    if (s.horizontal) {
+                        val rootNode = t.nodes.firstOrNull()
+                        ZnNode(f, t, mounted ?: ZnStore.placeholder(row.type, t), 0, itemMod, definiteWidth = rootNode?.width != null)
+                    } else {
+                        ZnNode(f, t, mounted ?: ZnStore.placeholder(row.type, t), 0, itemMod.fillMaxWidth(), definiteWidth = true)
+                    }
                 }
             }
         }
@@ -1210,6 +1215,8 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
     } else null
     // Registry 14: read here so TalkBack's long-press action follows it (the touch path reads it at finger-down).
     val longPressSet = if (s.hasLongPressSlot >= 0) inst.slot(s.hasLongPressSlot).value else null
+    // In a row of a reorderable List the long press picks the row up: no onLongPress (decision 7, ZnReorder.kt).
+    val reorderRow = LocalReorderRow.current
     val density = LocalDensity.current.density
 
     // Dynamic margin (registry 23, brief H1): resolved on composition of this node
@@ -1250,9 +1257,9 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
     val shared = znSharedModifier(s, inst)
     val siteUsed = needsSite && s.siteSlots().any { it >= 0 && ZnMotion.ref(inst.slot(it).value)?.usesSite == true }
 
-    return remember(s, inst, disabled, indication, layer, background, aLabel, longPressSet, touchable, density, dynamicMargin, dynamicShape, sizeLayout, gesture, siteUsed, element, shared) {
+    return remember(s, inst, disabled, indication, layer, background, aLabel, longPressSet, touchable, reorderRow, density, dynamicMargin, dynamicShape, sizeLayout, gesture, siteUsed, element, shared) {
         val press = if (s.type == Registry.Component.PRESSABLE) {
-            Modifier.znPress(s, inst, enabled = !disabled, view, interactions, indication, touchable)
+            Modifier.znPress(s, inst, enabled = !disabled, view, interactions, indication, touchable, reorderRow)
         } else null
         val pad = if (s.hasDynamicPadding) {
             // Read while measuring (layoutPadding), in RN's order (ZnNodeSpec.mixedEdges).

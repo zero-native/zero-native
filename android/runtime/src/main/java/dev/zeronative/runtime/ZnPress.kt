@@ -44,6 +44,8 @@ internal fun Modifier.znPress(
     interactions: MutableInteractionSource,
     indication: Indication?,
     touchable: Boolean = true,
+    /** In a row of a reorderable List ([LocalReorderRow]): the long press picks the row up, so no onLongPress. */
+    reorderRow: Boolean = false,
 ): Modifier {
     fun send(eventId: Int, payload: Any? = null) {
         if (eventId != 0) ZnRuntime.dispatchEvent(inst.id, eventId, payload)
@@ -51,7 +53,9 @@ internal fun Modifier.znPress(
     // Registry 14: a long press counts only while onLongPress holds a handler, as in React Native's Pressability.
     // Without the slot (a handler written in place, or an older bundle) it counts whenever the event is bound.
     val longPressCell = if (s.hasLongPressSlot >= 0) inst.slot(s.hasLongPressSlot) else null
-    fun longPressOn() = s.onLongPress != 0 && longPressCell?.value != false
+    // Decision 7 (A31): in a row of a reorderable List the long press only drags, so neither the timer below nor
+    // TalkBack's long-press action sends onLongPress there.
+    fun longPressOn() = !reorderRow && s.onLongPress != 0 && longPressCell?.value != false
 
     val aLabel = if (s.accessibilityLabelSlot >= 0) {
         inst.slot(s.accessibilityLabelSlot).value as? String
