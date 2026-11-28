@@ -115,7 +115,8 @@ you to type `FORCE UPDATE <version>`. Test rows reach only phones whose own vers
    (ZeroBill: `zerobill`).
 2. The Android host: `ZnOta.configure(this, ZnOta.Config(server = "https://appupdates.example.com", channel = <per build
    type>, publicKeys = listOf(MAIN, BACKUP)))`. Release builds refuse `http://` (only the sample sets
-   `allowHttpInRelease`).
+   `allowHttpInRelease`, and `dropDownloadedOnDebugReinstall`, which makes a new debug APK forget the older APK's
+   downloaded bundles; docs/ota.md §3.6).
 3. Store updates: register `AppUpdatesPlugin()` (and forward `onActivityResult` to `AppUpdatesModule.onActivityResult`),
    then in JS `createAppUpdateEngine({ source: nativeStoreSource, autoCheck: false, ... })` and
    `checkAfterUpdateChecks(engine)` (`plugins/app-updates/README.md`). The store answer comes with the OTA check (one

@@ -332,7 +332,13 @@ Only a **downloaded** bundle is ever judged; the APK's own bundle always runs. W
 - **New APK install** (versionCode or install time changed: Play updates, `adb install -r` even of the same build,
   checked on the Lava; Android Studio's Run installs the same way, but "Apply Changes" doesn't reinstall):
   crash counts, pending and the startup fuse reset, watchdog blocks clear, event `apk_changed`; at the first check
-  bundles that no longer fit are deleted and `current` / last good stop naming them.
+  bundles that no longer fit are deleted and `current` / last good stop naming them. Bundles that still fit stay and
+  keep running, so a new debug APK can still run an older APK's downloaded JS. An app can turn on
+  `ZnOta.Config.dropDownloadedOnDebugReinstall` (off by default; the sample turns it on; A122, 2026-11-28): then a new
+  debuggable APK deletes every downloaded bundle at its first start (`current`, `bundles/`, half-done downloads, and the
+  last good bundle), event `bundles_dropped` (not serious), and the APK's own JS runs. `state.json` stays, so the same
+  update is not downloaded again; only a newer one is. Release builds never do this, whatever the option says. Not on
+  iOS yet.
 - **Startup guard + fuse:** if choosing the bundle throws (OTA's own code or files), the APK's bundle runs and OTA is
   off for that process (`init_failed`); twice in a row → **OTA off until the next APK install** (`ota_off`). The app
   always starts. While OTA is off no check runs (`NONE OTA_OFF`), so these two reach `onReport` but the server only
@@ -391,7 +397,7 @@ Only a **downloaded** bundle is ever judged; the APK's own bundle always runs. W
   `Device.crash`); cold start median 195 ms (n=10, as before).
 - Small telemetry with the next check, no extra requests. Outcome kinds so far: `downloaded`, `switched`, `started`,
   `applied`, `apply_failed`, `healthy`, `error_screen`, `error_rollback`, `launch_crashed`, `watchdog_block`,
-  `blocked`, `bundle_unusable`, `bundle_superseded`, `apk_changed`, `init_failed`, `ota_off`, `pointer_refused`, and a failed check's code
+  `blocked`, `bundle_unusable`, `bundle_superseded`, `apk_changed`, `bundles_dropped` (debug builds that opt in only), `init_failed`, `ota_off`, `pointer_refused`, and a failed check's code
   (`server`, `download`, `zip_sha`, `signature`, `incompatible`, `bundle`, `no_space`, ...). Serious (a safety net acted,
   or a signed file didn't check out): `error_rollback`, `launch_crashed`, `watchdog_block`, `apply_failed`, `init_failed`,
   `ota_off`, `signature`, `zip_sha`, `bundle_unusable`.

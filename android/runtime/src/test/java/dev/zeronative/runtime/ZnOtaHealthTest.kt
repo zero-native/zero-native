@@ -3,6 +3,8 @@ package dev.zeronative.runtime
 import dev.zeronative.runtime.ZnOtaHealth.Exit
 import dev.zeronative.runtime.ZnOtaHealth.Rules
 import dev.zeronative.runtime.ZnOtaHealth.State
+import java.io.File
+import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -299,5 +301,38 @@ class ZnOtaHealthTest {
         assertEquals(listOf("app_2"), back.unusable)
         assertEquals(listOf("x", "app_8", "why", 7L, null, null), back.events[0].let { listOf(it.kind, it.bundle, it.detail, it.atMs, it.stack, it.sha) })
         assertEquals(listOf("at Home (main.js:20:5)", "ab".repeat(32)), back.events[1].let { listOf(it.stack, it.sha) })
+    }
+
+    /** A122: a debug APK that opts in deletes the older APK's downloads, keeps state.json, and forgets the last good bundle. */
+    @Test fun dropDownloadedDeletesBundlesButKeepsTheUpdateNumber() {
+        val dir = Files.createTempDirectory("zn-ota-drop").toFile()
+        try {
+            File(dir, "bundles/app_2").mkdirs()
+            File(dir, "bundles/app_2/main.js").writeText("js")
+            File(dir, "bundles/app_1").mkdirs()
+            File(dir, "current").writeText("app_2")
+            File(dir, "download.part").writeText("half")
+            File(dir, "download.json").writeText("{}")
+            File(dir, "state.json").writeText("{\"seq\":7}")
+            File(dir, "health.json").writeText("{}")
+            val s = fresh()
+            Rules.healthy(s, "app_2")
+            assertEquals(4, ZnOtaHealth.dropDownloaded(dir, s, 9_000))
+            assertFalse(File(dir, "current").exists())
+            assertFalse(File(dir, "bundles").exists())
+            assertFalse(File(dir, "download.part").exists())
+            assertFalse(File(dir, "download.json").exists())
+            assertEquals("{\"seq\":7}", File(dir, "state.json").readText()) // the same update is not downloaded again
+            assertTrue(File(dir, "health.json").isFile)
+            assertNull(s.lastGood)
+            assertEquals("bundles_dropped", s.events.last().kind)
+            assertNull(s.events.last().bundle)
+            // A second run finds nothing to delete and adds no event.
+            val events = s.events.size
+            assertEquals(0, ZnOtaHealth.dropDownloaded(dir, s, 9_500))
+            assertEquals(events, s.events.size)
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }

@@ -129,6 +129,14 @@ object ZnOta {
         val launchCapCriticalMs: Long = 5_800L,
         /** How the update screen looks: its words and the brand colour of its progress bar. */
         val updateScreen: ZnUpdateScreen = ZnUpdateScreen(),
+        /**
+         * For development (A122, 2026-11-28). On: when a new debuggable APK is installed over an older one (even the
+         * same versionCode), the bundles the older APK downloaded are deleted at the first start, so the new APK's own
+         * JS runs. Off (the default): they stay and run if they still fit, as on a customer's phone. Release builds
+         * never delete them, whatever this says. The channel's last update number stays, so the same update isn't
+         * downloaded again; only a newer one is.
+         */
+        val dropDownloadedOnDebugReinstall: Boolean = false,
     ) {
         /**
          * How long the automatic check waits once the app is on screen: [firstCheckDelayMs] the first time in this

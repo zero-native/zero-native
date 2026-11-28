@@ -3,6 +3,7 @@ package dev.zeronative.runtime
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
@@ -352,6 +353,12 @@ internal object ZnOtaHealth {
             val before = s.toJson()
             val blockedBefore = s.blocked.toMap()
             apkChanged = Rules.atStart(s, version, info.lastUpdateTime, System.currentTimeMillis()) { since, pid -> exitOf(context, since, pid, mark) }
+            // A122: only an app that turns Config.dropDownloadedOnDebugReinstall on, and only in a debuggable build.
+            if (apkChanged && ZnOta.configOrNull()?.dropDownloadedOnDebugReinstall == true &&
+                (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                val n = dropDownloaded(dir, s, System.currentTimeMillis())
+                Log.i(TAG, "health: debug APK installed, the older APK's downloaded bundles are deleted ($n item(s))")
+            }
             val after = s.toJson()
             if (after != before) file?.let { ZnOtaInstall.writeAtomic(it, after, sync = s.blocked != blockedBefore) }
             Rules.fuseBlown(s)
@@ -364,6 +371,26 @@ internal object ZnOtaHealth {
             if (apkChanged) " (new APK install)" else "")
         ZnOta.deliverSoon()
         return fuse
+    }
+
+    /**
+     * A122 (debug builds that opt in, see [ZnOta.Config.dropDownloadedOnDebugReinstall]): deletes every downloaded
+     * bundle in [dir] (`current`, `bundles/`, and any half-done download or patch) and forgets the last good one, so
+     * this start runs the APK's own bundle. `state.json` stays: its update number keeps the same update from being
+     * downloaded again. Safe to run twice (a missing file is nothing to do). Returns how many items were deleted.
+     */
+    internal fun dropDownloaded(dir: File, s: State, now: Long): Int {
+        var n = 0
+        for (name in listOf("current", "bundles", "tmp", "download.part", "download.json", "patch.part", "patch.json")) {
+            val f = File(dir, name)
+            if (f.exists() && runCatching { f.deleteRecursively() }.getOrDefault(false)) n++
+        }
+        val hadGood = s.lastGood != null
+        s.lastGood = null
+        if (n > 0 || hadGood) {
+            Rules.event(s, "bundles_dropped", null, "debug APK installed: $n downloaded item(s) deleted", now)
+        }
+        return n
     }
 
     /** The choice of the bundle worked: the fuse count goes back to 0. */
