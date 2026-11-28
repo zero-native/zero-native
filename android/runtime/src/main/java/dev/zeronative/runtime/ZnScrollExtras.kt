@@ -48,7 +48,8 @@ internal interface ZnScrollPos {
     /**
      * For a lazy list: how far to scroll (px) so the nearest row lines up with the viewport's start, centre or end
      * ([align] 0 / 1 / 2). Rows on screen have exact places, so this corrects a snap picked from the estimated offset
-     * (a header, rows of mixed size). Null when exact anyway (a Scroll) or nothing is on screen.
+     * (a header, rows of mixed size). Null when exact anyway (a Scroll, or a List whose rows above the screen were all
+     * measured: A81 review) or nothing is on screen.
      */
     fun rowCorrection(align: Int): Float? = null
 }
@@ -67,6 +68,15 @@ internal class ZnLazyPos(private val state: LazyListState, private val horizonta
     private val rows = ZnRowStarts()
     private var syncedOn: Any? = null
     private var syncedFirst = -1
+
+    /**
+     * Reads every layout into [rows] while the composable that owns this runs (a LaunchedEffect). Starts are only
+     * learned from rows on screen, so a List read only now and then (at a fling's start, a momentum end) would miss
+     * the rows that passed in between and fall back to the estimate (A81 review).
+     */
+    suspend fun trackRows() {
+        snapshotFlow { state.layoutInfo }.collect { sync() }
+    }
 
     /** Brings [rows] up to the current layout, once per layout (offset and max are read many times a frame). */
     private fun sync(): LazyListLayoutInfo {
@@ -95,7 +105,10 @@ internal class ZnLazyPos(private val state: LazyListState, private val horizonta
         (if (horizontal) it.viewportSize.height else it.viewportSize.width).toFloat()
     }
     override fun rowCorrection(align: Int): Float? {
-        val info = state.layoutInfo
+        val info = sync()
+        // The offset is exact (every row above the screen measured): the snap target is exact too, as on iOS
+        // (multiples of snapToInterval, pages of the viewport), so it is not moved to a row edge (A81 review).
+        if (rows.exact) return null
         val items = info.visibleItemsInfo
         if (items.isEmpty()) return null
         // Item offsets count from where the first row sits at rest (after the start padding).
@@ -115,8 +128,9 @@ internal class ZnLazyPos(private val state: LazyListState, private val horizonta
  * Where a lazy list's rows start (px from row 0's start, gaps included), for [ZnLazyPos] (A81). Each row's start is
  * kept by its key once it has been on screen, so the first visible row's start plus how far it is scrolled is the
  * exact offset, as long as the rows above kept their size. Rows never on screen (after a jump with scrollToIndex, or a
- * list that comes back far down) count as the visible rows' average size, as before. Work per call: the visible rows
- * only. Main thread only.
+ * list that comes back far down) count as the visible rows' average size, as before. After such an estimate, or when JS
+ * adds or removes rows, the kept starts are dropped and start again from the rows on screen, so they never mix two
+ * bases. Work per call: the visible rows only. Main thread only.
  */
 internal class ZnRowStarts {
     private val starts = HashMap<Any, Float>()
@@ -124,12 +138,22 @@ internal class ZnRowStarts {
     private var sizes = IntArray(32)
     private var keys = arrayOfNulls<Any>(32)
     private var lastFirst = -1
+    private var lastFirstKey: Any? = null
+    private var lastTotal = -1
     private var lastIndex = -1
     private var lastEnd = 0f
     private var average = 0f
 
     /** The first visible row's start (px). */
     var firstStart = 0f
+        private set
+
+    /**
+     * True when [firstStart] comes from measured rows only (scrolled there from row 0). False after an estimate (a
+     * jump, a list that comes back far down, rows JS added or removed above): then every kept start shares that one
+     * estimate, and row 0 puts it right again.
+     */
+    var exact = true
         private set
 
     /**
@@ -146,6 +170,8 @@ internal class ZnRowStarts {
             lastIndex = -1
             lastEnd = 0f
             lastFirst = -1
+            lastFirstKey = null
+            lastTotal = -1
             return
         }
         if (span > sizes.size) {
@@ -164,11 +190,22 @@ internal class ZnRowStarts {
             seen++
         }
         average = if (seen > 0) sum.toFloat() / seen else 0f
-        // The first row's start: 0 for row 0; the same as last time when the first place hasn't changed (a drag to
-        // reorder can put another row there without scrolling); else kept by key; else from the nearest kept row
-        // below it; else the average, as before A81.
+        // JS added or removed rows (A81 review): Compose keeps the first row by key, so its index moves, and the kept
+        // starts are off by the rows added or removed above. Only the row count is checked: a drag to reorder moves
+        // keys between places with the same count, and those starts stay close.
+        val changed = lastFirst >= 0 && total != lastTotal
+        // Start the kept starts again from the visible rows (one base for all of them, never a mix of two).
+        var fresh = changed
+        // The first row's start: 0 for row 0; after a change, from where last time's first row is now; the same as
+        // last time when the first place hasn't changed (a drag to reorder can put another row there without
+        // scrolling); else kept by key; else from the nearest kept row below it; else the average, as before A81.
         val start = when {
-            first == 0 -> 0f
+            first == 0 -> {
+                if (!exact) fresh = true
+                exact = true
+                0f
+            }
+            changed -> moved(first, span, spacing)
             first == lastFirst -> firstStart
             else -> keys[0]?.let { starts[it] } ?: run {
                 var above = 0f
@@ -181,11 +218,15 @@ internal class ZnRowStarts {
                         break
                     }
                 }
-                found ?: (first * (average + spacing))
+                found ?: run {
+                    fresh = true
+                    exact = false
+                    first * (average + spacing)
+                }
             }
         }
         // Rows removed by JS leave their keys behind: start again from the rows on screen when there are many.
-        if (starts.size > total + 64) starts.clear()
+        if (fresh || starts.size > total + 64) starts.clear()
         var at = start
         for (k in 0 until span) {
             // Only a changed start is written: while scrolling the starts stay the same, so no new boxed Float a frame.
@@ -194,8 +235,33 @@ internal class ZnRowStarts {
         }
         firstStart = start
         lastFirst = first
+        lastFirstKey = keys[0]
+        lastTotal = total
         lastIndex = top
         lastEnd = at - spacing
+    }
+
+    /**
+     * The first row's start after JS added or removed rows: last time's first row, found on screen, moved by as many
+     * average rows as its index moved (rows added above: further down; removed: further up). Not on screen: the
+     * average, as for a jump.
+     */
+    private fun moved(first: Int, span: Int, spacing: Int): Float {
+        val old = lastFirstKey
+        if (old != null) {
+            var above = 0f
+            for (k in 0 until span) {
+                if (keys[k] == old) {
+                    val shift = first + k - lastFirst
+                    // Same index: the rows above it are the same (rows added or removed below the screen).
+                    if (shift != 0) exact = false
+                    return firstStart + shift * (average + spacing) - above
+                }
+                above += size(k) + spacing
+            }
+        }
+        exact = false
+        return first * (average + spacing)
     }
 
     /** Row [k]'s size (k from the first visible row); the average for a gap in the visible rows. */
@@ -369,8 +435,10 @@ internal class ZnScrollFling(
                         cancelAnimation()
                     }
                 }
-                // A List: the pick came from an estimated offset; line the nearest row up exactly (snap by row).
-                // Not for snapToOffsets (they are distances, not rows) or at the list's ends.
+                // A List whose offset is estimated (rows above the screen never measured): the pick came from that
+                // estimate; line the nearest row up exactly (snap by row). With an exact offset rowCorrection is null
+                // and the target stays as picked, as on iOS (A81 review). Not for snapToOffsets (they are distances,
+                // not rows) or at the list's ends.
                 val fix = if (hitEdge || snap.offsets.isNotEmpty()) null else pos.rowCorrection(if (snap.paging) 0 else snap.align)
                 if (fix != null && abs(fix) > 0.5f) {
                     var done = 0f
@@ -432,6 +500,19 @@ internal fun znScrollFling(s: ZnNodeSpec, inst: ZnInstance, pos: ZnScrollPos): F
             if (!begin && wants!!.momentumEnd) znSendScroll(inst, s.onScrollEvent, "me", pos, s.horizontal, d)
         })
     }
+}
+
+/**
+ * A List's or rail's row starts follow every layout while anything reads its offset: snap rules, scroll events, a
+ * ref's scroll commands, or motion (scrollY / scrollX). Without these nothing reads it, so nothing is tracked. Cost:
+ * the visible rows once a frame while it scrolls (A81 review).
+ */
+@Composable
+internal fun ZnTrackRows(s: ZnNodeSpec, pos: ZnLazyPos) {
+    val reads = !s.snap.isNullOrEmpty() || s.snapSlot >= 0 || !s.scrollEvents.isNullOrEmpty() ||
+        s.scrollCommandSlot >= 0 || s.motionSlot >= 0
+    if (!reads) return
+    LaunchedEffect(pos) { pos.trackRows() }
 }
 
 /** onScroll (throttled), onScrollBeginDrag and onScrollEndDrag for the handlers JS has. */

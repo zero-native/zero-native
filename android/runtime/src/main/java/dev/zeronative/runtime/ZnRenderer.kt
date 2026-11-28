@@ -314,6 +314,7 @@ private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, 
             // Registry 24: its own state, for snapping, scroll events, scrollTo and scrollX (useElementMotion).
             val railState = rememberLazyListState()
             val railPos = remember(railState) { ZnLazyPos(railState, horizontal = true) }
+            ZnTrackRows(s, railPos)
             znElementOf(s, inst)?.let { e ->
                 val d = LocalDensity.current.density
                 ZnProvide(e, "scrollX") { railPos.offset() / d }
@@ -797,13 +798,17 @@ private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, nod
     // index JS sees (range, scrollToIndex) stays an item index.
     val cols = if (s.horizontal) 1 else gridColumns(s, inst)
     val state = rememberLazyListState() // saveable: the scroll position survives back navigation and recreation
-    // Registry 24: the first visible item and how far it is scrolled (dp), and scrollY: exact while the first item is
-    // visible, estimated from the visible items' sizes after (enough for a collapsing header).
+    // Registry 24: snapping and scroll events (ZnScrollExtras.kt). The one offset of this List: onScroll, snapping,
+    // scrollY and the animated scrollToOffset all read it, so they agree (A81 review).
+    val listPos = remember(state, s.horizontal) { ZnLazyPos(state, s.horizontal) }
+    ZnTrackRows(s, listPos)
+    // Registry 24: the first visible item and how far it is scrolled (dp), and scrollY: from the rows' measured sizes,
+    // with rows never on screen estimated (ZnRowStarts, A81).
     znElementOf(s, inst)?.let { e ->
         val d = LocalDensity.current.density
         ZnProvide(e, "index") { state.firstVisibleItemIndex.toFloat() }
         ZnProvide(e, "offset") { state.firstVisibleItemScrollOffset / d }
-        ZnProvide(e, if (s.horizontal) "scrollX" else "scrollY") { estimatedScrollPx(state) / d }
+        ZnProvide(e, if (s.horizontal) "scrollX" else "scrollY") { listPos.offset() / d }
         // m.follow(v): v is an item index; 3.5 is half way through item 3 (when item 3 is laid out).
         ZnFollow(e) { v ->
             val i = kotlin.math.floor(v).toInt().coerceAtLeast(0)
@@ -811,8 +816,6 @@ private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, nod
             state.scrollToItem(i, ((v - i) * size).roundToInt())
         }
     }
-    // Registry 24: snapping and scroll events (ZnScrollExtras.kt).
-    val listPos = remember(state, s.horizontal) { ZnLazyPos(state, s.horizontal) }
     // The pictures of the rows just past the screen load ahead (ZnImagePreload, image plan A)
     ZnPreloadAhead(f, list, state, cols)
     ZnScrollEvents(s, inst, listPos, state.interactionSource)
@@ -849,13 +852,14 @@ private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, nod
                 // "to": a <Scroll> ref's scrollTo({ x, y }) on a List: the offset along its axis.
                 val dp = if (parts[0] == "to" && !s.horizontal) number(3) else number(1)
                 // RN's scrollToOffset is absolute, in dp. A lazy list knows only the rows near the screen, so: exact
-                // without animation (top, then down by the offset); animated, exact for 0 and close for other values
-                // (from the visible rows' average size). Before 2026-11-08 it scrolled BY px, so 0 did nothing (M7).
+                // without animation (top, then down by the offset); animated, exact for 0, and by the distance from
+                // listPos's offset (the same y onScroll sends; exact when the rows above were measured, A81 review).
+                // Before 2026-11-08 it scrolled BY px, so 0 did nothing (M7).
                 val px = with(density) { dp.coerceAtLeast(0f).dp.toPx() }
                 when {
                     !anim -> { state.scrollToItem(0); if (px > 0f) state.scrollBy(px) }
                     px == 0f -> state.animateScrollToItem(0)
-                    else -> state.animateScrollBy(px - estimatedScrollPx(state))
+                    else -> state.animateScrollBy(px - listPos.offset())
                 }
             }
         }
@@ -1130,15 +1134,6 @@ private fun Modifier.znPercentOfRow(rowWidth: IntArray, pct: ZnPercent): Modifie
 /** A List extra's instance (header / footer / empty), when it is mounted and its template is in this file. */
 private fun drawnExtra(f: List<ZnTemplate>, id: Int?): ZnInstance? =
     id?.let(ZnStore::find)?.takeIf { f.getOrNull(it.templateId) != null }
-
-/** How far the list is scrolled from its start, in px, estimated from the visible rows' sizes (for scrollToOffset). */
-private fun estimatedScrollPx(state: LazyListState): Float {
-    val info = state.layoutInfo
-    val items = info.visibleItemsInfo
-    if (items.isEmpty()) return 0f
-    val each = items.sumOf { it.size }.toFloat() / items.size + info.mainAxisItemSpacing
-    return state.firstVisibleItemIndex * each + state.firstVisibleItemScrollOffset
-}
 
 /**
  * <List inverted>: a new row 0 (a new chat message) stays in view when the user was at the newest row. Compose keeps
