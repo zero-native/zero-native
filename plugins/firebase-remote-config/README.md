@@ -10,7 +10,7 @@ the Firebase console without a new build (feature switches, limits, texts), with
 - With no `google-services.json` (iOS: `GoogleService-Info.plist`) every value is its default and `available` is false.
 
 ## Add it
-1. Firebase as for [`@zeronative/firebase-app`](../firebase-app/README.md).
+1. Firebase as for [`@zeronative/firebase-app`](https://github.com/zero-native/zero-native/blob/main/plugins/firebase-app/README.md).
 2. In `settings.gradle.kts`: `:plugin-firebase-remote-config` → `../plugins/firebase-remote-config/android`.
 3. In the app's `build.gradle.kts`: `implementation(project(":plugin-firebase-remote-config"))`.
 4. In `Application.onCreate`, with the other plugins: `ZnPlugins.register(this, RemoteConfigPlugin())`.
@@ -18,7 +18,7 @@ the Firebase console without a new build (feature switches, limits, texts), with
 Permissions: none of its own (Firebase adds `INTERNET`).
 
 ## Add it on iOS
-1. Firebase as for [`@zeronative/firebase-app`](../firebase-app/README.md) (`GoogleService-Info.plist` in the app).
+1. Firebase as for [`@zeronative/firebase-app`](https://github.com/zero-native/zero-native/blob/main/plugins/firebase-app/README.md) (`GoogleService-Info.plist` in the app).
 2. The Swift package's `ZnPluginFirebaseRemoteConfig` product (`zero-native-firebase`, `ios/packages/firebase`), or in
    a CMake build the Firebase SDK (`bun run tools/fetch-firebase-apple.ts`) and `plugins/firebase-remote-config/ios`.
 3. With the other plugins: `ZnPlugins.register(RemoteConfigPlugin(), ...)`.

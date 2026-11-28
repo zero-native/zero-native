@@ -4,7 +4,7 @@ Push messages from Firebase Cloud Messaging, on Android and iOS. **`Push`**: the
 a JS task. The task runs when the app is in front, behind, or closed (FCM starts the app). One path for all three, so
 nothing "only works while open".
 
-> **`Notifications` moved** to [`@zeronative/notifications`](../notifications/README.md) (2026-11-09), which has no
+> **`Notifications` moved** to [`@zeronative/notifications`](https://github.com/zero-native/zero-native/blob/main/plugins/notifications/README.md) (2026-11-09), which has no
 > Firebase in it. This plugin adds it by itself (`PushPlugin()` registers `NotificationsPlugin()`), and this package
 > re-exports it, so `import { Notifications } from "@zeronative/firebase-messaging"` keeps working. New code imports it from
 > `@zeronative/notifications`. Messages reach JS through that plugin's `PushEvents`, the path any push service can use.
@@ -77,7 +77,7 @@ start), a web link opens the browser, no link opens the app. To count opens, put
 | `Push.setAutoInitEnabled(on)` / `isAutoInitEnabled()` | true / false | FCM's token at the first start, by itself. Kept across starts (native version 2) |
 | `Push.requestPermission()` / `hasPermission()` | `granted` / `denied` / `blocked` | Core's `Permissions` for `notifications` (Android 13+ asks; older: granted) |
 
-`Notifications.*` and `PushEvents.*`: the [notifications README](../notifications/README.md#api).
+`Notifications.*` and `PushEvents.*`: the [notifications README](https://github.com/zero-native/zero-native/blob/main/plugins/notifications/README.md#api).
 
 RN Firebase's names for ported code: `messaging().getToken()`, `onTokenRefresh`, `subscribeToTopic`,
 `unsubscribeFromTopic`, `deleteToken`, `setBackgroundMessageHandler`, `getInitialNotification`,

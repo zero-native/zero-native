@@ -22,4 +22,4 @@ the framework's own scripts; only the files listed in `package.json` are publish
 ## In the repo
 
 The test servers an iPhone uses for the sample's labs (no `adb reverse` there) are in
-[iphone-test-servers.md](iphone-test-servers.md); that file is not published.
+[iphone-test-servers.md](https://github.com/zero-native/zero-native/blob/main/tools/iphone-test-servers.md); that file is not published.

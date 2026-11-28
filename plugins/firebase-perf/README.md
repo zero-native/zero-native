@@ -14,7 +14,7 @@ No Gradle plugin is needed (Firebase's `firebase-perf` Gradle plugin only rewrit
 OkHttp; zero-native's fetch already goes through the interceptor).
 
 ## Add it
-1. Firebase as for [`@zeronative/firebase-app`](../firebase-app/README.md).
+1. Firebase as for [`@zeronative/firebase-app`](https://github.com/zero-native/zero-native/blob/main/plugins/firebase-app/README.md).
 2. In `settings.gradle.kts`: `:plugin-firebase-perf` → `../plugins/firebase-perf/android`.
 3. In the app's `build.gradle.kts`: `implementation(project(":plugin-firebase-perf"))`.
 4. In `Application.onCreate`, with the other plugins, **before the first fetch**:
@@ -37,7 +37,7 @@ Permissions: none of its own (Firebase adds `INTERNET` and `ACCESS_NETWORK_STATE
 testing: `<meta-data android:name="firebase_performance_logcat_enabled" android:value="true" />` (the sample does).
 
 ## Add it on iOS
-1. Firebase as for [`@zeronative/firebase-app`](../firebase-app/README.md) (`GoogleService-Info.plist` in the app).
+1. Firebase as for [`@zeronative/firebase-app`](https://github.com/zero-native/zero-native/blob/main/plugins/firebase-app/README.md) (`GoogleService-Info.plist` in the app).
 2. The Swift package's `ZnPluginFirebasePerf` product (`zero-native-firebase`, `ios/packages/firebase`), or in a CMake
    build the Firebase SDK (`bun run tools/fetch-firebase-apple.ts`) and `plugins/firebase-perf/ios`.
 3. In the app's Info.plist, so Firebase's own URLSession and UIKit hooks stay off whatever the order below (the SDK

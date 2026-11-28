@@ -21,7 +21,7 @@ Native crashes (in Hermes or C++) need one more Gradle line: [Native crashes](#n
    id("com.google.gms.google-services") version "4.5.0" apply false
    id("com.google.firebase.crashlytics") version "3.0.8" apply false
    ```
-3. In `settings.gradle.kts`, the base plugin [`@zeronative/firebase-app`](../firebase-app/README.md) (it holds the
+3. In `settings.gradle.kts`, the base plugin [`@zeronative/firebase-app`](https://github.com/zero-native/zero-native/blob/main/plugins/firebase-app/README.md) (it holds the
    Firebase version) and this one: `:plugin-firebase-app` and `:plugin-firebase-crashlytics`.
 4. In the app's `build.gradle.kts`:
    ```kotlin

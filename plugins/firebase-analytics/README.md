@@ -13,7 +13,7 @@ Google Analytics for Firebase in zero-native apps, on Android, with RN Firebase'
   that says why. Firebase itself would drop it with only a logcat line.
 
 ## Add it
-1. Firebase as for [`@zeronative/firebase-app`](../firebase-app/README.md): `google-services.json`,
+1. Firebase as for [`@zeronative/firebase-app`](https://github.com/zero-native/zero-native/blob/main/plugins/firebase-app/README.md): `google-services.json`,
    `:plugin-firebase-app` in `settings.gradle.kts`, and its `firebase.gradle.kts` at the end of the app's
    `build.gradle.kts`.
 2. In `settings.gradle.kts`: `:plugin-firebase-analytics` → `../plugins/firebase-analytics/android`.
