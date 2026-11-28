@@ -108,6 +108,10 @@ internal object ZnDev {
                     val input = DataInputStream(socket.getInputStream().buffered())
                     out = DataOutputStream(socket.getOutputStream().buffered())
                     val hello = JSONObject().put("device", "${Build.MANUFACTURER} ${Build.MODEL}").put("hash", runningHash)
+                    // os, bytecode and app as iOS sends them (A95): the server then warns when its hermesc writes
+                    // another bytecode format, or when this phone runs another app (zn-bundle.json's app).
+                    hello.put("os", "android").put("bytecode", ZnNative.capabilities()[0])
+                    ZnBundles.builtIn?.app?.let { hello.put("app", it) }
                     send(HELLO, hello.toString().toByteArray())
                     while (true) {
                         val length = input.readInt()

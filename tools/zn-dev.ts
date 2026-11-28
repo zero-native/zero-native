@@ -223,7 +223,7 @@ function onMessage(s: Socket<Phone>, type: number, body: Uint8Array): void {
   const json = () => JSON.parse(new TextDecoder().decode(body))
   switch (type) {
     case HELLO: {
-      // os, bytecode and app: iOS sends them (Android's HELLO has device and hash only).
+      // os, bytecode and app: iOS and Android send them (Android builds before A95 send device and hash only).
       const { device, hash, os, bytecode, app: phoneApp } = json()
       s.data.name = device
       // Where from: a phone over the local network (--lan) shows its address; USB (adb reverse) and the simulator
