@@ -937,7 +937,7 @@ private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, nod
         if (s.horizontal) ZnNode(f, et, e, 0, Modifier, definiteWidth = et.nodes.firstOrNull()?.width != null)
         else ZnNode(f, et, e, 0, Modifier.fillMaxWidth(), definiteWidth = true)
     }
-    if (s.inverted) FollowNewestRow(state, rows.firstOrNull()?.key)
+    if (s.inverted) FollowNewestRow(state, rows.firstOrNull()?.key, hasHeader)
     if (s.horizontal) {
         LazyRow(
             modifier = mod.then(reorder?.modifier() ?: Modifier).znKeyboardDismiss(s.keyboardDismissMode, vertical = false),
@@ -1156,15 +1156,27 @@ private fun drawnExtra(f: List<ZnTemplate>, id: Int?): ZnInstance? =
  * are laid out: "were we at the newest row" is the old layout's answer. Scrolled up to read: nothing moves.
  */
 @Composable
-private fun FollowNewestRow(state: LazyListState, firstKey: String?) {
+private fun FollowNewestRow(state: LazyListState, firstKey: String?, hasHeader: Boolean) {
     val slop = with(LocalDensity.current) { FOLLOW_SLOP.roundToPx() }
-    val atNewest by remember(state) { derivedStateOf { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset <= slop } }
+    // With a header, the header is lazy item 0 and the newest row is item 1 (A40).
+    val newest = if (hasHeader) 1 else 0
+    val atNewest by remember(state, newest, slop) {
+        derivedStateOf { isAtNewestRow(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset, newest, slop) }
+    }
     val follow = remember(firstKey) { atNewest }
     LaunchedEffect(firstKey) { if (follow && firstKey != null) state.scrollToItem(0) }
 }
 
 /** How far from the newest row (scrolled up) still counts as "at the newest row" for [FollowNewestRow]. */
 private val FOLLOW_SLOP = 24.dp
+
+/**
+ * [FollowNewestRow]'s test: is the newest row (lazy item [newest]: 1 with a header, else 0) in view, scrolled up at
+ * most [slop] px? An item before it on screen (the header, still partly shown) means the newest row is right below it,
+ * so that counts too. Before A40 it tested item 0 only: once the header scrolled out, a new message stayed hidden.
+ */
+internal fun isAtNewestRow(firstIndex: Int, firstOffset: Int, newest: Int, slop: Int): Boolean =
+    firstIndex < newest || (firstIndex == newest && firstOffset <= slop)
 
 /** "1,30" → the sorted, distinct row indices (bad entries dropped). */
 internal fun parseSticky(text: String?): IntArray =
