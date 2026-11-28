@@ -397,6 +397,24 @@ do {  // snapTo: cancels the touch, moves to the anchor, answers finished
     truth("unknown anchor throws", (try? ZnGestures.snapTo(["id": 960, "anchor": "nope"]) { _ in }) == nil)
 }
 
+do {  // A120: a snapTo cut short by a finger sends no settle; the finger's release sends the one settle
+    let g = gesture(1230, #"{"kind":"pan","axis":"x","values":{"x":1231,"y":1232},"anchors":[{"id":"start","x":0},{"id":"end","x":"100%"}],"ev":["end","settle"]}"#)
+    var answer: [String: Any]?
+    try! ZnGestures.snapTo(["id": 1230, "anchor": "end"]) { answer = $0 }
+    clock.run(4)  // on its way to the end (the cards lab: a like, then a finger grabs the card)
+    let f = Finger(g)
+    f.down(0, 0)
+    f.move(-12, 0, steps: 2)  // past the slop: the finger has it
+    clock.run(120)  // the finger holds still
+    check("the snapTo cut short is not finished", answer?["finished"] as? Bool, false)
+    check("no settle while the finger holds it", events(1230), [String]())
+    f.move(-200, 0, steps: 4)
+    f.up(after: 200)
+    clock.run(240)
+    check("the release's settle is on start", lastEvent(1230, "settle")?["anchor"] as? String, "start")
+    check("the release sends end, then one settle", events(1230), ["end", "settle"])
+}
+
 do {  // a release on an anchor rests there and follows it when it moves (the keyboard opens); a JS command ends that
     let kb = try! e.putValue(965, 0)
     let g = gesture(966, #"{"kind":"pan","axis":"y","values":{"x":967,"y":968},"anchors":[{"id":"top","y":0},{"id":"low","y":{"m":965}}]}"#)
