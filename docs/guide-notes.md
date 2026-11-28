@@ -1483,6 +1483,8 @@ const code = createRef<TextFieldHandle>()   // RN: useRef<TextInput>(null)
   boxes only draw it. A tap on a box calls `focus()`.
 - **Know:** `returnKeyType="next"` already moves focus to the next field on screen, with no ref. Use a ref when "next"
   isn't the field below.
+- **Know:** "next" on the last field of a screen, a Modal or a Sheet closes the keyboard and blurs the field, on Android
+  and iOS. It does not wrap around to the first field (Android did before A118).
 - **Know:** `clear()` acts like the user deleting the text: `onChangeText("")` follows, so a controlled `value` stays right.
 - **Know:** with a hardware keyboard or a D-pad (Android's "non-touch mode"), `blur()` can make Android give focus to the
   first field on screen. With touch it doesn't. Seen on the emulator with `adb input text`.

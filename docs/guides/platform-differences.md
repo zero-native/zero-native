@@ -126,8 +126,9 @@ marked **gap**.
     the outer Scroll.
   - `returnKeyType="next"` moves focus to the next field in reading order and keeps the keyboard up, as on Android.
     Reading order runs right to left in right-to-left layouts. In a List, the List's own next rows come first,
-    including rows below its edge. iOS only: it passes over read-only fields and fields under `pointerEvents` "none"
-    (Android can focus them); on the last field it closes the keyboard (Android may wrap around); "done" blurs the
+    including rows below its edge. On the last field of a screen, a Modal or a Sheet it closes the keyboard and blurs
+    the field, on both platforms (Android since A118; before, it wrapped around to the first field). iOS only: it
+    passes over read-only fields and fields under `pointerEvents` "none" (Android can focus them); "done" blurs the
     field (Android keeps focus).
   - `letterSpacing` and `textDecorationLine` are drawn on the text and the placeholder, as on Android. A multiline
     field also draws `lineHeight` and `textAlign`. A single line ignores `lineHeight` on both platforms. `textAlign`
