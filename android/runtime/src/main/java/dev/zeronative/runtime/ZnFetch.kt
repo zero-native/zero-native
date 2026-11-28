@@ -18,7 +18,11 @@ import java.net.ProtocolException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.net.UnknownServiceException
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLException
 import okhttp3.Call
 import okhttp3.Callback
@@ -366,6 +370,100 @@ object ZnFetch : ZnModuleBase("Fetch") {
 
     private class TooLarge(message: String) : IOException(message)
 
+    /** What JS gets when a call runs out of time. The same text as onFailure's "timeout" case (A36 uses both). */
+    internal fun timeoutMessage(where: String, timeoutMs: Long) =
+        "Network request failed (timeout): $where: no complete answer within $timeoutMs ms"
+
+    /** Gives [FileTimeout]s their deadline. One daemon thread, made on the first file upload with a timeout. */
+    private val fileTimer by lazy {
+        ScheduledThreadPoolExecutor(1) { r -> Thread(r, "zn-fetch-timeout").apply { isDaemon = true } }
+            .apply { removeOnCancelPolicy = true }
+    }
+
+    /**
+     * A call that answers JS at most once. Used only for calls with a file part (A36), where [FileTimeout] and
+     * OkHttp's own callback can both try to answer. After the first answer [isCancelled] is true, so the callbacks'
+     * early returns skip all late work (their log line too), and the runtime never logs "answered twice".
+     */
+    internal class Once(internal val inner: ZnCall, private val onSettled: () -> Unit = {}) : ZnCall by inner {
+        private val settled = AtomicBoolean(false)
+        override val isCancelled: Boolean get() = inner.isCancelled || settled.get()
+
+        /** true for the first caller only; that caller then answers through [inner]. */
+        fun claim(): Boolean = settled.compareAndSet(false, true).also { if (it) onSettled() }
+
+        override fun resolve(value: Any?) { if (claim()) inner.resolve(value) }
+        override fun resolveBytes(value: Any?, bytes: ByteArray) { if (claim()) inner.resolveBytes(value, bytes) }
+        override fun reject(code: String, message: String) { if (claim()) inner.reject(code, message) }
+    }
+
+    /**
+     * A36: OkHttp's call timeout only calls cancel(), and cancel() can't stop a thread that is stuck opening or
+     * reading a FormData file (a slow content provider, a pipe). Then JS heard nothing until the open returned.
+     * The file part runs its file work in [inFile]. The deadline starts the first time it does, on OkHttp's thread,
+     * so always after OkHttp's own timer started: it never fails a call earlier than OkHttp would. At the deadline,
+     * if OkHttp's thread is still inside [inFile], [onStuck] fails the call. If not, OkHttp's own timer handles it,
+     * as for every other call, and a later [inFile] throws the same timeout at once.
+     */
+    internal class FileTimeout(
+        private val timeoutMs: Long,
+        private val timer: () -> ScheduledThreadPoolExecutor = { fileTimer },
+    ) {
+        /** Set before the call is sent. Runs on the timer thread. */
+        @Volatile var onStuck: () -> Unit = {}
+        private val inside = AtomicInteger(0)
+        private val started = AtomicBoolean(false)
+        @Volatile private var expired = false
+        @Volatile private var stopped = false
+        @Volatile private var task: ScheduledFuture<*>? = null
+
+        fun <T> inFile(block: () -> T): T {
+            if (started.compareAndSet(false, true)) {
+                task = timer().schedule({ fire() }, timeoutMs, TimeUnit.MILLISECONDS)
+                if (stopped) task?.cancel(false)
+            }
+            // In first, then check: either this thread sees [expired], or [fire] sees it inside (both is fine).
+            inside.incrementAndGet()
+            try {
+                if (expired) throw InterruptedIOException("timeout") // errorCode: "timeout", as OkHttp's own
+                return block()
+            } finally {
+                inside.decrementAndGet()
+            }
+        }
+
+        /** The call answered: the deadline is not needed any more. */
+        fun stop() {
+            stopped = true
+            task?.cancel(false)
+        }
+
+        private fun fire() {
+            expired = true
+            if (inside.get() > 0 && !stopped) onStuck()
+        }
+    }
+
+    /**
+     * [FileTimeout.onStuck] for one call: OkHttp's thread is stuck in the file, so fail the call now, with onFailure's
+     * code, message and log line ([log]), unless it already answered or JS gave up. A late onFailure or onResponse
+     * is then dropped by [Once].
+     */
+    internal fun failStuckCall(call: Once, okCall: Call, where: String, timeoutMs: Long, log: () -> Unit): () -> Unit = {
+        if (!call.isCancelled && call.claim()) {
+            okCall.cancel()
+            log()
+            call.inner.reject("timeout", timeoutMessage(where, timeoutMs))
+        }
+    }
+
+    /** A FormData part with a file (multipart() sends every part that is not [name, value] as a file). */
+    private fun hasFilePart(form: JSONArray?): Boolean {
+        if (form == null) return false
+        for (i in 0 until form.length()) if (form.optJSONArray(i)?.length() != 2) return true
+        return false
+    }
+
     internal class ProgressThrottler(
         private val minIntervalMs: Long = 100L,
         private val clock: () -> Long = { SystemClock.elapsedRealtime() },
@@ -391,15 +489,19 @@ object ZnFetch : ZnModuleBase("Fetch") {
         }
     }
 
-    private fun send(call: ZnCall) {
+    private fun send(original: ZnCall) {
         val shared = client // builds the client (and the User-Agent) on the first fetch
-        val a = call.args
+        val a = original.args
         val method = a.optString("method", "GET")
         val rawUrl = a.optString("url")
         val url = rawUrl.toHttpUrlOrNull()
-            ?: return call.reject("invalid_request", "\"$rawUrl\" is not a valid http(s) URL")
+            ?: return original.reject("invalid_request", "\"$rawUrl\" is not a valid http(s) URL")
         val where = "$method ${url.newBuilder().query(null).fragment(null).build()}" // for messages: no query (tokens)
         val timeoutMs = a.optLong("timeout", DEFAULT_TIMEOUT_MS)
+        // A36: only a call with a file part and a time limit gets the file watchdog and the answer-once wrapper.
+        // Every other call (JSON, text, bytes) keeps the same ZnCall object and runs exactly as before.
+        val fileTimeout = if (timeoutMs > 0 && hasFilePart(a.optJSONArray("form"))) FileTimeout(timeoutMs) else null
+        val call: ZnCall = if (fileTimeout != null) Once(original) { fileTimeout.stop() } else original
         val maxBody = a.optLong("maxBodySize", DEFAULT_MAX_BODY)
         val redirect = a.optString("redirect", "follow")
         val reqId = a.optInt("reqId", -1)
@@ -421,7 +523,7 @@ object ZnFetch : ZnModuleBase("Fetch") {
             }
             if (!hasUserAgent) builder.header("User-Agent", userAgent)
             if (!hasAccept) builder.header("Accept", "*/*") // what browsers send; some servers need an Accept
-            builder.method(method, requestBody(method, call, reqId, trackUpload)).build()
+            builder.method(method, requestBody(method, call, reqId, trackUpload, fileTimeout)).build()
         } catch (e: IllegalArgumentException) {
             return call.reject("invalid_request", "$where: ${e.message}")
         }
@@ -435,6 +537,11 @@ object ZnFetch : ZnModuleBase("Fetch") {
         okCall.timeout().timeout(timeoutMs, TimeUnit.MILLISECONDS) // 0 = no limit (OkHttp's meaning too)
         call.onCancel { okCall.cancel() }
         val t0 = SystemClock.elapsedRealtime()
+        if (fileTimeout != null && call is Once) {
+            fileTimeout.onStuck = failStuckCall(call, okCall, where, timeoutMs) {
+                debugLog("$where → failed (timeout) in ${SystemClock.elapsedRealtime() - t0} ms") // onFailure's line
+            }
+        }
 
         okCall.enqueue(object : Callback {
             override fun onFailure(c: Call, e: IOException) {
@@ -537,11 +644,17 @@ object ZnFetch : ZnModuleBase("Fetch") {
         return buffer.readByteArray()
     }
 
-    private fun requestBody(method: String, call: ZnCall, reqId: Int, trackUpload: Boolean): RequestBody? {
+    private fun requestBody(
+        method: String,
+        call: ZnCall,
+        reqId: Int,
+        trackUpload: Boolean,
+        fileTimeout: FileTimeout?,
+    ): RequestBody? {
         val oneShot = method.uppercase() !in IDEMPOTENT
         val form = call.args.optJSONArray("form")
         val inner: RequestBody = when {
-            form != null -> multipart(form)
+            form != null -> multipart(form, fileTimeout)
             call.bytes != null -> BytesBody(call.bytes!!)
             method.uppercase() in NEEDS_BODY -> BytesBody(ByteArray(0)) // OkHttp refuses POST without a body
             else -> return null
@@ -600,7 +713,7 @@ object ZnFetch : ZnModuleBase("Fetch") {
         }
     }
 
-    private fun multipart(parts: JSONArray): RequestBody {
+    private fun multipart(parts: JSONArray, fileTimeout: FileTimeout?): RequestBody {
         val builder = MultipartBody.Builder().setType(MultipartBody.FORM)
         for (i in 0 until parts.length()) {
             val p = parts.getJSONArray(i)
@@ -612,7 +725,7 @@ object ZnFetch : ZnModuleBase("Fetch") {
                 // The URI is not opened here: this runs on the one zn-fetch thread, and a slow provider (a cloud
                 // Photos or Drive item) would hold every other fetch. UriBody opens it on OkHttp's thread, before
                 // anything is sent, and refuses a part it can't open with invalid_request, as on iOS (A36).
-                builder.addFormDataPart(name, p.getString(2), UriBody(appContext, name, uri, p.getString(3).toMediaTypeOrNull()))
+                builder.addFormDataPart(name, p.getString(2), UriBody(appContext, name, uri, p.getString(3).toMediaTypeOrNull(), fileTimeout))
             }
         }
         return builder.build()
@@ -670,13 +783,17 @@ object ZnFetch : ZnModuleBase("Fetch") {
         private val name: String,
         private val uri: Uri,
         private val type: MediaType?,
+        /** A36: the file work runs inside it, so a stuck open or read still fails the call at its timeout. */
+        private val fileTimeout: FileTimeout?,
     ) : RequestBody() {
         // OkHttp asks for the length more than once (BridgeInterceptor, upload progress, and a MultipartBody with a
         // part of unknown length asks again each time): the URI is opened for it once.
         @Volatile private var length: Long? = null
 
         override fun contentType() = type
-        override fun contentLength(): Long = length ?: readLength().also { length = it }
+        override fun contentLength(): Long = length ?: inFile { readLength() }.also { length = it }
+
+        private fun <T> inFile(block: () -> T): T = if (fileTimeout != null) fileTimeout.inFile(block) else block()
 
         /** Runs on OkHttp's thread, never on zn-fetch. -1 = unknown: sent without a length. */
         private fun readLength(): Long {
@@ -696,9 +813,10 @@ object ZnFetch : ZnModuleBase("Fetch") {
             }
         }
 
-        override fun writeTo(sink: BufferedSink) {
+        override fun writeTo(sink: BufferedSink) = inFile {
             val input = context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException("can't open $uri")
             input.source().use { sink.writeAll(it) }
+            Unit
         }
     }
 }

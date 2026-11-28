@@ -340,6 +340,21 @@ function checksFor(host: string, port: number, dir?: string): Array<[string, Che
       // Both refuse it before sending (Android since A36; before, it failed mid-upload as connection_lost).
       return expectCode(e, "invalid_request")
     }],
+    // A36: a file part whose open never returns (a pipe here; in apps, a slow content provider) still fails at the
+    // timeout. Needs the pipe first: adb shell run-as dev.zeronative.sample mkfifo files/block.fifo. Without it, the
+    // part is just missing (invalid_request) and the case says so. OkHttp's thread stays stuck until the pipe gets a
+    // writer: adb shell run-as dev.zeronative.sample sh -c 'echo x > files/block.fifo'.
+    ["FormData stuck file fails at the timeout (Android)", async () => {
+      if (Platform.OS === "ios") return "skipped: Android only (iOS checks its deadline while it writes the form)"
+      const form = new FormData()
+      form.append("f", { uri: "file:///data/user/0/dev.zeronative.sample/files/block.fifo", name: "a.pdf", type: "application/pdf" })
+      const t0 = Date.now()
+      const e = await rejects(fetch(`${L}/upload`, { method: "POST", body: form as any, timeout: 2000 }))
+      const ms = Date.now() - t0
+      if (e instanceof FetchError && e.code === "invalid_request") return "skipped: no files/block.fifo (mkfifo it first)"
+      must(ms >= 1900 && ms < 4000, `after ${ms} ms`)
+      return `${expectCode(e, "timeout")} (${ms} ms)`
+    }],
     // ---- Network change (Android: freshPool from the network callback; iOS: freshSession) ----
     ["network change: new connections, running calls finish", async () => {
       if (Platform.OS !== "ios") return "skipped: Android flushes from its network callback (not callable from JS)"

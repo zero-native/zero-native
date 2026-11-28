@@ -10,6 +10,8 @@ import java.net.UnknownHostException
 import java.net.UnknownServiceException
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.Interceptor
 import okhttp3.MediaType
 import okhttp3.MultipartBody
@@ -21,6 +23,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.BufferedSink
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -252,5 +255,165 @@ class ZnFetchTest {
         val body = ZnFetch.uploadProgressBody(ZnFetch.Guarded(payload.toRequestBody(null), oneShot = false), throttler)
         body.writeTo(okio.Buffer())
         assertEquals(20_000L to 20_000L, emitted.last())
+    }
+
+    // ---- A timeout while the file of a FormData part is stuck (ZnFetch.FileTimeout, Once, A36) ----
+
+    /** A ZnCall that records its answers ("code: message" for a reject). */
+    private class Recorder : ZnCall {
+        val answers = java.util.concurrent.CopyOnWriteArrayList<String>()
+        @Volatile var jsCancelled = false
+        override val args = org.json.JSONObject()
+        override val bytes: ByteArray? = null
+        override val isCancelled get() = jsCancelled
+        override fun resolve(value: Any?) { answers += "resolve" }
+        override fun resolveBytes(value: Any?, bytes: ByteArray) { answers += "resolveBytes" }
+        override fun reject(code: String, message: String) { answers += "$code: $message" }
+        override fun onCancel(block: () -> Unit) {}
+    }
+
+    /**
+     * What send() does for a call with a file part: Once around the call, the watchdog's onStuck, OkHttp's call
+     * timeout, and a callback with onFailure's early return and its timeout answer. [done] counts down when OkHttp's
+     * own callback has run (whether or not it answered).
+     */
+    private fun sendLikeZnFetch(
+        client: OkHttpClient,
+        url: String,
+        body: (ZnFetch.FileTimeout) -> okhttp3.RequestBody,
+        timeoutMs: Long,
+        recorder: Recorder,
+        logged: java.util.concurrent.atomic.AtomicInteger,
+        done: java.util.concurrent.CountDownLatch,
+    ): Call {
+        val where = "POST $url"
+        val fileTimeout = ZnFetch.FileTimeout(timeoutMs)
+        val call = ZnFetch.Once(recorder) { fileTimeout.stop() }
+        val okCall = client.newCall(Request.Builder().url(url).post(body(fileTimeout)).build())
+        okCall.timeout().timeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        fileTimeout.onStuck = ZnFetch.failStuckCall(call, okCall, where, timeoutMs) { logged.incrementAndGet() }
+        okCall.enqueue(object : Callback {
+            override fun onFailure(c: Call, e: IOException) {
+                try {
+                    if (call.isCancelled) return
+                    val code = code(e)
+                    logged.incrementAndGet()
+                    call.reject(code, if (code == "timeout") ZnFetch.timeoutMessage(where, timeoutMs) else "$code: ${e.message}")
+                } finally {
+                    done.countDown()
+                }
+            }
+            override fun onResponse(c: Call, response: Response) {
+                response.use {
+                    try {
+                        if (call.isCancelled) return
+                        logged.incrementAndGet()
+                        call.resolveBytes(null, ByteArray(0))
+                    } finally {
+                        done.countDown()
+                    }
+                }
+            }
+        })
+        return okCall
+    }
+
+    @Test
+    fun theTimeoutMessageIsOnFailures() {
+        assertEquals(
+            "Network request failed (timeout): POST https://api.example.com/upload: no complete answer within 5000 ms",
+            ZnFetch.timeoutMessage("POST https://api.example.com/upload", 5000),
+        )
+    }
+
+    @Test
+    fun aStuckFileOpenFailsAtTheTimeoutOnceAndCancelsTheCall() {
+        // contentLength blocks like a content provider that never answers (or a pipe); OkHttp's cancel() can't end it.
+        val release = java.util.concurrent.CountDownLatch(1)
+        val recorder = Recorder()
+        val logged = java.util.concurrent.atomic.AtomicInteger()
+        val done = java.util.concurrent.CountDownLatch(1)
+        val t0 = System.nanoTime()
+        val okCall = sendLikeZnFetch(OkHttpClient(), "http://127.0.0.1:1/upload", { ft ->
+            val part = object : okhttp3.RequestBody() {
+                override fun contentType(): MediaType? = null
+                override fun contentLength(): Long = ft.inFile { release.await(); 3L }
+                override fun writeTo(sink: BufferedSink) { ft.inFile { sink.writeUtf8("abc") } }
+            }
+            MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("f", "a.pdf", part).build()
+        }, timeoutMs = 300, recorder = recorder, logged = logged, done = done)
+        try {
+            val deadline = System.nanoTime() + 3_000_000_000L
+            while (recorder.answers.isEmpty() && System.nanoTime() < deadline) Thread.sleep(10)
+            val ms = (System.nanoTime() - t0) / 1_000_000
+            assertEquals(listOf("timeout: " + ZnFetch.timeoutMessage("POST http://127.0.0.1:1/upload", 300)), recorder.answers)
+            assertTrue("answered after $ms ms", ms in 250..1500)
+            assertTrue(okCall.isCanceled())
+            assertEquals(1, logged.get())
+            assertFalse(done.await(0, java.util.concurrent.TimeUnit.MILLISECONDS)) // OkHttp's thread is still stuck
+        } finally {
+            release.countDown()
+        }
+        // The open returns: OkHttp's late onFailure is dropped, with no second answer and no second log line.
+        assertTrue(done.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertEquals(1, recorder.answers.size)
+        assertEquals(1, logged.get())
+    }
+
+    @Test
+    fun aFileCallThatTimesOutOnOkHttpsOwnTimerAnswersOnceAsBefore() {
+        // The file is read at once; the server takes the request and never answers. OkHttp's own timer fires, and
+        // onFailure gives the answer, as for any call. The watchdog finds nothing stuck and does nothing.
+        val server = java.net.ServerSocket(0)
+        val accepted = java.util.concurrent.CopyOnWriteArrayList<java.net.Socket>()
+        kotlin.concurrent.thread(isDaemon = true) {
+            while (!server.isClosed) {
+                val s = try { server.accept() } catch (_: Exception) { break }
+                accepted += s // read nothing back, answer nothing
+            }
+        }
+        val recorder = Recorder()
+        val logged = java.util.concurrent.atomic.AtomicInteger()
+        val done = java.util.concurrent.CountDownLatch(1)
+        val url = "http://127.0.0.1:${server.localPort}/upload"
+        try {
+            sendLikeZnFetch(OkHttpClient(), url, { ft ->
+                val part = object : okhttp3.RequestBody() {
+                    override fun contentType(): MediaType? = null
+                    override fun contentLength(): Long = ft.inFile { 3L }
+                    override fun writeTo(sink: BufferedSink) { ft.inFile { sink.writeUtf8("abc") } }
+                }
+                MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("f", "a.pdf", part).build()
+            }, timeoutMs = 300, recorder = recorder, logged = logged, done = done)
+            assertTrue(done.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            Thread.sleep(300) // a watchdog that wrongly fired would answer or log by now
+            assertEquals(listOf("timeout: " + ZnFetch.timeoutMessage("POST $url", 300)), recorder.answers)
+            assertEquals(1, logged.get())
+        } finally {
+            server.close()
+            accepted.forEach { runCatching { it.close() } }
+        }
+    }
+
+    @Test
+    fun onceKeepsTheFirstAnswerAndLaterOnesAreDropped() {
+        val recorder = Recorder()
+        var settled = 0
+        val once = ZnFetch.Once(recorder) { settled++ }
+        assertFalse(once.isCancelled)
+        once.reject("timeout", "late")
+        once.resolveBytes(null, ByteArray(0))
+        once.resolve(null)
+        once.reject("connection_lost", "later")
+        assertEquals(listOf("timeout: late"), recorder.answers)
+        assertEquals(1, settled)
+        assertTrue(once.isCancelled) // so the callbacks' early returns skip their late work
+        assertFalse(once.claim())
+
+        // JS giving up shows through, before any answer.
+        val r2 = Recorder()
+        val o2 = ZnFetch.Once(r2)
+        r2.jsCancelled = true
+        assertTrue(o2.isCancelled)
     }
 }
