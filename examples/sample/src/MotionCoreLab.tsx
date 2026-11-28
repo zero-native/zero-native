@@ -15,7 +15,7 @@
 // Open with: bun run tools/ios-sample.ts --route motionCoreLab, or zn://sample/dev/motion/core. With --params
 // '{"run":true}' it presses the buttons by itself and logs what JS reads back: motion-core <what>: <value>.
 import { Column, NativeView, Pressable, Row, Scroll, Stack, Text } from "@zeronative/ui"
-import { derive, env, follow, nav, signal, useElementMotion, useFrame, useMotion, useTilt, useTimeline } from "@zeronative/core"
+import { derive, env, follow, nav, self, signal, useElementMotion, useFrame, useMotion, useTilt, useTimeline } from "@zeronative/core"
 import { orbit, wobble } from "@zeronative/device-test"
 import LottieView from "@zeronative/lottie"
 import { c } from "./tokens"
@@ -191,6 +191,11 @@ function MkWindow() {
       <Row style={{ gap: 16, justifyContent: "center" }}>
         <Column style={{ width: 110, height: 70, borderRadius: 14, backgroundColor: c.primary, cameraDistance: 10, transform: [{ rotateX: t.map([0, 1], [-30, 30]) }, { rotateY: t.map([0, 1], [40, -40]) }] }} />
         <Column style={{ width: 110, height: 70, borderRadius: 14, backgroundColor: "#E23744", blurRadius: t.map([0, 1], [0, 10]) }} />
+      </Row>
+      {/* A45: the same rotateY turn, with a cameraDistance from the card's own size only (self.width / 20 = 5.5 for
+          110 dp), so it looks deeper than the card above (10). Before the fix it read 0 and showed the default. */}
+      <Row style={{ justifyContent: "center" }}>
+        <Column testID="mk4-camera-self" style={{ width: 110, height: 70, borderRadius: 14, backgroundColor: "#0EA5E9", cameraDistance: derive(() => self.width / 20), transform: [{ rotateY: t.map([0, 1], [40, -40]) }] }} />
       </Row>
     </MkCard>
   )

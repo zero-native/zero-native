@@ -1248,8 +1248,7 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
     val needsSite = s.hasTransformSlots || s.opacitySlot >= 0
     // Registry 24: a shared element between two screens (`sharedTag`), outermost so the whole element moves.
     val shared = znSharedModifier(s, inst)
-    val siteUsed = needsSite && intArrayOf(s.opacitySlot, s.scaleSlot, s.scaleXSlot, s.scaleYSlot, s.rotateSlot, s.translateXSlot,
-        s.translateYSlot, s.rotateXSlot, s.rotateYSlot, s.blurRadiusSlot).any { it >= 0 && ZnMotion.ref(inst.slot(it).value)?.usesSite == true }
+    val siteUsed = needsSite && s.siteSlots().any { it >= 0 && ZnMotion.ref(inst.slot(it).value)?.usesSite == true }
 
     return remember(s, inst, disabled, indication, layer, background, aLabel, longPressSet, touchable, density, dynamicMargin, dynamicShape, sizeLayout, gesture, siteUsed, element, shared) {
         val press = if (s.type == Registry.Component.PRESSABLE) {
@@ -1283,6 +1282,13 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
         if (shared != null) shared.then(chain) else chain
     }
 }
+
+/**
+ * The layer slots ([znLayer]) whose motion formula may read `self` / `parent`, so the node's size is needed. Every
+ * layer slot [ZnNodeSpec.hasTransformSlots] counts must be here (A45: cameraDistance was missing).
+ */
+internal fun ZnNodeSpec.siteSlots(): IntArray = intArrayOf(opacitySlot, scaleSlot, scaleXSlot, scaleYSlot, rotateSlot, translateXSlot,
+    translateYSlot, rotateXSlot, rotateYSlot, cameraDistanceSlot, blurRadiusSlot)
 
 /**
  * RN textTransform (registry 15). Like JavaScript's toUpperCase / toLowerCase (no phone locale, so "i" never becomes

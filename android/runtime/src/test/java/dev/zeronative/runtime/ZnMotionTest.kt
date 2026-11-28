@@ -408,4 +408,24 @@ class ZnMotionTest {
         assertEquals(1, first)
         assertEquals(1, second)
     }
+
+    /** One Box node with only [prop] bound to slot 0. */
+    private fun slotSpec(prop: Int): ZnNodeSpec = ZnTemplate(RawTemplate(
+        component = intArrayOf(Registry.Component.BOX),
+        parent = intArrayOf(-1),
+        props = arrayOf(emptyMap()),
+        slots = listOf(SlotDef(0, prop, null)),
+        events = emptyList(),
+    )).nodes[0]
+
+    @Test
+    fun everyLayerSlotCanAskForTheNodesSize() {
+        // A45: a formula reading `self` / `parent` in any of these layer slots gets the node's size (siteSlots). The
+        // cameraDistance slot was left out, so `cameraDistance: derive(() => self.width / 20)` alone read 0.
+        for (prop in intArrayOf(Registry.Prop.OPACITY, Registry.Prop.SCALE, Registry.Prop.SCALE_X, Registry.Prop.SCALE_Y,
+            Registry.Prop.ROTATE, Registry.Prop.TRANSLATE_X, Registry.Prop.TRANSLATE_Y, Registry.Prop.ROTATE_X,
+            Registry.Prop.ROTATE_Y, Registry.Prop.CAMERA_DISTANCE, Registry.Prop.BLUR_RADIUS)) {
+            assertTrue("prop $prop", 0 in slotSpec(prop).siteSlots())
+        }
+    }
 }
