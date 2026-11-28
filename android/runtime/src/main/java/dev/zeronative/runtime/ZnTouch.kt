@@ -8,8 +8,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
@@ -47,6 +51,27 @@ internal fun pointerEventsOf(s: ZnNodeSpec, inst: ZnInstance): Int {
  */
 internal fun Modifier.znBlockTouches(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope { while (true) awaitPointerEvent() }
+}
+
+/**
+ * Shares a touch with the elements under this one: when something inside this element is hit, Compose still looks for
+ * a hit in the siblings drawn below it, as if this element let the tap through. Does nothing with the touch itself.
+ * For a NativeView that takes no taps ([ZnNativeView], A113): a layer over the plugin's view takes the hit, and this
+ * lets the tap go on to a Pressable under the NativeView.
+ */
+internal fun Modifier.znShareTouches(): Modifier = this then ShareTouchesElement
+
+private object ShareTouchesElement : ModifierNodeElement<ShareTouchesNode>() {
+    override fun create() = ShareTouchesNode()
+    override fun update(node: ShareTouchesNode) {}
+    override fun hashCode() = 0x5a6e5354
+    override fun equals(other: Any?) = other === this
+}
+
+private class ShareTouchesNode : Modifier.Node(), PointerInputModifierNode {
+    override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {}
+    override fun onCancelPointerInput() {}
+    override fun sharePointerInputWithSiblings() = true
 }
 
 /**

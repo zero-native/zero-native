@@ -60,7 +60,18 @@ internal fun ZnNativeView(s: ZnNodeSpec, inst: ZnInstance, n: Int, mod: Modifier
     val scope = remember(inst.id, n) {
         ZnViewScope("${inst.id}.$n", props) { payload -> ZnRuntime.dispatchEvent(inst.id, s.onNativeEvent, payload) }
     }
-    Box(mod, propagateMinConstraints = true) { content(scope) }
+    // pointerEvents "none" on it or around it (or a "box-only" parent), as iOS turns isUserInteractionEnabled off: the
+    // plugin's view takes no taps (A113). Compose can't switch that off for a subtree, so a see-through layer over the
+    // view takes the hit (the plugin's view is never hit) and does nothing with it, and the NativeView's box shares
+    // the touch with its siblings, so a Pressable under the NativeView still gets the tap. The content stays first in
+    // the Box, so a change of pointerEvents never composes the plugin's view again.
+    val touchOff = LocalTouchOff.current
+    // Its own "box-only": the NativeView takes the tap itself (ZnNode's znBlockTouches), so nothing under it gets it.
+    val share = touchOff && pointerEventsOf(s, inst) != Registry.PointerEvents.BOX_ONLY
+    Box(if (share) mod.znShareTouches() else mod, propagateMinConstraints = true) {
+        content(scope)
+        if (touchOff) Box(Modifier.matchParentSize().znBlockTouches())
+    }
 }
 
 private fun viewProps(name: String, raw: String?): JSONObject = try {
