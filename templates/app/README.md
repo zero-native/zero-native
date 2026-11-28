@@ -52,7 +52,7 @@ bun run ios
 ```
 
 It builds the JS, builds the app, installs it on the booted simulator and starts it with its console attached. The
-first build takes a few minutes.
+first build takes about a minute.
 <!-- ios:cmake -->
 The first run also downloads Hermes into zero-native (`tools/fetch-hermes-apple.ts`).
 <!-- /ios:cmake -->

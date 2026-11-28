@@ -98,7 +98,7 @@ bun run android
 This compiles your TSX into `main.zn.ui` + `main.hbc`, copies the bundle into `android/app/src/main/assets/`, and installs the debug APK. You can also open `android/` directly in Android Studio after running `bun run app:js`.
 
 ### Live reload (`zn dev`)
-In the `zero-native` repo's sample app, `bun run dev` pushes saved `.tsx` edits to a debug build without a native rebuild: an Android phone over USB (in under a second), the iOS simulator with no setup, or an iPhone on the same Wi-Fi with `zn dev --lan` (about 550 ms on an iPhone 11). *(Note: `zn dev` has not been verified end-to-end on apps scaffolded by `zn new` yet.)*
+In the `zero-native` repo's sample app, `bun run dev` pushes saved `.tsx` edits to a debug build without a native rebuild: an Android phone over USB (in under a second), the iOS simulator with no setup, or an iPhone on the same Wi-Fi with `zn dev --lan` (about 550 ms on an iPhone 11). *(Note: on an app made by `zn new`, `zn dev` is checked on the iOS simulator only: a saved change reached an app made from local test packages, `tools/test-published-new.ts`, 2026-11-29. Not on Android yet.)*
 
 > **Release builds for performance testing:** Always measure cold start and scrolling on a release build (`./gradlew :app:installRelease`), never debug.
 
