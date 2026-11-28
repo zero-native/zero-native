@@ -50,7 +50,7 @@ Debug helper: `adb shell setprop debug.zn.js_delay_ms 3000` delays JS to watch t
 | 1.2 | `.zn.ui` format (own binary format, see ARCHITECTURE §6.1), TS writer, Kotlin reader + preparation, registry for Column / Row / Stack / Box / Text / Image / Pressable / Spacer / Icon, basic renderer | A hand-written template draws its skeleton with no JS | **done 2026-10-29** |
 | 1.3 | Compiler: TSX → template + JS; signals; reactive wrapping; static style folding; `&&` / `? :` / `.map` (instead of `<If>` / `<For>`) | `bun test` covers the transforms; amount screen compiles | **done 2026-10-29** (and runs on the phone) |
 | 1.4 | Compose renderer: remaining style keys, `Pressable` press states (in / out with cancel, long press) + native key repeat, Image / Icon, recomposition audit | Amount screen complete; typing recomposes only the changed text (measured) | **done 2026-10-29** |
-| 1.5 | Measure in release on the Lava: cold start ≤ 250 ms, tap p95, frames, memory, Baseline Profile | Numbers in `docs/startup-and-performance.md` | **done 2026-10-29** (Baseline Profile generation parked: blocked by the Lava's ROM, `docs/after-foundations.md`) |
+| 1.5 | Measure in release on the Lava: cold start ≤ 250 ms, tap p95, frames, memory, Baseline Profile | Numbers in `docs/startup-and-performance.md` | **done 2026-10-29** (Baseline Profile generation parked: blocked by the Lava's ROM; noted in an earlier plan, not in this repo) |
 
 ## Milestone 2: an app (Android)
 Full brief with design decisions, tests and phone checks per step:
@@ -72,7 +72,7 @@ Full brief with design decisions, tests and phone checks per step:
 | 2.6a | Native module foundations: typed `nativeModule<T>`, events + listener counts, cancellation, error codes, versions (`docs/native-modules.md`) | Claude | **done 2026-10-29** |
 | 2.6b | Built-in modules on top: `Os.upiApps` + `zn://app-icon`, small `Os` methods, `launchActivity` with results, permissions (`docs/cross-communication/2026-10-29-native-modules-brief.md`); `fetch` and codegen later | Gemini | **moved 2026-10-31** to the plugin plan (`docs/plugins.md` P.2 plumbing, P.3 `@zero-native/upi`); not started by Gemini. (`fetch` was built in 3.4) |
 | 2.7 | FlowStore (C++): two-slot crash-safe file, checksums, growth; JS `flowStore` | Claude | **done 2026-10-29** |
-| 2.8 | ~~Flows engine~~ (parked 2026-10-30, `docs/after-foundations.md`). Instead: a sample checkout with the save-then-verify pattern (`docs/guide-notes.md` §16) against the mock UPI app, including the app being killed while the UPI app is open | Claude | **moved 2026-10-31** to the ZeroBill checkout pilot (planned separately), after plugins P.3 |
+| 2.8 | ~~Flows engine~~ (parked 2026-10-30 in an earlier plan, not in this repo). Instead: a sample checkout with the save-then-verify pattern (`docs/guide-notes.md` §16) against the mock UPI app, including the app being killed while the UPI app is open | Claude | **moved 2026-10-31** to the ZeroBill checkout pilot (planned separately), after plugins P.3 |
 | 2.9 | Release measurements; close the milestone | Gemini, Claude reviews | **covered 2026-10-31**: release numbers were taken at each step of milestones 3–4 (`docs/startup-and-performance.md` §4); proposed: treat milestone 2 as closed, since 2.6b / 2.8 moved (Pavan to confirm) |
 
 ## Milestone 3: real-app essentials + a fast dev loop (Android)
@@ -111,7 +111,7 @@ Later milestones: **4** OTA (**done 2026-10-31**: signed bundles, bundle pool, b
 newer bundle" test, release crash traces mapped back to TSX); **5** ZeroBill checkout pilot with a full-app size
 measurement (planned separately, after plugins P.3); **plugins** (`docs/plugins.md`, proposal). Not planned yet: the
 Hermes debugger (Chrome DevTools), the flow engine (parked), iOS.
-Parked ideas: `docs/after-foundations.md`.
+Parked ideas were kept in an earlier plan, not in this repo.
 
 ## iOS track (started 2026-11-08)
 **The iOS status, phases and what's left live in `docs/milestones-ios.md`** (kept current after every iOS piece); the
@@ -2868,7 +2868,7 @@ Written down before a break (Pavan near his weekly limit). [zn] = framework, [ZB
 - Checked every main doc against the code. Fixed: `ARCHITECTURE.md` ("Where things stand", "As built" notes, §24 /
   §25 / glossary), `docs/ota.md` (status, where bundles load from, swipe-from-recents note), `docs/native-modules.md`
   (built-in modules never built, moved to `plugins.md`), `docs/startup-and-performance.md` (milestone 4 numbers),
-  this file (2.6b / 2.8 moved, 2.9, 3.9 status, later milestones), `docs/after-foundations.md` (stale rows, pointer
+  this file (2.6b / 2.8 moved, 2.9, 3.9 status, later milestones), the parked-ideas list (an earlier plan, not in this repo: stale rows, pointer
   to `plugins.md`), both READMEs, a history note on `story.md`.
 - Review brief for Gemini 4 Argon: `docs/cross-communication/2026-10-31-argon-review-brief.md`.
 
@@ -3244,9 +3244,9 @@ Gemini built them (step note in `docs/cross-communication/`). Review found and f
   React Native would let it overflow; (2) a leaving element keeps its space until its exit ends. Together they made
   a button below a chip row jump for ~200 ms, so fast taps at its old position missed (traced with temporary probes:
   the Scroll saw every press, the button only those where it was). Sample fixed (3 chips); both noted in
-  `docs/after-foundations.md`. Also: `position: "absolute"` with `top/start/end/bottom: 0` doesn't stretch an element
+  the parked-ideas list (an earlier plan, not in this repo). Also: `position: "absolute"` with `top/start/end/bottom: 0` doesn't stretch an element
   in a Stack.
-- **Pavan:** the animation set should grow later (after the framework is complete): list in after-foundations.
+- **Pavan:** the animation set should grow later (after the framework is complete): noted in the parked-ideas list (an earlier plan, not in this repo).
 - Press feedback added after review: `Pressable` ripples by default (our own ripple on `material-ripple`'s node, no
   Material theme; +6 KB APK), `rippleColor`, `pressScale` (spring), `pressFeedback` ("ripple" / "highlight" /
   "none"); registry ids 139–141. The keypad keys use ripple + `pressScale={0.94}`: checked on the Lava (screenshot
@@ -3316,7 +3316,7 @@ Gemini built them (step note in `docs/cross-communication/`). Review found and f
 - **Not checked:** Wi-Fi ↔ mobile switch, airplane mode, `content://` file upload, release cold start after this
   change (the client is built on the first fetch, not at start).
 - Found on the way: a deep link's query values (`?a=1`) don't reach the screen's props (`→ fetch {}`); noted in
-  `docs/after-foundations.md`.
+  the parked-ideas list (an earlier plan, not in this repo).
 
 ### 2026-10-30: steps 3.2 and 3.3 done (Claude): children, fragments, spans, JSX types; TextField and the keyboard
 - Registry v6: `Fragment` (15), `TextField` (16), prop `spans` (122), TextField props 123–135, events
@@ -3435,7 +3435,7 @@ Gemini built them (step note in `docs/cross-communication/`). Review found and f
   strips, `&` decoded. Release: flinging the feed (vertical + rails): p50 6 ms, p95 11 ms, p99 15 ms, 1 janky frame
   of 427, 0 slow bitmap uploads; 111 MB PSS. Tests: JS 75 + types, Kotlin 14, lint 0.
 - **Not done / noticed:** one product image is a 404 on storage (data); its card shows an empty box until image
-  fallbacks exist (after-foundations). Cards in a lazy rail don't stretch to the tallest one (RN's do).
+  fallbacks exist (parked in an earlier plan, not in this repo). Cards in a lazy rail don't stretch to the tallest one (RN's do).
 
 ### 2026-10-29: step 2.4a done (Claude): `<List>` with row kinds
 - Plan approved by Pavan (`docs/cross-communication/2026-10-29-feeds-and-lists-proposal.md`): 2.4 split into a–e.
@@ -3480,7 +3480,7 @@ Gemini built them (step note in `docs/cross-communication/`). Review found and f
 - **Phone setting changed for the landscape check:** auto-rotate (`accelerometer_rotation`) is now **off**, rotation
   back to portrait. It was most likely off before (the rotate-suggestion button had been used), but the old value
   wasn't recorded.
-- **Not done (parked in after-foundations):** insets with START (one-frame gap for a full-bleed start screen),
+- **Not done (parked in an earlier plan, not in this repo):** insets with START (one-frame gap for a full-bleed start screen),
   horizontal full-bleed, keyboard inset (with `TextField`).
 
 ### 2026-10-29: step 2.2 done (Claude)
