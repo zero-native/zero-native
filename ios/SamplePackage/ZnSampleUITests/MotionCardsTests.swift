@@ -1,0 +1,107 @@
+import XCTest
+
+/// The swipe cards (route motionCardsLab, examples/sample/src/MotionCardsLab.tsx, part a): the lab counts a like or a
+/// skip in the pan's onSettle, then puts the next dish on top and the card back in the middle. A120 (2026-11-29): the
+/// ♥ and ✕ buttons go by pan.snapTo(), which sent no settle, so they left the card off screen and counted nothing; now
+/// snapTo sends settle once it gets there (not when cut short), and so does the VoiceOver anchor action.
+final class MotionCardsTests: ZnUITestCase {
+    private static let cardLabel = "Dish card. Swipe right to like, left to skip."
+
+    /// "Liked 0 · Skipped 0".
+    private var counts: XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Liked ")).firstMatch
+    }
+
+    private var like: XCUIElement { app.buttons["Like this dish"] }
+    private var skip: XCUIElement { app.buttons["Skip this dish"] }
+    private var card: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", Self.cardLabel)).firstMatch
+    }
+
+    /// The lab, on the swipe cards. [env]: more of the app's environment (ZN_A11Y_DUMP, ZN_A11Y_DO).
+    private func open(_ env: [String: String] = [:]) {
+        let app = newApp()
+        app.launchEnvironment["ZN_ROUTE"] = "motionCardsLab"
+        for (k, v) in env { app.launchEnvironment[k] = v }
+        app.launch()
+        self.app = app
+        XCTAssertTrue(appears(counts, timeout: 30), "motionCardsLab: no \"Liked\" line after 30 s")
+        XCTAssertEqual(counts.label, "Liked 0 · Skipped 0")
+        XCTAssertTrue(text("Butter Chicken Thali").exists)
+    }
+
+    /// Nothing more comes for [s] seconds (a second settle would count again).
+    private func still(_ s: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(s)) }
+
+    /// The top card shows [dish] and is back in the middle.
+    private func topCard(_ dish: String, file: StaticString = #filePath, line: UInt = #line) {
+        // The deck shows three dishes: the top one and the two under it. The next one in is the third's.
+        eventually("\(dish) is on the deck", file: file, line: line) { text(dish).exists }
+        let window = app.windows.firstMatch.frame
+        eventually("the top card is back in the middle (it is at \(card.frame))", file: file, line: line) {
+            card.exists && abs(card.frame.midX - window.midX) < 4
+        }
+    }
+
+    /// ♥ and ✕ count, and bring the next card, with the card back in the middle (before A120: off screen, no count).
+    func testButtonsCountAndBringTheNextCard() {
+        open()
+        like.tap()
+        waitLabel(counts, "Liked 1 · Skipped 0")
+        topCard("Filter Coffee + Dosa")
+        eventually("the first dish is gone") { !text("Butter Chicken Thali").exists }
+        skip.tap()
+        waitLabel(counts, "Liked 1 · Skipped 1")
+        topCard("Schezwan Noodles")
+        still(1)
+        XCTAssertEqual(counts.label, "Liked 1 · Skipped 1")
+    }
+
+    /// Two quick taps on ♥: the second snapTo cuts the first short, which sends no settle, so it counts once.
+    func testTwoQuickLikesCountOnce() {
+        open()
+        like.doubleTap()
+        waitLabel(counts, "Liked 1 · Skipped 0")
+        topCard("Filter Coffee + Dosa")
+        still(1.5)
+        XCTAssertEqual(counts.label, "Liked 1 · Skipped 0")
+    }
+
+    /// A flick right is one like, a flick left one skip (the release's settle, not doubled by anything else).
+    func testFlickCountsOnce() {
+        open()
+        let mid = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        mid.press(forDuration: 0.05, thenDragTo: mid.withOffset(CGVector(dx: 220, dy: 0)), withVelocity: 2000, thenHoldForDuration: 0)
+        waitLabel(counts, "Liked 1 · Skipped 0")
+        topCard("Filter Coffee + Dosa")
+        still(1)
+        XCTAssertEqual(counts.label, "Liked 1 · Skipped 0")
+        let again = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        again.press(forDuration: 0.05, thenDragTo: again.withOffset(CGVector(dx: -220, dy: 0)), withVelocity: 2000, thenHoldForDuration: 0)
+        waitLabel(counts, "Liked 1 · Skipped 1")
+        topCard("Schezwan Noodles")
+        still(1)
+        XCTAssertEqual(counts.label, "Liked 1 · Skipped 1")
+    }
+
+    /// A short slow drag lets the card come back to the middle: settle on "centre", which counts nothing.
+    func testShortDragCountsNothing() {
+        open()
+        let mid = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        mid.press(forDuration: 0.05, thenDragTo: mid.withOffset(CGVector(dx: 60, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        topCard("Hyderabadi Biryani")
+        still(1)
+        XCTAssertEqual(counts.label, "Liked 0 · Skipped 0")
+        XCTAssertTrue(text("Butter Chicken Thali").exists)
+    }
+
+    /// The card's VoiceOver action "…: right" (ZnGestureA11yActions, run in the app by ZN_A11Y_DO: XCUITest has no way
+    /// to run a custom accessibility action) settles on "right": onSettle counts a like, as the button does (A120).
+    func testAccessibilityAnchorActionCounts() {
+        open(["ZN_A11Y_DUMP": "3", "ZN_A11Y_DO": "action:\(Self.cardLabel): right"])
+        waitLabel(counts, "Liked 1 · Skipped 0", timeout: 10)
+        topCard("Filter Coffee + Dosa")
+        still(1)
+        XCTAssertEqual(counts.label, "Liked 1 · Skipped 0")
+    }
+}
