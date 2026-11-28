@@ -195,9 +195,10 @@ and ran on the simulator.
 - `swift package compute-checksum` on that zip gave
   `9bb1a77d7f8c01d50e6dd9810e4e0f3e571076cfe76d463b98881efd2d39d81b`. It is a local test only: a zip made on another
   machine or day can differ, so the release workflow makes the zip once and the checksum goes in with it.
-- `codesign -dv` says Meta's framework "is not signed at all". **Decided 2026-11-28:** our zip will be signed, so
-  signing needs an Apple Developer team. Which team, and whether before 0.1.0, is still open (§9). The tag name a
-  signed zip of the same Hermes gets is open too ([releasing.md](releasing.md), "Signing").
+- `codesign -dv` says Meta's framework "is not signed at all". **Decided 2026-11-28:** our zip will be signed.
+  **Decided 2026-11-29:** before 0.1.0, by the Apple Developer team of Pavan's company (§9). A signed zip is released
+  as `hermes-<version>-signed.<n>` (the first: `hermes-260318099.0.5-signed.1`), and `tools/check-release.ts` refuses
+  a real release whose `Package.swift` isn't on one ([releasing.md](releasing.md), "Signing").
 - One binary target means one Hermes flavor. Ship release Hermes. Framework developers keep the debug one through the
   CMake build, as today.
 
@@ -274,11 +275,12 @@ is `zn`; the docs must never tell people to run `npx zero-native`, which runs th
 | GPG key | signing Maven files: a key for the project, its public half on `keys.openpgp.org` and `keyserver.ubuntu.com` |
 | GitHub org `zero-native` | the repo, Releases (the Hermes zip), Actions |
 | Repos `zero-native-firebase`, `zero-native-lottie` | the plugin Swift packages; `release.yml` pushes and tags them with a token or deploy keys in the `release` environment |
-| Apple Developer team | signing the Hermes zip (§2.3); which team is open (§9) |
+| Apple Developer team | signing the Hermes zip (§2.3): the team of Pavan's company (§9), with an Apple Distribution certificate kept for this |
 | Domain for the Maven group | DNS proof (§3.2) |
 
 Secrets go in a GitHub **environment** named `release`, with a maintainer as its required reviewer. CI on pull
-requests never sees them.
+requests never sees them. The Apple certificate is in an environment of its own, `apple-signing` (main only, the same
+reviewer), which only `hermes-release.yml` uses ([releasing.md](releasing.md), "Signing").
 
 ## 5. Signing and integrity
 
@@ -301,8 +303,9 @@ requests never sees them.
   releases. A release on Central can never be deleted.
 
 ### 5.3 SwiftPM: checksums
-- No signatures. What protects an app is the SHA-256 in `Package.swift` (Xcode refuses a zip that doesn't match) and
-  the git tag.
+- What protects an app is the SHA-256 in `Package.swift` (Xcode refuses a zip that doesn't match) and the git tag.
+- The Hermes XCFramework is also code-signed (`codesign --timestamp`, Apple Distribution, decided 2026-11-29), so the
+  zip says which team made it. Package sources have no signatures.
 - Extra, cheap: `actions/attest-build-provenance` on the Hermes zip, so anyone can check it came from our workflow.
 
 ### 5.4 Why not CocoaPods
@@ -338,18 +341,25 @@ CHANGELOG.md checks, and `--set` to write a version), `tools/publish-npm.ts` (de
 `bun run check:links`.
 
 1. **check** (Linux): `bun install --frozen-lockfile`, `bun run sample:js`, `bun run test`, the version script (§6).
-2. **npm** (Linux, environment `release`, after check, ios and maven): `npm publish --access public` for each package,
-   in dependency order: core, template, ui, compiler, plugins, cli. Provenance comes with trusted publishing. It waits
-   for maven because an npm version can never be used again and the dry run never signs or uploads to Central.
+   On a pushed tag (`--from-tag`) the version script refuses `0.0.0`. For any version but `0.0.0` it also wants
+   `Package.swift` on a signed Hermes release (`hermes-<version>-signed.<n>`) and the version's CHANGELOG section,
+   with text and a dated heading, not "(unreleased)". The dry run's `0.0.0` skips those.
+2. **npm** (Linux, environment `release`, after check, ios and maven): it waits for maven because an npm version can
+   never be used again and the dry run never signs or uploads to Central. On a tag it then waits until Maven Central
+   serves `io/github/zero-native/runtime/<version>/runtime-<version>.pom` (asked every 60 s, for up to 120 minutes),
+   so an app made from the new npm version (`bunx @zeronative/cli new`) never asks for Android libraries Central
+   doesn't have yet, and a deployment the portal rejects stops npm too; the dry run skips the wait. Then
+   `npm publish --access public` for each package, in dependency order: core, template, ui, compiler, plugins, cli.
+   Provenance comes with trusted publishing.
 3. **maven** (Linux, environment `release`, after check and ios): JDK 21, the Android SDK as in `ci.yml`, then
    `./gradlew publishToMavenCentral` for the runtime and the 19 plugins, release variant, all four CPU types. The
    deployment waits in the portal until it is published (by hand at first).
 4. **ios** (macOS, Xcode 26): build the sample (`ios/SamplePackage`) from the Swift packages, for the simulator and
    an iPhone. Nothing is uploaded for the main repo: its tag is its SwiftPM release.
    It also makes and checks the plugin package copies. The publishing jobs (2, 3, 5) start only after check and ios
-   pass; npm (2) also after maven (3). A Central Portal rejection after maven is green is still caught by hand. A fix
-   after the tag ships as the next patch ([releasing.md](releasing.md), "If a release fails partway").
-5. **plugin-packages** (macOS, environment `release`, after the main tag exists):
+   pass; npm (2) and plugin-packages (5) also after maven (3). A fix after the tag ships as the next patch
+   ([releasing.md](releasing.md), "If a release fails partway").
+5. **plugin-packages** (macOS, environment `release`, after check, ios and maven; the main tag exists by then):
    `bun run tools/make-plugin-packages.ts --version <version>`, check each copy in `build/plugin-packages/<name>`
    with `swift package dump-package` (no copy is built before it is pushed), then commit it to `zero-native-<name>`
    (`zero-native-firebase`, `zero-native-lottie`) and tag it with the same version. Needs a token or deploy keys that can push to those two repos (§4).
@@ -358,9 +368,11 @@ CHANGELOG.md checks, and `--set` to write a version), `tools/publish-npm.ts` (de
 6. **github-release**: notes with the four contract numbers, links to the npm packages, Maven artifacts and the Swift
    packages.
 
-Separate, by hand: `hermes-release.yml` (`workflow_dispatch`, macOS). It fetches Meta's Hermes, adds the privacy
-manifest, keeps only the iOS slices, zips it, prints the checksum and uploads the zip to a GitHub Release named
-`hermes-<version>`. Run once per Hermes upgrade. Then commit the URL and checksum into `Package.swift`.
+Separate, by hand: `hermes-release.yml` (`workflow_dispatch`, macOS, environment `apple-signing`). It fetches Meta's
+Hermes, adds the privacy manifest, keeps only the iOS slices, signs the XCFramework with the Apple Distribution
+certificate (and checks the team), zips it, prints the checksum and uploads the zip to a GitHub Release named
+`hermes-<version>-signed.<n>`. Without the signing secrets it fails; its `dry_run` input makes an unsigned zip and
+releases nothing. Run once per Hermes upgrade. Then commit the URL and checksum into `Package.swift`.
 
 **Dry run before 0.1.0:** `npm publish --dry-run` (and `npm pack` installed into an app outside the repo);
 `./gradlew publishToMavenLocal` used by an app through `mavenLocal()`; a Central deployment that is dropped instead of
@@ -397,9 +409,13 @@ org (§3.2). The artifact ids stay as §2.2 has them: `io.github.zero-native:run
 **Chosen 2026-11-20:** the iOS plugins that need an outside SDK are **Swift packages of their own, one per SDK**
 (`zero-native-firebase`, `zero-native-lottie`), so an app downloads only the SDKs it uses (§2.3).
 
-**Decided 2026-11-28:** the Hermes zip will be signed (§2.3). Still open: which Apple Developer team signs it, and
-whether it is signed before 0.1.0 or later. A signed zip has a new checksum, so it is a new Hermes release and a new url
-and checksum in `Package.swift`, in a new zero-native version.
+**Decided 2026-11-28:** the Hermes zip will be signed (§2.3). **Decided 2026-11-29:** before 0.1.0, by the Apple
+Developer team of Pavan's company, with an Apple Distribution certificate. A signed zip has a new checksum, so it is a
+new Hermes release (`hermes-<version>-signed.<n>`) and a new url and checksum in `Package.swift`, which 0.1.0 ships.
+
+**Decided 2026-11-29:** `bunx @zeronative/cli new` is built before 0.1.0. The release workflow refuses a CHANGELOG
+heading still "(unreleased)", refuses `0.0.0` from a tag, and starts plugin-packages and npm only after maven, npm
+also waiting until Maven Central has the runtime (§7).
 
 The rest of this plan assumes one version for everything from 0.1.0 (§6), SwiftPM only (§5.4), Bun only for 0.x, and
 a release that a maintainer approves (§7).
@@ -436,7 +452,10 @@ done. Until then the versions stay `0.0.0`.
 4. npm pack check passes (`bun run tools/pack.ts`). **Done** (CI runs it).
 5. Maven local check: an app outside the repo builds from `mavenLocal()`. **Done 2026-11-20** (Windows, §2.2).
 6. Hermes zip released, `Package.swift` on its url ([releasing.md](releasing.md)). **Done 2026-11-20**
-   (`hermes-260318099.0.5`).
+   (`hermes-260318099.0.5`, unsigned). **Again, signed (decided 2026-11-29):** Pavan makes the Apple Distribution
+   certificate and the `apple-signing` environment, then the Mac runs `hermes-release.yml` and moves `Package.swift`
+   to `hermes-260318099.0.5-signed.1` ([releasing.md](releasing.md), "Signing"). Until then `tools/check-release.ts`
+   refuses any version but `0.0.0`.
 7. One app outside the repo builds on both OSes from published-style artifacts (npm pack + `mavenLocal()` + the
    Swift packages). **Android done 2026-11-20** (Windows: the pack tarballs with `file:` paths and the packed `zn`,
    only the `publishToMavenLocal` folder, debug and release built, ran on the Lava). **iOS done 2026-11-20** (Mac:
@@ -449,7 +468,9 @@ done. Until then the versions stay `0.0.0`.
    `npm publish --dry-run` for all 25, "20 artifacts in mavenLocal", the package sample built for the simulator and
    an iPhone from the released Hermes, both plugin package copies valid; the GitHub Release skipped. `release.yml`
    changed on 2026-11-28 (npm, maven and plugin-packages after ios; ios checks the plugin copies; then npm after
-   maven, and a plugin-packages re-run skips a repo already tagged with the same files): run the dry run again.
+   maven, and a plugin-packages re-run skips a repo already tagged with the same files) and on 2026-11-29
+   (plugin-packages after maven too, npm's wait for Central, `--from-tag`): run the dry run again. Run the Hermes
+   workflow's dry run too (`-f dry_run=true`).
 10. **Done (2026-11-21).** Pavan put the six secrets in the GitHub `release` environment (NPM_TOKEN, SIGNING_KEY, SIGNING_KEY_PASSWORD, CENTRAL_USERNAME, CENTRAL_PASSWORD, PLUGIN_REPOS_TOKEN).
 11. Pavan decides the version and gives the go for the first real publish. The version is **0.1.0** (decided
     2026-11-28); the go is still to come.
