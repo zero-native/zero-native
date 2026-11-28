@@ -7,6 +7,12 @@
 #   GitHub Release. It uses no secrets.
 #
 # Before tagging: `bun run tools/check-release.ts --set <x.y.z>`, commit, push, then tag v<x.y.z> on that commit.
+#
+# The order: `check` (Linux), then `ios` (the Swift package sample built, the plugin package copies made and checked).
+# Neither publishes anything. Only when both pass do the publishing jobs start: npm, maven and plugin-packages, then
+# github-release after all of them. An npm version or a Central release can never be undone, so they wait for every
+# check that can fail before them. The pushed tag is the main repo's SwiftPM release from the start: if a job fails
+# after the tag, the fix ships as the next patch version (docs/releasing.md, "If a release fails partway").
 name: Release
 
 on:
@@ -52,7 +58,7 @@ jobs:
           git diff --exit-code
 
   npm:
-    needs: check
+    needs: [check, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: ${{ github.event_name == 'push' && 'release' || 'dry-run' }}
@@ -78,7 +84,7 @@ jobs:
 
   # The Android setup is the Windows session's (android/build.gradle.kts, publishing-plan §2.2); it confirms these steps.
   maven:
-    needs: check
+    needs: [check, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: ${{ github.event_name == 'push' && 'release' || 'dry-run' }}
@@ -143,9 +149,17 @@ jobs:
             xcodebuild -project ios/SamplePackage/ZnSamplePackage.xcodeproj -scheme ZnSamplePackage -destination "$dest" \
               -configuration Release -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO build -quiet
           done
+      # The same check plugin-packages makes before it pushes, here so that a broken copy stops the release before npm
+      # and Maven publish.
+      - name: Make the plugin package copies
+        run: bun run tools/make-plugin-packages.ts --version "${{ needs.check.outputs.version }}"
+      - name: Each copy is a valid package
+        run: |
+          for d in build/plugin-packages/*/; do (cd "$d" && swift package dump-package > /dev/null && echo "ok: $d"); done
 
   # The Firebase and Lottie Swift packages, each in its own repo (tools/make-plugin-packages.ts): committed and tagged
-  # with the same version, after the main tag exists (it does: this run is that tag's).
+  # with the same version, after the main tag exists (it does: this run is that tag's). It starts with npm and maven,
+  # after ios.
   plugin-packages:
     needs: [check, ios]
     runs-on: macos-15
@@ -184,7 +198,7 @@ jobs:
           done
 
   github-release:
-    needs: [check, npm, maven, plugin-packages]
+    needs: [check, ios, npm, maven, plugin-packages]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
