@@ -6,16 +6,18 @@
 #   `npm publish --dry-run`, `publishToMavenLocal`, the plugin package copies made and checked but not pushed, no
 #   GitHub Release. It uses no secrets.
 #
-# Before tagging: `bun run tools/check-release.ts --set <x.y.z>`, commit, push, then tag v<x.y.z> on that commit.
+# Before tagging: `bun run tools/check-release.ts --set <x.y.z>`, date the version's CHANGELOG heading, commit, push,
+# then tag v<x.y.z> on that commit.
 #
 # The order: `check` (Linux), then `ios` (the Swift package sample built, the plugin package copies made and checked).
-# Neither publishes anything. Only when both pass do the publishing jobs start: maven and plugin-packages, then npm
-# after maven, then github-release after all of them. An npm version can never be reused, and the dry run never signs
-# or uploads to Central, so signing and the upload are first tried at the tag. So npm also waits for maven: a failed
-# Maven upload stops the release while its deployment can still be dropped in the Central Portal and no npm version is
-# used up. The pushed tag is the main
-# repo's SwiftPM release from the start: if a job fails after the tag, the fix ships as the next patch version
-# (docs/releasing.md, "If a release fails partway").
+# Neither publishes anything. Only when both pass do the publishing jobs start: maven first, then plugin-packages and
+# npm after it, then github-release after all of them. An npm version can never be reused, and the dry run never signs
+# or uploads to Central, so signing and the upload are first tried at the tag. So npm waits for maven: a failed Maven
+# upload stops the release while its deployment can still be dropped in the Central Portal and no npm version is used
+# up. On a tag, npm then also waits until Maven Central serves the runtime (after someone presses Publish in the
+# Central Portal), so an app made from npm's packages never asks for an Android library Central doesn't have yet. The
+# pushed tag is the main repo's SwiftPM release from the start: if a job fails after the tag, the fix ships as the next
+# patch version (docs/releasing.md, "If a release fails partway").
 name: Release
 
 on:
@@ -51,8 +53,17 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ]; then v="${GITHUB_REF_NAME#v}"; else v=$(bun -e 'console.log(require("./packages/core/package.json").version)'); fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "Version: $v (dry run: $DRY_RUN)"
-      - name: The packages, Hermes and Package.swift are ready for this version
-        run: bun run tools/check-release.ts --version "${{ steps.v.outputs.version }}"
+      # On a tag, a real version too (never 0.0.0), with a signed Hermes and a dated CHANGELOG heading. The dry run's
+      # 0.0.0 needs neither.
+      - name: The packages, Hermes, Package.swift and CHANGELOG.md are ready for this version
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            bun run tools/check-release.ts --version "$V" --from-tag
+          else
+            bun run tools/check-release.ts --version "$V"
+          fi
       - run: bun run sample:js
       - run: bun run test
       - name: The generated registry is up to date
@@ -61,11 +72,14 @@ jobs:
           git diff --exit-code
 
   # After maven: a failed Maven upload stops the release before any npm version is used up. In the dry run it waits
-  # for publishToMavenLocal the same way.
+  # for publishToMavenLocal the same way. On a tag it then waits until Maven Central serves the runtime: one version
+  # covers everything (publishing-plan §6), so an app made with a new npm version (`bunx @zeronative/cli new`) asks
+  # Central for the same version of the Android libraries, and npm must never have a version Central doesn't. The wait
+  # is up to 120 minutes; the job's timeout leaves 30 more for publishing.
   npm:
     needs: [check, ios, maven]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 150
     environment: ${{ github.event_name == 'push' && 'release' || 'dry-run' }}
     permissions:
       contents: read
@@ -80,6 +94,26 @@ jobs:
           node-version: 22
           registry-url: https://registry.npmjs.org
       - run: bun install --frozen-lockfile
+      # The maven job only uploads a deployment; it reaches Central when someone presses Publish in the Central Portal,
+      # and repo1.maven.org serves it some minutes later. Asked every 60 s. The dry run publishes nothing, so it skips this.
+      - name: Wait until Maven Central has the runtime
+        if: github.event_name == 'push'
+        env:
+          V: ${{ needs.check.outputs.version }}
+        run: |
+          url="https://repo1.maven.org/maven2/io/github/zero-native/runtime/$V/runtime-$V.pom"
+          limit=120
+          for minute in $(seq 1 "$limit"); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$url" || true)
+            if [ "$code" = 200 ]; then
+              echo "Maven Central has io.github.zero-native:runtime:$V (after about $((minute - 1)) min)."
+              exit 0
+            fi
+            if [ $((minute % 10)) -eq 1 ]; then echo "Not on Maven Central yet ($code): $url"; fi
+            sleep 60
+          done
+          echo "::error::Maven Central still has no runtime $V after $limit minutes ($url). Nothing was published to npm. If the deployment still waits in the Central Portal, press Publish there; when the url answers, re-run this job."
+          exit 1
       # In dependency order; versions npm already has are skipped (tools/publish-npm.ts).
       - name: Publish to npm
         env:
@@ -163,11 +197,12 @@ jobs:
           for d in build/plugin-packages/*/; do (cd "$d" && swift package dump-package > /dev/null && echo "ok: $d"); done
 
   # The Firebase and Lottie Swift packages, each in its own repo (tools/make-plugin-packages.ts): committed and tagged
-  # with the same version, after the main tag exists (it does: this run is that tag's). It starts with maven, after ios.
+  # with the same version, after the main tag exists (it does: this run is that tag's). It starts after maven, with npm
+  # (it doesn't wait for Central), so a failed Maven upload stops it too.
   # A re-run is safe: a repo that already has the tag with the same files is skipped, one whose tag has other files
   # stops the job (a tag is never moved).
   plugin-packages:
-    needs: [check, ios]
+    needs: [check, ios, maven]
     runs-on: macos-15
     timeout-minutes: 30
     environment: ${{ github.event_name == 'push' && 'release' || 'dry-run' }}
