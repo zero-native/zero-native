@@ -327,8 +327,12 @@ function McStoryDemo() {
   }
 
   let holding = false
+  let begins = 0
   const press = useLongPress({
     minDuration: 250,
+    // One "begin" per touch, as every other gesture kind (A64: Android and iOS sent a second one when the press
+    // started). A test counts these lines in logcat: one per touch.
+    onBegin: () => console.log(`cards-lab long press begin ${++begins}`),
     onStart: () => {
       holding = true
       hold()

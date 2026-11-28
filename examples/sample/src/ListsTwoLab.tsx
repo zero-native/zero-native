@@ -96,9 +96,28 @@ function L2Animate() {
         <L2Button label="Last to top" onPress={lastToTop} />
         <L2Button label="Swap pairs" onPress={shuffle} />
         <L2Button label="Reset" onPress={() => set(START, "reset")} />
+        <L2Button label="Clear" onPress={() => set([], "clear")} />
       </Row>
       {mode() === "fade" ? (
-        <List data={items()} key={(i) => i.id} itemAnimation="fade" style={{ flex: 1 }} row={(item) => <L2Row item={item} note="Fade: tap to remove" onPress={() => remove(item.id)} />} />
+        // A footer and an empty item with the rows' itemAnimation (A84): the footer glides when rows come and go, and
+        // "Clear" shows the empty item fading in (before A84 on Android they jumped).
+        <List
+          data={items()}
+          key={(i) => i.id}
+          itemAnimation="fade"
+          style={{ flex: 1 }}
+          row={(item) => <L2Row item={item} note="Fade: tap to remove" onPress={() => remove(item.id)} />}
+          ListFooterComponent={
+            <Text testID="l2-footer" fontSize={12} color={c.muted} style={{ padding: 12, textAlign: "center" }}>
+              End of the list
+            </Text>
+          }
+          ListEmptyComponent={
+            <Text testID="l2-empty" fontSize={14} color={c.muted} style={{ padding: 24, textAlign: "center" }}>
+              No rows. Tap Reset.
+            </Text>
+          }
+        />
       ) : (
         <List data={items()} key={(i) => i.id} itemAnimation="move" style={{ flex: 1 }} row={(item) => <L2Row item={item} note="Move: tap to remove" onPress={() => remove(item.id)} />} />
       )}
