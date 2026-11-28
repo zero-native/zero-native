@@ -287,8 +287,9 @@ private fun ScreensDisplay(bundle: ZnBundle, safe: WindowInsets, shared: SharedT
         // Registry 24: a `transparent` route on top is drawn in one scene with the screens below it (they stay drawn).
         sceneStrategies = listOf(ZnSeeThroughStrategy(), SinglePaneSceneStrategy()),
         entryProvider = { entry ->
-            val meta = transitions(entry.route.transition, entry.openedAtStart).let { if (entry.route.transparent) it + (SEE_THROUGH to true) else it }
-                .let { if (entry.route.transparent && entry.route.accessibilityHidesBelow) it + (HIDES_BELOW to true) else it }
+            // HIDES_BELOW in the same let (A100): a second lambda here would rename the classes the baseline profile lists.
+            val meta = transitions(entry.route.transition, entry.openedAtStart)
+                .let { if (entry.route.transparent) it + (SEE_THROUGH to true) + (HIDES_BELOW to entry.route.accessibilityHidesBelow) else it }
             NavEntry(entry, contentKey = entry.id, metadata = meta) { e ->
                 DisposableEffect(e.id) {
                     ZnNav.shown(e.id)
