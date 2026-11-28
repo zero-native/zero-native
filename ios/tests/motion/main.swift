@@ -70,6 +70,18 @@ let room = f(#"["pw","sw","-"]"#)
 truth("pw - sw uses the site", room.usesSite)
 near("pw - sw", room.eval(site), 300)
 near("pw - sw without a site", room.eval(nil), 0)
+// A47: a width / height formula that reads self.width / self.height is refused (znBoundSize). The flag, as Android's
+// ZnLayoutGuardsTest.aSizeFormulaReadingItsOwnSizeIsRefused: sw / sh, through a map or an input; not pw or constants.
+let selfW = ZnFormulaSource(id: 961, f(#"["sw",2,"/"]"#)), selfH = ZnFormulaSource(id: 962, f(#"["sh",10,"+"]"#))
+truth("A47: sw reads its own size", selfW.usesSelfSize)
+truth("A47: sh reads its own size", selfH.usesSelfSize)
+truth("A47: pw doesn't", !ZnFormulaSource(id: 963, f(#"["pw",2,"/"]"#)).usesSelfSize)
+truth("A47: constants don't", !ZnFormulaSource(id: 964, f(#"[20,4,"*"]"#)).usesSelfSize)
+truth("A47: pw - sw does", room.usesSelfSize)
+truth("A47: a map of a self formula does", ZnMapSource(id: 965, selfW, [0, 1], [0, 1], 0).usesSelfSize)
+truth("A47: a colour map of one does", ZnColorMapSource(id: 967, selfH, [0, 1], [0xFF00_0000, 0xFFFF_FFFF]).usesSelfSize)
+truth("A47: a formula whose input reads self does", ZnFormulaSource(id: 966, f(#"["$0",1,"+"]"#, [.src(selfH)])).usesSelfSize)
+truth("A47: a plain value doesn't", !ZnMotionValue(id: 960, 30).usesSelfSize)
 
 near("table", f(#"["$0","L0"]"#, consts(50), "[[[0,100],[0,1],0,0]]").eval(nil), 0.5)
 let white: UInt32 = 0xFFFF_FFFF, black: UInt32 = 0xFF00_0000
