@@ -1578,6 +1578,9 @@ private class ZnNestedPan(private val g: ZnGesture, private val view: View) : Ne
         if (!moving) {
             moving = true
             v.interrupt()
+            // The list's drag holds the panel now: it stops following its anchor (the keyboard opening would pull it
+            // back under the finger). Its release attaches it again.
+            g.detach()
         }
         val lo = g.lo(false) ?: Float.NEGATIVE_INFINITY
         val hi = g.hi(false) ?: Float.POSITIVE_INFINITY
