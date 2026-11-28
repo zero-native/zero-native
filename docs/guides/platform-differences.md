@@ -281,9 +281,9 @@ marked **gap**.
   `snapTo` / `zoomTo` at once, logging it once, when Motion answers "unavailable".
 - **Gestures** (`usePan`, `usePinch`, `useRotate`, `useTap`, `useLongPress`, `useFling`, groups, `requireToFail`,
   `simultaneousWith`, `manualActivation`, `snapTo`, haptics, `useZoom`) run natively with no JS per frame.
-  - A pan, pinch and rotation follow the fingers in the window. Android measures in the node, where it undoes the
-    node's own scale and rotation for a pan only. The results differ only when an ancestor is scaled or rotated, or
-    when a node scales or turns with its own pinch or rotation (A63).
+  - A pan, pinch and rotation follow the fingers in the window. Android measures a pinch and a rotation in the window
+    too, and a pan in the node, where it undoes the node's own scale and rotation. The results differ only for a pan
+    when an ancestor is scaled or rotated (A63).
   - As in Compose, a touch goes to the frontmost gesture node under the finger and the nodes around it, not to a
     sibling it covers or a node a Pressable covers. On iOS a box that blocks touches only through `pointerEvents` (not
     a Pressable) doesn't stop a gesture node under it.
@@ -305,8 +305,9 @@ marked **gap**.
     photo, not the page (A87).
   - VoiceOver: gestures with an `a11yLabel` get Android's TalkBack actions. A tap is a button, `useZoom` has zoom in /
     zoom out, and each anchor is an action; each of these sends `onEnd` with `accessibility: true`. They go on the
-    node's own element when it has one. iOS only: a one-axis pan with no anchors and both bounds is adjustable (swipe
-    up / down; A88). Pans with anchors are not.
+    node's own element when it has one. A one-axis pan with no anchors and both bounds is adjustable on iOS (swipe up /
+    down) and a slider for TalkBack on Android: it reads a percent, and one swipe moves it a tenth of its bounds. Both
+    read the node's label, else the gesture's `a11yLabel` (A88). Pans with anchors are not.
 - **Element values** (`useElementMotion` with `motion={m}`): the box, `pressed`, Scroll `scrollX` / `scrollY`, List
   index / offset / scroll (both variants), Carousel page, pull, and `m.follow(v)`, as on Android, including a follow
   set before the element is laid out. The box is where the element is drawn, transforms included, and follows any
