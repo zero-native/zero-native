@@ -20,7 +20,10 @@ import kotlin.math.roundToInt
 
 // <Canvas> draw.image (ZnCanvas.kt ImageOp): loaded with the app's Coil image loader (the one <Image> uses), decoded at
 // about the drawn size, kept with the command list, drawn when loaded. Nothing is drawn while it loads or after an
-// error (a warning). Loads are cancelled when the list changes or the canvas leaves, so nothing leaks.
+// error (a warning). As iOS (ZnCanvas.swift ZnCanvasModel, A41): a load still running goes on for the next list that
+// uses the same picture, and a picture that failed is not asked for or warned about again while the lists use it. A
+// load stops when the lists no longer use its picture, or when the canvas leaves, so nothing leaks. A canvas that
+// comes back tries its failed pictures again (the network may be back).
 
 /**
  * What Coil loads for [src]: the same forms as <Image> (ZnRenderer.kt imageModel, which is private there): `asset:path`
@@ -33,55 +36,110 @@ private fun canvasImageModel(src: String, context: Context): Any = when {
     else -> src
 }
 
+/** Coil's load of [op]'s picture: [onLoaded] or [onFailed] runs on the main thread. Throws when it can't start. */
+internal fun enqueueCanvasImage(context: Context, op: CanvasOp.ImageOp, onLoaded: (ImageBitmap) -> Unit, onFailed: (String) -> Unit): Disposable {
+    val model = canvasImageModel(op.src, context)
+    val builder = (model as? ImageRequest)?.newBuilder(context) ?: ImageRequest.Builder(context).data(model)
+    val request = builder
+        .size(op.decodeW, op.decodeH)
+        // At most this size, keeping the picture's shape; never blown up past its own pixels.
+        .precision(coil3.size.Precision.INEXACT)
+        // A software bitmap: a hardware one throws when this canvas is drawn into a software canvas.
+        .allowHardware(false)
+        .listener(onError = { _, result -> onFailed(result.throwable.toString()) })
+        .target(onSuccess = { image -> onLoaded(image.toBitmap().asImageBitmap()) })
+        .build()
+    return SingletonImageLoader.get(context).enqueue(request)
+}
+
 /**
- * Starts the loads for [commands]' images. An image the last list had at the same size ([kept]) is used at once, so a
- * list that changes every 500 ms doesn't blink. [onLoaded] runs on the main thread after a load (the canvas redraws).
+ * The image loads of one <Canvas> node, kept across its command lists (remembered with the node). Main thread only.
+ * [enqueue] starts one load ([enqueueCanvasImage]; tests give their own), [warn] logs.
  */
-internal fun startCanvasImages(context: Context, commands: CanvasCommands, kept: HashMap<String, ImageBitmap>, onLoaded: () -> Unit): List<Disposable> {
-    val loads = ArrayList<Disposable>()
-    val pending = HashMap<String, ArrayList<CanvasOp.ImageOp>>()
-    val used = HashSet<String>()
-    for (op in commands.ops) {
-        if (op !is CanvasOp.ImageOp) continue
-        val key = op.key
-        used.add(key)
-        val have = kept[key]
-        if (have != null) {
-            op.bitmap = have
-            continue
+internal class ZnCanvasImages(
+    private val enqueue: (CanvasOp.ImageOp, (ImageBitmap) -> Unit, (String) -> Unit) -> Disposable,
+    private val warn: (String) -> Unit = { Log.w("zn", it) },
+) {
+    /** Pictures by key ("src|WxH"): this list's, kept for the next one. */
+    private val kept = HashMap<String, ImageBitmap>()
+    /** Loads under way by key, with the image ops of the newest list waiting for each. */
+    private val loading = HashMap<String, Loading>()
+    /** Keys that failed: not tried again while the lists keep them (a 404 in a chart that changes every 500 ms). */
+    private val failed = HashSet<String>()
+
+    private class Loading(var ops: List<CanvasOp.ImageOp>) {
+        var disposable: Disposable? = null
+    }
+
+    /**
+     * Sets or loads [commands]' images. An image the last list had ([kept]) is used at once, so a list that changes
+     * every 500 ms doesn't blink; one still loading goes on and fills this list's ops. [onLoaded] runs on the main
+     * thread after a load (the canvas redraws).
+     */
+    fun start(commands: CanvasCommands, onLoaded: () -> Unit) {
+        val used = HashSet<String>()
+        val waiting = LinkedHashMap<String, ArrayList<CanvasOp.ImageOp>>()
+        for (op in commands.ops) {
+            if (op !is CanvasOp.ImageOp) continue
+            val key = op.key
+            used.add(key)
+            val have = kept[key]
+            if (have != null) {
+                op.bitmap = have
+                continue
+            }
+            // The same image twice in one list: one load.
+            waiting.getOrPut(key) { ArrayList(1) }.add(op)
         }
-        // The same image twice in one list: one load.
-        pending[key]?.let {
-            it.add(op)
-            continue
+        // Loads this list doesn't use stop; only this list's pictures (and failures) stay.
+        val it = loading.entries.iterator()
+        while (it.hasNext()) {
+            val e = it.next()
+            if (e.key !in used) {
+                e.value.disposable?.dispose()
+                it.remove()
+            }
         }
-        val waiting = arrayListOf(op)
-        pending[key] = waiting
-        try {
-            val model = canvasImageModel(op.src, context)
-            val builder = (model as? ImageRequest)?.newBuilder(context) ?: ImageRequest.Builder(context).data(model)
-            val request = builder
-                .size(op.decodeW, op.decodeH)
-                // At most this size, keeping the picture's shape; never blown up past its own pixels.
-                .precision(coil3.size.Precision.INEXACT)
-                // A software bitmap: a hardware one throws when this canvas is drawn into a software canvas.
-                .allowHardware(false)
-                .listener(onError = { _, result -> Log.w("zn", "<Canvas> image failed: ${op.src} — ${result.throwable}") })
-                .target(onSuccess = { image ->
-                    val bmp = image.toBitmap().asImageBitmap()
-                    kept[key] = bmp
-                    for (o in waiting) o.bitmap = bmp
-                    onLoaded()
+        kept.keys.retainAll(used)
+        failed.retainAll(used)
+        for ((key, ops) in waiting) {
+            if (key in failed) continue
+            val running = loading[key]
+            if (running != null) {
+                running.ops = ops // the load under way fills this list's ops
+                continue
+            }
+            val src = ops[0].src
+            val l = Loading(ops)
+            loading[key] = l // before the start: a load that ends inside it finds itself
+            try {
+                l.disposable = enqueue(ops[0], { bmp ->
+                    if (loading[key] === l) {
+                        loading.remove(key)
+                        kept[key] = bmp
+                        for (o in l.ops) o.bitmap = bmp
+                        onLoaded()
+                    }
+                }, { why ->
+                    if (loading[key] === l) {
+                        loading.remove(key)
+                        failed.add(key)
+                        warn("<Canvas> image failed: $src — $why")
+                    }
                 })
-                .build()
-            loads.add(SingletonImageLoader.get(context).enqueue(request))
-        } catch (e: Exception) {
-            Log.w("zn", "<Canvas> image ${op.src} can't load: $e")
+            } catch (e: Exception) {
+                if (loading[key] === l) loading.remove(key)
+                failed.add(key)
+                warn("<Canvas> image $src can't load: $e")
+            }
         }
     }
-    // Only this list's images stay.
-    kept.keys.retainAll(used)
-    return loads
+
+    /** The canvas left: every load stops. */
+    fun stopAll() {
+        for (l in loading.values) l.disposable?.dispose()
+        loading.clear()
+    }
 }
 
 /** Draws a loaded image with its fit, corner radius and opacity. No allocation. */

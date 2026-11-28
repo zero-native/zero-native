@@ -1054,14 +1054,19 @@ internal fun ZnCanvas(s: ZnNodeSpec, inst: ZnInstance, mod: Modifier) {
             }
         }
     }
-    // Images: loaded per command list, cancelled when the list changes or the node leaves (ZnCanvasImage.kt).
+    // Images: set or loaded for each command list. A load under way goes on for the next list that uses its picture,
+    // and a failed picture is not asked for again while the lists use it (A41, as iOS). Loads stop when the lists no
+    // longer use them or the node leaves (ZnCanvasImage.kt).
     // [loaded] is read in drawBehind, so a finished load redraws this canvas.
     val context = LocalContext.current
     val loaded = remember { mutableIntStateOf(0) }
-    val kept = remember { HashMap<String, ImageBitmap>() }
-    DisposableEffect(commands) {
-        val loads = startCanvasImages(context, commands, kept) { loaded.intValue++ }
-        onDispose { for (l in loads) l.dispose() }
+    val images = remember(context) {
+        ZnCanvasImages({ op, ok, fail -> enqueueCanvasImage(context, op, ok, fail) })
+    }
+    DisposableEffect(images) { onDispose { images.stopAll() } }
+    DisposableEffect(commands, images) {
+        images.start(commands) { loaded.intValue++ }
+        onDispose {}
     }
 
     Spacer(
