@@ -14,11 +14,14 @@ these secrets (only Pavan pastes them; they never go in a file or a chat):
 
 | Secret | What |
 |---|---|
-| `NPM_TOKEN` | an npm automation token for the `zeronative` org (the first publish of each package needs one) |
+| `NPM_TOKEN` | a granular npm access token: read and write on the whole `@zeronative` scope (a token for chosen packages can't publish a new name), with "bypass 2FA" on (else CI is asked for a one-time code). The first publish of each package needs it. npm's classic automation tokens are gone, and a granular token expires: check its date right before tagging |
 | `SIGNING_KEY` | the release GPG key's private half, ASCII-armored: the whole block, `BEGIN`/`END` lines included (`gpg --export-secret-keys --armor 07D1C917F7C60A8D`) |
 | `SIGNING_KEY_PASSWORD` | its passphrase |
 | `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` | the Maven Central **user token** pair (Central Portal → View Account → Generate User Token), not the login |
 | `PLUGIN_REPOS_TOKEN` | a fine-grained GitHub token with "Contents: read and write" on `zero-native-firebase` and `zero-native-lottie` |
+
+After the first release, npm's trusted publishing (publishing-plan §5.1) replaces `NPM_TOKEN`: each package then
+publishes from this workflow with no stored token.
 
 The release key `07D1C917F7C60A8D` is a primary key that signs (`[SC]`), so no key id is needed. A signing *subkey*
 would also need `ORG_GRADLE_PROJECT_signingInMemoryKeyId`.
@@ -48,9 +51,32 @@ made and checked. Nothing is uploaded, pushed or tagged, and no secret is used.
    git tag v0.1.0 && git push origin v0.1.0
    ```
 
-4. The workflow runs; the publishing jobs wait for Pavan's approval. npm publishes in dependency order and skips
-   versions it already has, so a failed run can run again. The Maven deployment waits in the Central Portal until it
-   is published there by hand (the first releases).
+4. The workflow runs `check`, then `ios` (the Swift package sample, and the plugin package copies checked). Only after
+   both pass do the publishing jobs start (`npm`, `maven`, `plugin-packages`, then `github-release`), and each waits
+   for Pavan's approval. npm publishes in dependency order and skips versions it already has, so a failed run can run
+   again. The Maven deployment waits in the Central Portal until it is published there by hand (the first releases).
+
+### If a release fails partway
+
+Once `v<x.y.z>` is pushed, that version is out. The tag is the main repo's SwiftPM release, a version on npm can never be
+replaced or reused, and a release on Central can never be deleted. So:
+
+- **A fix ships as the next patch** (`0.1.1`): `bun run tools/check-release.ts --set 0.1.1`, commit, push, tag
+  `v0.1.1`. Never release the same version twice.
+- **Never move or delete a `v*` or `hermes-*` tag**, here or in `zero-native-firebase` and `zero-native-lottie`. SwiftPM
+  apps pin the tag's revision, and the Hermes zip's checksum. A moved tag breaks every app that resolved it.
+- **Re-run a job only when it failed for a reason outside the code** (a runner, the network, an expired or wrong
+  secret, a portal that was down). If the code is wrong, fix it on `main` and release the next patch.
+
+What to do for each job (Actions → the run → Re-run failed jobs; the publishing jobs wait for approval again):
+
+| Job failed | What was published | What to do |
+|---|---|---|
+| `check` or `ios` | nothing (the publishing jobs wait for both), but the tag is out | a fault in the code: fix it and release the next patch. A runner fault: re-run |
+| `npm` | the packages before the one that failed | re-run: `tools/publish-npm.ts` skips the versions npm already has. A token fault: Pavan replaces `NPM_TOKEN` in the `release` environment first |
+| `maven` | maybe a deployment in the Central Portal, not published | drop that deployment in the portal, then re-run. Nothing is on Central until someone presses Publish there |
+| `plugin-packages` | maybe one plugin repo committed and tagged | re-run if neither repo has the tag. If one has it, a re-run stops there (its `git tag` finds the tag in the clone): push and tag the other repo by hand, from `tools/make-plugin-packages.ts --version <x.y.z>` as the job does |
+| `github-release` | npm, Maven and the plugin repos | re-run. It runs only on a pushed tag |
 
 ## Hermes for the Swift package
 
@@ -120,8 +146,16 @@ Reset Package Caches; on the command line, `-clonedSourcePackagesDirPath` with a
 - Don't make the zip on your own machine and upload it by hand: the workflow makes it from the pinned download, and the
   release notes say which commit made it.
 
-**Open:** Meta's framework isn't code-signed, and neither is this zip. Whether Apple wants a signature on a re-hosted
-SDK from its privacy list is not checked yet (publishing-plan §9).
+**Signing.** Meta's framework isn't code-signed, and neither is the zip released today. Decided: the zip will be
+signed. Still open: which Apple Developer team signs it, and whether that happens before 0.1.0 (publishing-plan §9).
+A signed zip has a new checksum, so it is a new release and a new url and checksum in `Package.swift`, shipped in the
+next zero-native version.
+
+Its tag needs a name first. The workflow names the release `hermes-<version>` from Meta's version and stops if that
+tag exists, so a signed zip of the same Hermes (`260318099.0.5`) can't use it. And `tools/check-release.ts` reads the
+Hermes version from `Package.swift`'s url (`hermes-([^/]+)`): a name like `hermes-260318099.0.5-signed` reads as the
+version `260318099.0.5-signed`, which differs from the other pins and fails the check. So the new name and the changes
+to `hermes-release.yml` and `check-release.ts` (and its test) go in together, before the signed release.
 
 ## The plugin packages (Firebase, Lottie)
 
