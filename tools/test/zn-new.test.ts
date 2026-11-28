@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, relative, resolve, sep } from "node:path"
-import { className, keepIosBlocks, newApp, title, znPaths } from "../zn-new"
+import { className, keepFromBlocks, keepIosBlocks, newApp, PACKAGE_URL, title, znPaths } from "../zn-new"
 
 const root = resolve(import.meta.dir, "../..")
 
@@ -176,4 +176,88 @@ test.skipIf(!Bun.which("cmake"))("ZnDev.cmake fills in the Debug Info.plist as R
 
 test("an unknown --ios is refused", () => {
   expect(() => newApp(join(mkdtempSync(join(tmpdir(), "zn-new-")), "x-app"), { ios: "spm" as never })).toThrow(/cmake or packages/)
+})
+
+test("--from npm: exact versions, zn build and zn dev, the Swift package by URL at the exact version, no checkout named", () => {
+  const app = newApp(join(mkdtempSync(join(tmpdir(), "zn-new-")), "pub-app"), { from: "npm", version: "0.1.0", id: "com.example.pubapp" })
+  expect(app).toMatchObject({ from: "npm", ios: "packages", version: "0.1.0", znDir: undefined })
+  const all = files(app.dir).map((f) => rel(app.dir, f))
+  expect(all).toContain(".gitignore")
+  expect(all).toContain("ios/PubApp.xcodeproj/project.pbxproj")
+  expect(all).not.toContain("ios/CMakeLists.txt")
+  // Only the Android host's files may still name a checkout, until its template has zn:npm blocks.
+  for (const f of app.notReady) expect(f.startsWith("android/")).toBe(true)
+  for (const f of files(app.dir)) {
+    const file = rel(app.dir, f)
+    if (f.endsWith(".jar") || app.notReady.includes(file)) continue
+    expect({ file, left: readFileSync(f, "utf8").match(/__[A-Z_]+__|<!-- \/?(ios|zn):|"link:|\.\.\/zero-native/g) }).toEqual({ file, left: null })
+  }
+  const pkg = JSON.parse(readFileSync(join(app.dir, "package.json"), "utf8"))
+  expect(pkg.dependencies).toEqual({ "@zeronative/core": "0.1.0", "@zeronative/ui": "0.1.0" })
+  expect(pkg.devDependencies).toEqual({ "@zeronative/cli": "0.1.0", typescript: "5.9.3" })
+  expect(pkg.scripts["app:js"]).toBe("zn build app --name pub-app --assets android/app/src/main/assets")
+  expect(pkg.scripts["app:js:ios"]).toBe("zn build app --name pub-app --assets ios/bundle")
+  expect(pkg.scripts.dev).toBe("zn dev app --name pub-app")
+  const pbx = readFileSync(join(app.dir, "ios/PubApp.xcodeproj/project.pbxproj"), "utf8")
+  expect(pbx).not.toContain("XCLocalSwiftPackageReference")
+  expect(pbx).toContain(`/* XCRemoteSwiftPackageReference "zero-native" */ = {\n\t\t\tisa = XCRemoteSwiftPackageReference;\n\t\t\trepositoryURL = "${PACKAGE_URL}";\n\t\t\trequirement = {\n\t\t\t\tkind = exactVersion;\n\t\t\t\tversion = 0.1.0;\n\t\t\t};`)
+  expect(PACKAGE_URL).toBe("https://github.com/zero-native/zero-native.git")
+  // The product names its package (a remote one must), and the project lists the package.
+  expect(pbx).toContain('isa = XCSwiftPackageProductDependency;\n\t\t\tpackage = 0C3C269E5CA0FDF4924065CB /* XCRemoteSwiftPackageReference "zero-native" */;\n\t\t\tproductName = ZnRuntime;')
+  expect(pbx).toContain('packageReferences = (\n\t\t\t\t0C3C269E5CA0FDF4924065CB /* XCRemoteSwiftPackageReference "zero-native" */,\n\t\t\t);')
+  const ios = readFileSync(join(app.dir, "tools/ios.ts"), "utf8")
+  expect(ios).not.toContain("existsSync")
+  expect(ios).toContain("xcodebuild")
+  const readme = readFileSync(join(app.dir, "README.md"), "utf8")
+  expect(readme).toContain("zero-native 0.1.0")
+  expect(readme).toContain("/zero-native/blob/v0.1.0/docs/guides/plugins.md")
+  expect(readme).not.toContain("checkout")
+  // A test tag in a local clone (tools/test-published-new.ts) is reached through ZN_SWIFT_PACKAGE_URL / packageUrl.
+  const local = newApp(join(mkdtempSync(join(tmpdir(), "zn-new-")), "url-app"), { from: "npm", version: "0.1.0", packageUrl: "file:///tmp/zn/zero-native.git" })
+  expect(readFileSync(join(local.dir, "ios/UrlApp.xcodeproj/project.pbxproj"), "utf8")).toContain('repositoryURL = "file:///tmp/zn/zero-native.git";')
+})
+
+test("--from npm refuses the CMake host and a version that was never released, and writes nothing", () => {
+  const base = mkdtempSync(join(tmpdir(), "zn-new-"))
+  expect(() => newApp(join(base, "a"), { from: "npm", version: "0.1.0", ios: "cmake" })).toThrow(/--ios cmake needs a zero-native checkout/)
+  // This checkout's CLI is 0.0.0: never released, so a published app can't name it.
+  expect(() => newApp(join(base, "b"), { from: "npm" })).toThrow(/0\.0\.0 isn't a released version/)
+  expect(() => newApp(join(base, "c"), { from: "npm", version: "0.1" })).toThrow(/isn't a released version/)
+  expect(() => newApp(join(base, "d"), { from: "git" as never })).toThrow(/npm or checkout/)
+  expect(readdirSync(base)).toEqual([])
+})
+
+test("a checkout app is as before: link: to the checkout, its tools, the local Swift package", () => {
+  const app = newApp(join(mkdtempSync(join(tmpdir(), "zn-new-")), "co-app"), { ios: "packages" })
+  expect(app).toMatchObject({ from: "checkout", notReady: [] })
+  const pkg = JSON.parse(readFileSync(join(app.dir, "package.json"), "utf8"))
+  expect(pkg.dependencies["@zeronative/core"]).toBe(`link:${app.znDir}/packages/core`)
+  expect(pkg.devDependencies).toEqual({ typescript: "5.9.3" })
+  expect(pkg.scripts["app:js"]).toBe(`bun run ${app.znDir}/tools/zn-build.ts app --name co-app --assets android/app/src/main/assets`)
+  const pbx = readFileSync(join(app.dir, "ios/CoApp.xcodeproj/project.pbxproj"), "utf8")
+  expect(pbx).not.toContain("XCRemoteSwiftPackageReference")
+  expect(pbx).not.toContain("package = ")
+  expect(readFileSync(join(app.dir, "tools/ios.ts"), "utf8")).toContain('existsSync(join(zn, "Package.swift"))')
+  expect(readFileSync(join(app.dir, "README.md"), "utf8")).not.toMatch(/__ZN_VERSION__|blob\/v/)
+})
+
+// Turns on by itself once the Android template has zn:npm blocks (its files are done on the Android side).
+const androidReady = files(join(root, "templates/app/android")).some((f) => !f.endsWith(".jar") && readFileSync(f, "utf8").includes("<!-- zn:npm -->"))
+test.skipIf(!androidReady)("--from npm: the Android host names no checkout and asks for the runtime at the version", () => {
+  const app = newApp(join(mkdtempSync(join(tmpdir(), "zn-new-")), "and-app"), { from: "npm", version: "0.1.0" })
+  expect(app.notReady).toEqual([])
+  expect(readFileSync(join(app.dir, "android/app/build.gradle.kts"), "utf8")).toContain('implementation("io.github.zero-native:runtime:0.1.0")')
+  expect(readFileSync(join(app.dir, "android/settings.gradle.kts"), "utf8")).not.toContain("includeBuild")
+  expect(readFileSync(join(app.dir, "android/gradle.properties"), "utf8")).not.toContain("zeroNativeDir")
+})
+
+test("keepFromBlocks keeps one mode's blocks without their markers, indented ones too", () => {
+  const t = "a\n<!-- zn:checkout -->\nC\n<!-- /zn:checkout -->\n\t\t<!-- zn:npm -->\n\t\tN\n\t\t<!-- /zn:npm -->\nb\n"
+  expect(keepFromBlocks(t, "checkout")).toBe("a\nC\nb\n")
+  expect(keepFromBlocks(t, "npm")).toBe("a\n\t\tN\nb\n")
+  expect(keepFromBlocks(t.replaceAll("\n", "\r\n"), "npm")).toBe("a\r\n\t\tN\r\nb\r\n")
+  // An ios block inside a zn block (README.md)
+  const both = "<!-- zn:npm -->\n<!-- ios:packages -->\nP\n<!-- /ios:packages -->\n<!-- /zn:npm -->\n"
+  expect(keepIosBlocks(keepFromBlocks(both, "npm"), "packages")).toBe("P\n")
+  expect(keepIosBlocks(keepFromBlocks(both, "checkout"), "packages")).toBe("")
 })
