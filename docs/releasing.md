@@ -20,8 +20,8 @@ these secrets (only Pavan pastes them; they never go in a file or a chat):
 | `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` | the Maven Central **user token** pair (Central Portal → View Account → Generate User Token), not the login |
 | `PLUGIN_REPOS_TOKEN` | a fine-grained GitHub token with "Contents: read and write" on `zero-native-firebase` and `zero-native-lottie` |
 
-After the first release, npm's trusted publishing (publishing-plan §5.1) replaces `NPM_TOKEN`: each package then
-publishes from this workflow with no stored token.
+After the first release, move to npm's trusted publishing (publishing-plan §5.1): set the trusted publisher on each
+package on npmjs.com, make the npm job use npm 11.5.1 or newer, then remove `NPM_TOKEN`.
 
 The release key `07D1C917F7C60A8D` is a primary key that signs (`[SC]`), so no key id is needed. A signing *subkey*
 would also need `ORG_GRADLE_PROJECT_signingInMemoryKeyId`.
@@ -55,6 +55,8 @@ made and checked. Nothing is uploaded, pushed or tagged, and no secret is used.
    both pass do the publishing jobs start (`npm`, `maven`, `plugin-packages`, then `github-release`), and each waits
    for Pavan's approval. npm publishes in dependency order and skips versions it already has, so a failed run can run
    again. The Maven deployment waits in the Central Portal until it is published there by hand (the first releases).
+   The `maven` job only uploads it: Central checks it in the portal after the job is green. Check that it passed,
+   and press Publish, before you tell anyone the version is out.
 
 ### If a release fails partway
 
@@ -75,8 +77,23 @@ What to do for each job (Actions → the run → Re-run failed jobs; the publish
 | `check` or `ios` | nothing (the publishing jobs wait for both), but the tag is out | a fault in the code: fix it and release the next patch. A runner fault: re-run |
 | `npm` | the packages before the one that failed | re-run: `tools/publish-npm.ts` skips the versions npm already has. A token fault: Pavan replaces `NPM_TOKEN` in the `release` environment first |
 | `maven` | maybe a deployment in the Central Portal, not published | drop that deployment in the portal, then re-run. Nothing is on Central until someone presses Publish there |
-| `plugin-packages` | maybe one plugin repo committed and tagged | re-run if neither repo has the tag. If one has it, a re-run stops there (its `git tag` finds the tag in the clone): push and tag the other repo by hand, from `tools/make-plugin-packages.ts --version <x.y.z>` as the job does |
+| `maven` passed, but the Central Portal rejects the deployment | npm, maybe the plugin repos and the GitHub Release (they don't wait for the portal) | drop the deployment. It can't be fixed under the same version, because the tag can't move: fix it on `main` and release the next patch |
+| `plugin-packages` | maybe one plugin repo committed and tagged | re-run if neither repo has the tag. If one has it, see below |
 | `github-release` | npm, Maven and the plugin repos | re-run. It runs only on a pushed tag |
+
+**If one plugin repo already has the tag**, a re-run of `plugin-packages` fails again: its `git tag` finds the tag in
+the clone. And `github-release` needs `plugin-packages`, so it is skipped again too. Finish both by hand, in a
+checkout of the tag `v<x.y.z>` (not a later `main`: the tool copies the plugin code from the checkout):
+
+1. `bun run tools/make-plugin-packages.ts --version <x.y.z>`, then commit and tag the copy in the repo that has no tag
+   yet, and push it, as the job's "Commit and tag each repo" step does.
+2. Make the GitHub Release as the `github-release` job does:
+
+   ```bash
+   bun install --frozen-lockfile && bun run sample:js
+   bun run tools/release-notes.ts --version <x.y.z> > notes.md
+   gh release create v<x.y.z> --verify-tag --title "zero-native <x.y.z>" --notes-file notes.md --latest
+   ```
 
 ## Hermes for the Swift package
 
