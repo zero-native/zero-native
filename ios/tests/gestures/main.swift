@@ -659,7 +659,7 @@ do {  // long press: held 0 → 1 over minDuration, then start; moving first fai
     clock.run(12)  // 200 ms
     near("held halfway", g.held!.value, 0.5, 0.05)
     f.wait(400)
-    check("started (begin twice, as Android: the touch and the long press)", events(1060), ["begin", "begin", "start"])
+    check("started (one begin, from the touch start, as Android)", events(1060), ["begin", "start"])
     check("the heavy haptic", haptics, ["heavy"])
     f.up()
     check("end", events(1060), ["end"])
@@ -667,7 +667,7 @@ do {  // long press: held 0 → 1 over minDuration, then start; moving first fai
     m.down(0, 0)
     m.move(20, 0)
     m.wait(400)
-    check("moved: no start", events(1060), ["begin", "begin"])
+    check("moved: no start", events(1060), ["begin"])
     m.up()
 }
 

@@ -498,7 +498,7 @@ final class ZnLongPressRec: ZnRecognizer {
             h.value = 0
             g.move(h, to: 1, ZnTimingSpec(ms: Int(minDuration), easing: 3, bezier: nil, ratio: 1, stiffness: 0, clamp: false))
         }
-        g.send("begin")
+        // No "begin" here: the touch start already sends one for every gesture kind (A64).
     }
 
     private func release() {

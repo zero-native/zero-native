@@ -1165,7 +1165,7 @@ private class LongPressRec(g: ZnGesture, private val downAt: Long) : ZnRecognize
         started = true
         g.pressed?.let { p -> p.interrupt(); p.job = ZnMotion.scope.launch { p.animate(1f, ZnTimingSpec(-1, 0, null, 1f, 1500f, false)) } }
         g.held?.let { h -> h.interrupt(); h.value = 0f; h.job = ZnMotion.scope.launch { h.animate(1f, ZnTimingSpec(minDuration.toInt(), 3, null, 1f, 0f, false)) } }
-        g.send("begin")
+        // No "begin" here: the touch start already sends one for every gesture kind (A64).
     }
 
     private fun release() {
