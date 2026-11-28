@@ -102,15 +102,21 @@ jobs:
           V: ${{ needs.check.outputs.version }}
         run: |
           url="https://repo1.maven.org/maven2/io/github/zero-native/runtime/$V/runtime-$V.pom"
+          # A limit in minutes of the clock, not of tries, so a slow answer can't run past the job's timeout-minutes.
           limit=120
-          for minute in $(seq 1 "$limit"); do
+          start=$SECONDS
+          end=$((start + limit * 60))
+          log=$start
+          while :; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$url" || true)
             if [ "$code" = 200 ]; then
-              echo "Maven Central has io.github.zero-native:runtime:$V (after about $((minute - 1)) min)."
+              echo "Maven Central has io.github.zero-native:runtime:$V (after about $(((SECONDS - start) / 60)) min)."
               exit 0
             fi
-            if [ $((minute % 10)) -eq 1 ]; then echo "Not on Maven Central yet ($code): $url"; fi
-            sleep 60
+            if [ "$SECONDS" -ge "$log" ]; then echo "Not on Maven Central yet ($code): $url"; log=$((SECONDS + 600)); fi
+            left=$((end - SECONDS))
+            if [ "$left" -le 0 ]; then break; fi
+            sleep $((left < 60 ? left : 60))
           done
           echo "::error::Maven Central still has no runtime $V after $limit minutes ($url). Nothing was published to npm. If the deployment still waits in the Central Portal, press Publish there; when the url answers, re-run this job."
           exit 1
