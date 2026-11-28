@@ -70,8 +70,10 @@ object ZnPlugins {
     private const val TAG = "zn"
 
     /**
-     * The host API of this runtime, the same as kHostApiVersion in core/include/zn/engine.h (a test compares them). A
-     * constant, so a plugin's check doesn't load the native library in Application.onCreate.
+     * The host API a plugin can ask for: the JS host API (HOST_API_VERSION in packages/core/src/host-api.ts), which is
+     * kHostApiVersion in core/include/zn/engine.h less its native-only steps (NATIVE_ONLY_HOST_API), so the two can
+     * differ on purpose (packages/core/test/host-api.test.ts checks both). A constant, so a plugin's check doesn't
+     * load the native library in Application.onCreate.
      */
     const val HOST_API = 9
 
