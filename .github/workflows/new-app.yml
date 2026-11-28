@@ -65,8 +65,8 @@ jobs:
         with:
           bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
-      # No Hermes fetched into the checkout: the Swift package downloads the zip from the hermes-<version> release,
-      # as an app outside the repo does (Package.swift).
+      # No Hermes fetched into the checkout: the Swift package downloads the zip from the Hermes release Package.swift
+      # names, as an app outside the repo does.
       - name: Make an app with zn new --ios packages
         run: bun run tools/zn.ts new "$RUNNER_TEMP/ci-app" --id dev.zeronative.ciapp --ios packages
       - run: bun install

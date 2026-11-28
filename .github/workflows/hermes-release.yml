@@ -1,12 +1,24 @@
 # The Hermes zip for the Swift package (docs/releasing.md, "Hermes for the Swift package"). Run by hand from main, once
-# per Hermes version: Actions → Hermes release → Run workflow. It makes the zip (tools/make-hermes-zip.ts), builds the
-# package sample against it, puts it on a draft GitHub Release named hermes-<version>, downloads it back and checks the
-# checksum, and only then publishes the release. The summary has the url and checksum for Package.swift. It never
-# replaces a release or reuses a tag: apps that resolved the package hold its checksum.
+# per Hermes version: Actions → Hermes release → Run workflow. It makes the zip (tools/make-hermes-zip.ts) with the
+# XCFramework code-signed, builds the package sample against it, puts it on a draft GitHub Release named
+# hermes-<version>-signed.<n>, downloads it back and checks the checksum, and only then publishes the release. The
+# summary has the url and checksum for Package.swift. It never replaces a release or reuses a tag: apps that resolved
+# the package hold its checksum.
+#
+# Signing (docs/releasing.md, "Signing"): the job runs in the `apple-signing` environment (a required reviewer, main
+# only), whose secrets APPLE_SIGNING_CERT_P12_BASE64 and APPLE_SIGNING_CERT_PASSWORD hold the Apple Distribution
+# certificate and its variable APPLE_TEAM_ID the team id it must have. Without them the run fails: there is no
+# unsigned release. The `dry_run` input makes and checks an unsigned zip, builds the sample against it and releases
+# nothing; it needs no secret and runs from any branch.
 name: Hermes release
 
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: an unsigned zip, checked and built against, released nowhere (no secrets needed)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -19,8 +31,12 @@ jobs:
   release:
     runs-on: macos-15
     timeout-minutes: 45
+    environment: ${{ inputs.dry_run && 'dry-run' || 'apple-signing' }}
+    env:
+      DRY_RUN: ${{ inputs.dry_run }}
     steps:
       - name: Only from main
+        if: ${{ !inputs.dry_run }}
         run: |
           if [ "$GITHUB_REF" != refs/heads/main ]; then
             echo "::error::Run Hermes release from main (got $GITHUB_REF)."
@@ -36,30 +52,109 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.5"
-      - name: Make the zip
-        id: zip
-        run: |
-          bun run tools/make-hermes-zip.ts | tee zip.log
-          grep -E '^(version|checksum)=' zip.log >> "$GITHUB_OUTPUT"
-      # A published release always has its tag, so no tag means no release. ls-remote: 0 = the tag exists, 2 = it
-      # doesn't, anything else = it couldn't ask (stop rather than guess).
-      - name: Stop if the tag exists
+      # Never an unsigned release by accident: with a secret or the team id missing, stop before anything is made.
+      - name: The signing secrets are there
+        if: ${{ !inputs.dry_run }}
         env:
-          TAG: hermes-${{ steps.zip.outputs.version }}
+          P12: ${{ secrets.APPLE_SIGNING_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_SIGNING_CERT_PASSWORD }}
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
         run: |
-          set +e
-          git ls-remote --exit-code --tags origin "refs/tags/$TAG"
-          rc=$?
-          set -e
-          if [ $rc -eq 0 ]; then
-            echo "::error::$TAG exists. A release is never replaced: apps hold its checksum. Upgrading Hermes makes a new one."
-            exit 1
-          elif [ $rc -ne 2 ]; then
-            echo "::error::Could not check for $TAG (git ls-remote exit $rc)."
+          missing=""
+          [ -n "$P12" ] || missing="$missing the secret APPLE_SIGNING_CERT_P12_BASE64;"
+          [ -n "$P12_PASSWORD" ] || missing="$missing the secret APPLE_SIGNING_CERT_PASSWORD;"
+          [ -n "$TEAM" ] || missing="$missing the variable APPLE_TEAM_ID;"
+          if [ -n "$missing" ]; then
+            echo "::error::The apple-signing environment has no${missing%;}. Nothing is released unsigned: add them (docs/releasing.md, \"Signing\"), or run with dry_run to check the rest."
             exit 1
           fi
-      # What an app gets from this zip: the package sample, for the simulator and an iPhone (unsigned), with the
-      # zip as Hermes (ZN_HERMES_ZIP in Package.swift) and the fetched copy out of the way.
+          if ! printf '%s' "$TEAM" | grep -Eq '^[A-Z0-9]{10}$'; then
+            echo "::error::APPLE_TEAM_ID must be a 10-character team id, like the one in the certificate's name."
+            exit 1
+          fi
+      # A keychain of its own, with a random password, that only codesign may use; the next step but one deletes it,
+      # whatever happens. The certificate must be the only Apple Distribution identity of APPLE_TEAM_ID in it.
+      - name: Put the certificate in a new keychain
+        id: keychain
+        if: ${{ !inputs.dry_run }}
+        env:
+          P12: ${{ secrets.APPLE_SIGNING_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_SIGNING_CERT_PASSWORD }}
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          keychain="$RUNNER_TEMP/hermes-signing.keychain-db"
+          p12="$RUNNER_TEMP/hermes-signing.p12"
+          password=$(openssl rand -hex 24)
+          printf '%s' "$P12" | base64 --decode > "$p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          if ! security import "$p12" -k "$keychain" -f pkcs12 -P "$P12_PASSWORD" -T /usr/bin/codesign > /dev/null; then
+            rm -f "$p12"
+            echo "::error::The certificate didn't import: APPLE_SIGNING_CERT_P12_BASE64 must be the .p12 in base64, and APPLE_SIGNING_CERT_PASSWORD its export password."
+            exit 1
+          fi
+          rm -f "$p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          # The new keychain first in the search list, the others kept: codesign finds Apple's intermediate
+          # certificate there.
+          others=()
+          while IFS= read -r k; do others+=("$k"); done < <(security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"$//')
+          security list-keychains -d user -s "$keychain" "${others[@]}"
+          ids=$(security find-identity -v -p codesigning "$keychain")
+          match=$(printf '%s\n' "$ids" | grep -F "\"Apple Distribution: " | grep -F "($TEAM)\"" || true)
+          n=$(printf '%s' "$match" | grep -c . || true)
+          if [ "$n" -ne 1 ]; then
+            echo "::error::The certificate must be one valid Apple Distribution identity of team $TEAM; found $n. A wrong team, a certificate without its private key, or one that expired or was revoked shows as none."
+            exit 1
+          fi
+          echo "identity=$(printf '%s' "$match" | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+          echo "One Apple Distribution identity of team $TEAM, in a keychain of its own."
+      # Signed (codesign --timestamp) and checked: the signature verifies, before and after zipping, with team TEAM,
+      # an Apple Distribution certificate and a secure timestamp. The dry run makes it unsigned.
+      - name: Make the zip
+        id: zip
+        env:
+          IDENTITY: ${{ steps.keychain.outputs.identity }}
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          if [ "$DRY_RUN" = true ]; then
+            bun run tools/make-hermes-zip.ts | tee zip.log
+          else
+            bun run tools/make-hermes-zip.ts --sign "$IDENTITY" --team "$TEAM" | tee zip.log
+          fi
+          grep -E '^(version|checksum|signed)=' zip.log >> "$GITHUB_OUTPUT"
+      - name: Delete the keychain
+        if: always()
+        run: |
+          keychain="$RUNNER_TEMP/hermes-signing.keychain-db"
+          if [ -f "$keychain" ]; then security delete-keychain "$keychain" && echo "keychain deleted"; fi
+          rm -f "$RUNNER_TEMP/hermes-signing.p12"
+      # A published release always has its tag, so the tags tell which numbers are taken. A tag is never moved or
+      # reused, so each signed zip of one Hermes version takes the next number: hermes-<version>-signed.1, .2, ...
+      # (tools/check-release.ts reads the same names). git ls-remote fails only when it can't ask: then stop.
+      - name: Pick the tag
+        id: tag
+        env:
+          V: ${{ steps.zip.outputs.version }}
+        run: |
+          prefix="refs/tags/hermes-${V}-signed."
+          if ! refs=$(git ls-remote --tags origin "${prefix}*"); then
+            echo "::error::Could not list the tags (git ls-remote)."
+            exit 1
+          fi
+          last=0
+          while read -r _ ref; do
+            n=${ref#"$prefix"}
+            case $n in '' | *[!0-9]*) continue ;; esac
+            if [ "$n" -gt "$last" ]; then last=$n; fi
+          done <<< "$refs"
+          tag="hermes-${V}-signed.$((last + 1))"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Tag: $tag (dry run: $DRY_RUN)"
+      # What an app gets from this zip: the package sample, for the simulator and an iPhone (the app unsigned), with
+      # the zip as Hermes (ZN_HERMES_ZIP in Package.swift) and the fetched copy out of the way.
       - name: Build the package sample against the zip
         env:
           ZN_HERMES_ZIP: build/hermes-zip/hermesvm.xcframework.zip
@@ -74,12 +169,26 @@ jobs:
             -destination 'generic/platform=iOS' -configuration Release -derivedDataPath "$RUNNER_TEMP/dd" \
             -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO build -quiet
           test -f "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/ZnSamplePackage.app/Frameworks/hermesvm.framework/PrivacyInfo.xcprivacy"
-      - name: Create a draft release
+      - name: Dry run summary
+        if: ${{ inputs.dry_run }}
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: hermes-${{ steps.zip.outputs.version }}
           VERSION: ${{ steps.zip.outputs.version }}
           CHECKSUM: ${{ steps.zip.outputs.checksum }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          {
+            echo "### Hermes ${VERSION}: dry run"
+            echo
+            echo "An unsigned zip (checksum \`$CHECKSUM\`) made and built against. Nothing released; a real run would tag \`$TAG\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Create a draft release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.zip.outputs.version }}
+          CHECKSUM: ${{ steps.zip.outputs.checksum }}
+          TEAM: ${{ steps.zip.outputs.signed }}
         run: |
           cat > notes.md <<EOF
           Meta's Hermes ${VERSION} (release build) for zero-native's Swift package: the iOS device and simulator slices of
@@ -87,12 +196,15 @@ jobs:
           Central's \`com.facebook.hermes:hermes-ios:${VERSION}\` (checked against its pinned SHA-256) by
           \`tools/make-hermes-zip.ts\` at ${GITHUB_SHA}.
 
+          The XCFramework is signed with an Apple Distribution certificate of the Apple Developer team \`${TEAM}\`, with a
+          secure timestamp: \`codesign -dv hermesvm.xcframework\` prints \`TeamIdentifier=${TEAM}\`.
+
           SwiftPM checksum: \`${CHECKSUM}\`
           EOF
           gh release create "$TAG" build/hermes-zip/hermesvm.xcframework.zip --draft \
-            --target "$GITHUB_SHA" --title "Hermes ${VERSION} for the Swift package" --notes-file notes.md
+            --target "$GITHUB_SHA" --title "Hermes ${VERSION} for the Swift package (signed)" --notes-file notes.md
           {
-            echo "### Hermes ${VERSION}"
+            echo "### Hermes ${VERSION}, signed by team ${TEAM}"
             echo
             echo "Release \`$TAG\` (draft until the check below passes). For \`Package.swift\`:"
             echo
@@ -104,9 +216,10 @@ jobs:
       # The draft's zip, downloaded back, must have the same checksum. Then publish it; on a mismatch, delete the
       # draft (a draft has no tag yet), so a re-run starts clean.
       - name: Check the uploaded zip, then publish
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: hermes-${{ steps.zip.outputs.version }}
+          TAG: ${{ steps.tag.outputs.tag }}
           CHECKSUM: ${{ steps.zip.outputs.checksum }}
         run: |
           mkdir -p check

@@ -5,8 +5,10 @@
 // Hermes, the first of these that applies:
 // - ZN_HERMES_ZIP=<zip inside this repo>: that zip (the release workflow builds the sample against its new zip with it);
 // - a fetched local copy (bun run tools/fetch-hermes-apple.ts release): what working on the framework uses;
-// - the zip on this repo's GitHub Release hermes-<version> (.github/workflows/hermes-release.yml): what apps get. The
-//   url and checksum come from that run's summary (docs/releasing.md); this one from 2026-11-20, made at 7ef77d2.
+// - the zip on this repo's GitHub Release hermes-<version>-signed.<n> (.github/workflows/hermes-release.yml, the
+//   XCFramework code-signed): what apps get. The url and checksum come from that run's summary (docs/releasing.md).
+//   Until the first signed release, this is the unsigned hermes-<version> from 2026-11-20, made at 7ef77d2, which
+//   tools/check-release.ts refuses for a real release.
 // SwiftPM caches this file's result: after fetching or removing Hermes, reset the package caches (docs/releasing.md).
 import Foundation
 import PackageDescription
