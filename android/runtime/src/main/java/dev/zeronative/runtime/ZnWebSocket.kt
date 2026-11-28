@@ -13,7 +13,8 @@ import java.util.concurrent.Executors
 
 /**
  * The built-in WebSocket module (browser WebSocket API): packages/core/src/websocket.ts.
- * Built on OkHttp using the shared ZnFetch.client so pins, interceptors and user-agent apply.
+ * Built on OkHttp using the shared ZnFetch.client so pins, interceptors and user-agent apply, with a dispatcher of its
+ * own (ZnFetch.webSocketClient, A117): open sockets must never fill fetch's queue.
  *
  * Order: `connect`, `send` and `close` run on the main thread (the main Handler keeps the order JS called them in),
  * which only hands each one to [worker], a single thread, so they also run there in that order. The worker, not the
@@ -85,8 +86,9 @@ internal object ZnWebSocket : ZnModuleBase("WebSocket", version = 1) {
 
     private fun connect(call: ZnCall, e: Int, id: Int, url: String, protocols: List<String>) {
         if (e != epoch) return // the JS that asked is gone
-        // The shared client and the same User-Agent fetch sends. Built here (worker), never on the main thread.
-        val client = ZnFetch.client
+        // The shared client (with the WebSocket queue, A117) and the same User-Agent fetch sends. Built here (worker),
+        // never on the main thread.
+        val client = ZnFetch.webSocketClient
         val userAgent = ZnFetch.defaultUserAgent
         val request = try {
             val builder = Request.Builder().url(url).header("User-Agent", userAgent)

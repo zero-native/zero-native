@@ -185,6 +185,22 @@ object ZnFetch : ZnModuleBase("Fetch") {
     internal const val PRELOAD_MAX = 3
     private val preloadDispatcher = Dispatcher().apply { maxRequests = PRELOAD_MAX; maxRequestsPerHost = PRELOAD_MAX }
 
+    /**
+     * WebSockets wait in a queue of their own, not in fetch's (A117). OkHttp keeps each open WebSocket's reader on a
+     * dispatcher thread for the socket's whole life, and that counts against the dispatcher's limit of 64 calls (the
+     * per-host limit doesn't apply to WebSockets). On fetch's dispatcher, 64 open sockets made every later fetch and
+     * every new socket wait until the app restarted, with no timeout (seen on the emulator 2026-11-28). No limit here:
+     * each open socket costs one thread, as it always did in OkHttp. One for the whole process.
+     */
+    internal fun newWebSocketDispatcher() = Dispatcher().apply {
+        maxRequests = Int.MAX_VALUE
+        maxRequestsPerHost = Int.MAX_VALUE
+    }
+    private val webSocketDispatcher = newWebSocketDispatcher()
+
+    /** The client for WebSockets: [client] (pins, interceptors, pool) with [webSocketDispatcher]. Read it for each socket. */
+    internal val webSocketClient: OkHttpClient get() = derived("zn.webSocket") { it.dispatcher(webSocketDispatcher) }
+
     /** Marks a Coil request as a preload (ZnImagePreload); taken off before the request goes out. */
     internal const val PRELOAD_HEADER = "X-Zn-Preload"
 

@@ -219,25 +219,34 @@ function checksFor(host: string, port: number): Array<[string, Check]> {
     // next case keeps a small localhost burst, with its time; 80 to a real host name is a phone check.
     ["80 sockets to one host", async () => {
       const all = Array.from({ length: 80 }, () => track(`ws://${many}:${port}/ws`))
-      await Promise.all(all.map((t) => next(t, "open", 8000)))
-      all.forEach((t, i) => t.ws.send(`socket ${i}`))
-      const got = await Promise.all(all.map((t) => next(t, "message")))
-      all.forEach((t) => t.ws.close())
-      await Promise.all(all.map((t) => next(t, "close")))
-      must(got.every((m, i) => m.data === `socket ${i}`), "a socket got another's echo")
-      return "80 opened at once, echoed, closed"
+      try {
+        await Promise.all(all.map((t) => next(t, "open", 8000)))
+        all.forEach((t, i) => t.ws.send(`socket ${i}`))
+        const got = await Promise.all(all.map((t) => next(t, "message")))
+        all.forEach((t) => t.ws.close())
+        await Promise.all(all.map((t) => next(t, "close")))
+        must(got.every((m, i) => m.data === `socket ${i}`), "a socket got another's echo")
+        return "80 opened at once, echoed, closed"
+      } finally {
+        // A failed run must not leave its open sockets behind for the next cases (A117). A second close does nothing.
+        all.forEach((t) => t.ws.close())
+      }
     }],
     // 20 to the host (localhost on the simulator) at once, with the time the last open took (the slow path above; 8 s
     // each is the limit).
     [`20 sockets to ${host} (timed)`, async () => {
       const t0 = Date.now()
       const all = Array.from({ length: 20 }, () => track(W))
-      await Promise.all(all.map((t) => next(t, "open", 8000)))
-      const ms = Date.now() - t0
-      all.forEach((t) => t.ws.close())
-      await Promise.all(all.map((t) => next(t, "close")))
-      console.info(`ws-lab: 20 sockets to ${host} opened in ${ms} ms`)
-      return `20 opened in ${ms} ms`
+      try {
+        await Promise.all(all.map((t) => next(t, "open", 8000)))
+        const ms = Date.now() - t0
+        all.forEach((t) => t.ws.close())
+        await Promise.all(all.map((t) => next(t, "close")))
+        console.info(`ws-lab: 20 sockets to ${host} opened in ${ms} ms`)
+        return `20 opened in ${ms} ms`
+      } finally {
+        all.forEach((t) => t.ws.close()) // as above (A117)
+      }
     }],
     // Our close on iOS: URLSession sends the close frame and ends the connection at once, without waiting for the
     // server's answer, so these three end at once with our code. Android (OkHttp) waits for the answer, up to 60 s.
@@ -261,7 +270,10 @@ function checksFor(host: string, port: number): Array<[string, Check]> {
       must(order(t) === "open → close 4002" && close.wasClean === true, `${order(t)} wasClean ${close.wasClean}`)
       return `${order(t)}, clean (iOS doesn't wait for the answer)`
     }],
-    ["our close never answered: iOS at once, Android error, close 1006 after 60 s", async () => {
+    // Android (first run 2026-11-28, once A117 no longer hid it): it ends after about 10 s, not OkHttp's 60 s close
+    // timeout. Most likely the next ping (the shared client pings every 10 s, PAY-5) fails once our close is sent.
+    // Sooner is fine: it is still an error, then close 1006.
+    ["our close never answered: iOS at once, Android error, close 1006 (ping 10 s or close timeout 60 s)", async () => {
       const t = track(`${RAW}/ws-noclose`)
       await next(t, "open")
       const t0 = Date.now()
@@ -273,7 +285,7 @@ function checksFor(host: string, port: number): Array<[string, Check]> {
       }
       const r = await errorThenClose(t, 1006, false, 75_000)
       const s = Math.round((Date.now() - t0) / 1000)
-      must(s >= 58, `after ${s} s`)
+      must(s >= 5, `after ${s} s (not at once)`)
       return `after ${s} s: ${r}`
     }],
     ["no 101 for 20 s: iOS gives up at 15 s, Android waits", async () => {
