@@ -148,6 +148,7 @@ Each entry says:
 | A132 | 2026-11-29 | Touch (Android) | A turned TextField takes no taps near its drawn near edge after A114 | open |
 | A133 | 2026-11-29 | Layout (Android) | A Stack's non-absolute child gets no height from flex: 1 | held until after the ZeroBill release; open, Pavan to decide |
 | A134 | 2026-11-29 | Lists (Android) | After Newest, an inverted List's header is left partly cut | open |
+| A135 | 2026-11-29 | zn new (Android) | An app made by `bunx @zeronative/cli new`: its Android template still names a checkout | open, Windows (before 0.1.0) |
 
 ---
 
@@ -1365,3 +1366,16 @@ Each entry says:
 - **Status:** open (2026-11-29, seen in the chat lab while checking A40 on the API 33 emulator).
 - **Problem:** after scrollToIndex(0) with animation, the header ("Ravi is typing…", 37 px) shows only 16 px.
 - **Check:** chat lab: scroll up, tap Newest: the header should show in full.
+
+## A135. An app made by `bunx @zeronative/cli new`: its Android template still names a checkout (found building `zn new` from npm)
+- **Status:** open, Windows (the Android side of `bunx @zeronative/cli new`, before 0.1.0). Found 2026-11-29 by a code
+  read while making `zn new` work from npm; nothing run on Android. Its first half, no `zn dev` on the published AAR
+  (`BuildConfig.DEBUG`), is A127, fixed by publishing the debug variant.
+- **Problem:** `zn new --from npm` (the default from npm) leaves `android/gradle.properties`'s
+  `zeroNativeDir=__ZN_DIR_SUB__` and `settings.gradle.kts`'s `includeBuild` in, and `app/build.gradle.kts` asks for
+  the runtime with no version. `zn new` prints that the Android host can't build from the published packages yet.
+  firebase.gradle.kts line 3 also needs the node_modules path for a published app.
+- **Fix:** `<!-- zn:checkout -->` / `<!-- zn:npm -->` blocks in templates/app/android (tools/zn-new.ts, keepFromBlocks):
+  no `includeBuild` or `zeroNativeDir` in npm mode, and `io.github.zero-native:runtime:__ZN_VERSION__`.
+- **Check:** `bun test tools/test/zn-new.test.ts` (its Android npm test turns on by itself), then
+  `bun run tools/test-published-new.ts --android --no-ios`, then `bun run dev` reaches the app's debug build.
