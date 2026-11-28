@@ -45,7 +45,10 @@ object ZnMotionApi {
 
         /** Called once when JS drops the value (its screen closed) or the JS reloads. */
         fun onDispose(block: () -> Unit) {
-            v.onDispose = block
+            // A second call adds to the first, so both run (A79; iOS does the same): before, it replaced it, and the
+            // first one's work (a frame job) kept running after JS dropped the value.
+            val before = v.onDispose
+            v.onDispose = if (before == null) block else ({ before(); block() })
         }
     }
 

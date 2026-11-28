@@ -378,4 +378,17 @@ class ZnMotionTest {
             assertEquals(1, removed.size)
         }
     }
+
+    /** A plugin Handle's second onDispose adds to the first (A79), as on iOS: both run once when JS drops the value. */
+    @Test
+    fun everyOnDisposeOfAHandleRunsOnce() {
+        val h = ZnMotionApi.value(991)
+        var first = 0
+        var second = 0
+        h.onDispose { first++ }
+        ZnMotionApi.value(991).onDispose { second++ }
+        ZnMotion.dispose(991)
+        assertEquals(1, first)
+        assertEquals(1, second)
+    }
 }
