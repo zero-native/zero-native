@@ -2868,8 +2868,8 @@ Written down before a break (Pavan near his weekly limit). [zn] = framework, [ZB
 - Checked every main doc against the code. Fixed: `ARCHITECTURE.md` ("Where things stand", "As built" notes, §24 /
   §25 / glossary), `docs/ota.md` (status, where bundles load from, swipe-from-recents note), `docs/native-modules.md`
   (built-in modules never built, moved to `plugins.md`), `docs/startup-and-performance.md` (milestone 4 numbers),
-  this file (2.6b / 2.8 moved, 2.9, 3.9 status, later milestones), the parked-ideas list (an earlier plan, not in this repo: stale rows, pointer
-  to `plugins.md`), both READMEs, a history note on `story.md`.
+  this file (2.6b / 2.8 moved, 2.9, 3.9 status, later milestones), the parked-ideas list (an earlier plan, not in
+  this repo: stale rows, pointer to `plugins.md`), both READMEs, a history note on `story.md`.
 - Review brief for Gemini 4 Argon: `docs/cross-communication/2026-10-31-argon-review-brief.md`.
 
 ### 2026-10-31: a swipe from recents now starts the app fresh (Claude, Pavan approved option (a))
@@ -3244,9 +3244,10 @@ Gemini built them (step note in `docs/cross-communication/`). Review found and f
   React Native would let it overflow; (2) a leaving element keeps its space until its exit ends. Together they made
   a button below a chip row jump for ~200 ms, so fast taps at its old position missed (traced with temporary probes:
   the Scroll saw every press, the button only those where it was). Sample fixed (3 chips); both noted in
-  the parked-ideas list (an earlier plan, not in this repo). Also: `position: "absolute"` with `top/start/end/bottom: 0` doesn't stretch an element
-  in a Stack.
-- **Pavan:** the animation set should grow later (after the framework is complete): noted in the parked-ideas list (an earlier plan, not in this repo).
+  the parked-ideas list (an earlier plan, not in this repo). Also: `position: "absolute"` with
+  `top/start/end/bottom: 0` doesn't stretch an element in a Stack.
+- **Pavan:** the animation set should grow later (after the framework is complete): noted in the parked-ideas list
+  (an earlier plan, not in this repo).
 - Press feedback added after review: `Pressable` ripples by default (our own ripple on `material-ripple`'s node, no
   Material theme; +6 KB APK), `rippleColor`, `pressScale` (spring), `pressFeedback` ("ripple" / "highlight" /
   "none"); registry ids 139–141. The keypad keys use ripple + `pressScale={0.94}`: checked on the Lava (screenshot
@@ -3435,7 +3436,8 @@ Gemini built them (step note in `docs/cross-communication/`). Review found and f
   strips, `&` decoded. Release: flinging the feed (vertical + rails): p50 6 ms, p95 11 ms, p99 15 ms, 1 janky frame
   of 427, 0 slow bitmap uploads; 111 MB PSS. Tests: JS 75 + types, Kotlin 14, lint 0.
 - **Not done / noticed:** one product image is a 404 on storage (data); its card shows an empty box until image
-  fallbacks exist (parked in an earlier plan, not in this repo). Cards in a lazy rail don't stretch to the tallest one (RN's do).
+  fallbacks exist (parked in an earlier plan, not in this repo). Cards in a lazy rail don't stretch to the tallest
+  one (RN's do).
 
 ### 2026-10-29: step 2.4a done (Claude): `<List>` with row kinds
 - Plan approved by Pavan (`docs/cross-communication/2026-10-29-feeds-and-lists-proposal.md`): 2.4 split into a–e.
@@ -3480,8 +3482,8 @@ Gemini built them (step note in `docs/cross-communication/`). Review found and f
 - **Phone setting changed for the landscape check:** auto-rotate (`accelerometer_rotation`) is now **off**, rotation
   back to portrait. It was most likely off before (the rotate-suggestion button had been used), but the old value
   wasn't recorded.
-- **Not done (parked in an earlier plan, not in this repo):** insets with START (one-frame gap for a full-bleed start screen),
-  horizontal full-bleed, keyboard inset (with `TextField`).
+- **Not done (parked in an earlier plan, not in this repo):** insets with START (one-frame gap for a full-bleed
+  start screen), horizontal full-bleed, keyboard inset (with `TextField`).
 
 ### 2026-10-29: step 2.2 done (Claude)
 - **NAV op (code 5)** in C++ (`batch.h/.cpp`, `runtime.cpp`, host function `__zn_nav` in `hermes_engine.cpp`),

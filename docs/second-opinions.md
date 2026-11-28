@@ -3159,8 +3159,9 @@ change, and what evidence would make you change it?"
   - release, Home → Offers: first push 67–96 ms (measure + layout 56–84 ms), 24–33% gone; second push 44 ms, 15% gone.
   - debug: Dev 1077 ms first push (Skipped 97 frames), 938 ms second push; Offers 524 ms. No slide frame is shown.
   - Class loading and JIT are a small part. The repo has **no** baseline profile at all (generation is parked,
-    in an earlier plan not in this repo), so (c) above is wrong about "covers start only". Upper limit of any profile: with
-    the whole app AOT-compiled (`cmd package compile -m speed`), Dev took 73–107 ms and Offers 71–82 ms: a small win.
+    in an earlier plan not in this repo), so (c) above is wrong about "covers start only". Upper limit of any
+    profile: with the whole app AOT-compiled (`cmd package compile -m speed`), Dev took 73–107 ms and Offers
+    71–82 ms: a small win.
   - So (c) and (d) don't fix it: even second pushes lose part of the slide.
 - **Proposed fix (not built; Pavan: check later):** build the new screen one frame before NavDisplay sees it.
   `ZnNav.stack` changes as today; NavDisplay gets the stack without the new entry for one frame, while `ZnNavHost`

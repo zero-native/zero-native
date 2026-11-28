@@ -639,8 +639,9 @@ Reference: `docs/motion.md`; plan and decisions: `docs/gestures-and-motion-v1.md
 
 > **Parked (Pavan, 2026-10-30): not part of v1.** Until then, apps keep payments safe by hand: save a record to
 > FlowStore before acting, check with the backend on start, never repeat `/pay` (`docs/guide-notes.md` §16). The
-> design below stays as the plan for later (its "Flows" entry in an earlier parked-ideas list, not in this repo). Parts of other sections that wait
-> for flows: "never while a flow is active" (16.1), flows kept across `zn dev` reloads and the `reconcile` lint (17).
+> design below stays as the plan for later (its "Flows" entry in an earlier parked-ideas list, not in this repo).
+> Parts of other sections that wait for flows: "never while a flow is active" (16.1), flows kept across `zn dev`
+> reloads and the `reconcile` lint (17).
 
 ### 12.1 What a flow is
 A flow is a **named state machine whose state is saved before anything else happens**. Use it for anything that must
