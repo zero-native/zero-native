@@ -951,6 +951,12 @@ private class PanRec(g: ZnGesture, private val downAt: Long) : ZnRecognizer(g) {
 
 }
 
+/**
+ * A finger's place in the window (px). Touch positions come inside the node's own layer, so a pinch that grows the
+ * node, or a rotation that turns it, would change them while it runs. Before layout it keeps the node's own place.
+ */
+private fun znWindowPoint(g: ZnGesture, p: Offset): Offset = g.coords?.takeIf { it.isAttached }?.localToWindow(p) ?: p
+
 /** Pinch (RNGH Pinch): scale from the finger spread, focal point; springs back inside min / max on release. */
 private class PinchRec(g: ZnGesture) : ZnRecognizer(g) {
     private var dist0 = 0f
@@ -961,7 +967,10 @@ private class PinchRec(g: ZnGesture) : ZnRecognizer(g) {
     private fun spread(e: PointerEvent): Float? {
         val p = e.changes.filter { it.pressed }
         if (p.size < 2) return null
-        return hypot(p[0].position.x - p[1].position.x, p[0].position.y - p[1].position.y)
+        // In the window, as iOS: else the node's own scale shrinks the spread it measures (A63).
+        val a = znWindowPoint(g, p[0].position)
+        val b = znWindowPoint(g, p[1].position)
+        return hypot(a.x - b.x, a.y - b.y)
     }
 
     override fun onEvent(e: PointerEvent, ctx: ZnTouchCtx) {
@@ -1019,7 +1028,10 @@ private class RotateRec(g: ZnGesture) : ZnRecognizer(g) {
     private fun angleOf(e: PointerEvent): Float? {
         val p = e.changes.filter { it.pressed }
         if (p.size < 2) return null
-        return (atan2(p[1].position.y - p[0].position.y, p[1].position.x - p[0].position.x) * 180.0 / PI).toFloat()
+        // In the window, as iOS: else the node's own turn cancels the turn it measures (A63).
+        val a = znWindowPoint(g, p[0].position)
+        val b = znWindowPoint(g, p[1].position)
+        return (atan2(b.y - a.y, b.x - a.x) * 180.0 / PI).toFloat()
     }
 
     override fun onEvent(e: PointerEvent, ctx: ZnTouchCtx) {
