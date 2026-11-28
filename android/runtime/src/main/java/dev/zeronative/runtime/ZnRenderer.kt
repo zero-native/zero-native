@@ -645,7 +645,7 @@ internal val LocalZnScreenSettled = staticCompositionLocalOf<androidx.compose.ru
 @Composable
 private fun impression(s: ZnNodeSpec, inst: ZnInstance): Modifier {
     val entry = LocalZnEntry.current
-    val key = (if (s.impressionKeySlot >= 0) inst.slot(s.impressionKeySlot).value else s.impressionKey)?.toString()
+    val key = if (s.impressionKeySlot >= 0) znImpressionKey(inst.slot(s.impressionKeySlot).value) else s.impressionKey
     if (entry == 0 || key.isNullOrEmpty() || !ZnImpressions.tracking(entry)) return Modifier
     DisposableEffect(entry, key) { onDispose { ZnImpressions.report(entry, key, 0f) } }
     return Modifier.onGloballyPositioned { c ->

@@ -7,6 +7,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
+ * A node's impressionKey from its slot value, as iOS gives it (znImpressionKey in ZnImpressions.swift): a string as it
+ * is, a whole number without ".0" (JS numbers arrive as Double: 7 must reach JS as "7", not "7.0"), another number as
+ * Kotlin writes it, and null for anything else.
+ */
+internal fun znImpressionKey(value: Any?): String? = when (value) {
+    is String -> value
+    is Number -> value.toDouble().let { n -> if (n == Math.rint(n) && Math.abs(n) < 1e15) n.toLong().toString() else n.toString() }
+    else -> null
+}
+
+/**
  * Impressions (feeds proposal, step 2.4d): which `impressionKey`s were seen, measured natively.
  *
  * - A screen turns it on with `useImpressions(handler, { threshold, minMs })` (a NAV IMPRESSIONS op).
