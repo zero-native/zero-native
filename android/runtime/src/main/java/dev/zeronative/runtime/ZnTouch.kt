@@ -58,7 +58,8 @@ internal fun Modifier.znBlockTouches(): Modifier = pointerInput(Unit) {
  * Shares a touch with the elements under this one: when something inside this element is hit, Compose still looks for
  * a hit in the siblings drawn below it, as if this element let the tap through. Does nothing with the touch itself.
  * For a NativeView that takes no taps ([ZnNativeView], A113): a layer over the plugin's view takes the hit, and this
- * lets the tap go on to a Pressable under the NativeView.
+ * lets the tap go on to a Pressable under the NativeView. Compose only asks the element it hit at each level (not the
+ * ones inside it), so [ZnNode] puts this on every element that takes no touches: from the "none" down to the NativeView.
  */
 internal fun Modifier.znShareTouches(): Modifier = this then ShareTouchesElement
 
@@ -88,6 +89,14 @@ internal fun phoneTouchConfig(c: ViewConfiguration): ViewConfiguration = (c as? 
 /** [c] with the minimum touch size [min], built on the phone's configuration ([phoneTouchConfig]). */
 internal fun touchConfigWithMinimum(c: ViewConfiguration, min: DpSize): ViewConfiguration =
     ZnTouchConfig(phoneTouchConfig(c), min)
+
+/**
+ * For a part of the screen that takes no touches (pointerEvents "none", a grid's empty cells; A113): no minimum touch
+ * size, so the [znShareTouches] elements there are only hit by a finger right on them, never by Compose's 48 dp "near"
+ * hit. Else a small "none" badge next to a small Pressable could take a tap meant for the Pressable and do nothing.
+ */
+internal fun noTouchTargetConfig(c: ViewConfiguration): ViewConfiguration =
+    if (c is ZnTouchConfig && c.minimumTouchTargetSize == DpSize.Zero) c else touchConfigWithMinimum(c, DpSize.Zero)
 
 /**
  * A Switch or Checkbox took this finger (A53). It marks the finger at the down, before the Pressables around it see it

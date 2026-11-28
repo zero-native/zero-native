@@ -83,6 +83,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.withLink
@@ -165,7 +166,11 @@ private fun ZnNode(
     // on an absolute layer (ZnNodeSpec.absoluteLayer), which stops them as RN does.
     val stops = pe == Registry.PointerEvents.AUTO || pe == Registry.PointerEvents.BOX_ONLY ||
         (pe == POINTER_EVENTS_UNSET && s.absoluteLayer)
-    val blocked = if (selfTouch && stops) outer.znBlockTouches() else outer
+    // "none" here or above (or the children of a "box-only"): this element takes no touches, but a NativeView inside it
+    // takes the hit with its see-through layer (ZnNativeView, A113). Each element up to the "none" shares that hit, so
+    // a Pressable under the "none" still gets the tap (Compose only asks the element it hit at each level).
+    val noTouches = touchOff || pe == Registry.PointerEvents.NONE
+    val blocked = if (selfTouch && stops) outer.znBlockTouches() else if (noTouches) outer.znShareTouches() else outer
     val own = if (s.hasImpression) impression(s, inst).then(chain) else chain
     val mod = blocked.then(own)
     val kidsOff = touchOff || pe == Registry.PointerEvents.NONE || pe == Registry.PointerEvents.BOX_ONLY
@@ -175,21 +180,34 @@ private fun ZnNode(
             // Measured after the parent's modifiers: an absolute child in a Stack is laid out in a box the Stack's size
             // and placed inside it (absoluteChild), so measuring outside that box gave the Stack's size, and a tap
             // 100 dp away still pressed a 24 dp icon (found 2026-11-07; broken since R29, 2026-11-05).
-            ZnNodeChildren(f, t, inst, n, s, blocked.then(measure).then(own), definiteWidth, touchOff, kidsOff)
+            ZnNodeChildren(f, t, inst, n, s, blocked.then(measure).then(own), definiteWidth, kidsOff, pe == Registry.PointerEvents.NONE)
         }
     } else {
-        ZnNodeChildren(f, t, inst, n, s, mod, definiteWidth, touchOff, kidsOff)
+        ZnNodeChildren(f, t, inst, n, s, mod, definiteWidth, kidsOff, pe == Registry.PointerEvents.NONE)
     }
 }
 
-/** [ZnNodeContent], with [LocalTouchOff] set for the children when pointerEvents changes it. */
+/**
+ * [ZnNodeContent], with [LocalTouchOff] set for the children when pointerEvents changes it, and for a "none" no
+ * minimum touch size ([noTouchTargetConfig]: this element and all inside it).
+ */
 @Composable
 private fun ZnNodeChildren(
     f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, n: Int, s: ZnNodeSpec, mod: Modifier, definiteWidth: Boolean,
-    touchOff: Boolean, kidsOff: Boolean,
+    kidsOff: Boolean, none: Boolean,
 ) {
-    if (kidsOff != touchOff) {
-        CompositionLocalProvider(LocalTouchOff provides kidsOff) { ZnNodeContent(f, t, inst, n, s, mod, definiteWidth) }
+    // Chosen from the spec, never from the value now: a pointerEvents that changes at runtime (a slot), "none" or
+    // "box-only" always goes through the provider, so a change keeps the same composition. What is inside is
+    // recomposed, not created again (a NativeView's camera or map stays; review of A113). Any other pointerEvents
+    // never changes what the children get, so it needs no provider.
+    val mayChange = s.pointerEventsSlot >= 0 || s.pointerEvents == Registry.PointerEvents.NONE ||
+        s.pointerEvents == Registry.PointerEvents.BOX_ONLY
+    if (mayChange) {
+        val config = LocalViewConfiguration.current
+        CompositionLocalProvider(
+            LocalTouchOff provides kidsOff,
+            LocalViewConfiguration provides if (none) noTouchTargetConfig(config) else config,
+        ) { ZnNodeContent(f, t, inst, n, s, mod, definiteWidth) }
     } else {
         ZnNodeContent(f, t, inst, n, s, mod, definiteWidth)
     }
@@ -1052,7 +1070,11 @@ private fun ZnGridLine(f: List<ZnTemplate>, s: ZnNodeSpec, list: ZnList, line: I
         val last = rows.getOrNull(to - 1)
         val lt = last?.let { f.getOrNull(it.type) }
         if (missing > 0 && last != null && lt != null) {
-            CompositionLocalProvider(LocalTouchOff provides true) {
+            // Invisible and untouchable: no minimum touch size either, so they never take a "near" tap (A113).
+            CompositionLocalProvider(
+                LocalTouchOff provides true,
+                LocalViewConfiguration provides noTouchTargetConfig(LocalViewConfiguration.current),
+            ) {
                 repeat(missing) { k -> key("__zn_ghost$k") { ZnGridCell(f, lt, ZnStore.placeholder(last.type, lt), ghost = true, rowWidth) } }
             }
         }

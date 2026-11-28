@@ -94,5 +94,11 @@ class ZnPropsPackTest {
         assertEquals(8f, icon.touchSlop)
         assertSame(phone, phoneTouchConfig(icon))
         assertSame(phone, phoneTouchConfig(phone))
+        // A113: a pointerEvents "none" subtree has no minimum touch size (no "near" hits), even inside a hitSlop one,
+        // and a "none" inside a "none" keeps the same object (nothing to recompose).
+        val none = noTouchTargetConfig(card)
+        assertEquals(DpSize(0.dp, 0.dp), none.minimumTouchTargetSize)
+        assertSame(phone, phoneTouchConfig(none))
+        assertSame(none, noTouchTargetConfig(none))
     }
 }
