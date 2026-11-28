@@ -195,8 +195,9 @@ and ran on the simulator.
 - `swift package compute-checksum` on that zip gave
   `9bb1a77d7f8c01d50e6dd9810e4e0f3e571076cfe76d463b98881efd2d39d81b`. It is a local test only: a zip made on another
   machine or day can differ, so the release workflow makes the zip once and the checksum goes in with it.
-- `codesign -dv` says Meta's framework "is not signed at all". [check] whether Apple's rule for SDKs on its privacy
-  list also wants a signature from us on a re-hosted Hermes. If yes, signing needs an Apple Developer team (§9).
+- `codesign -dv` says Meta's framework "is not signed at all". **Decided 2026-11-28:** our zip will be signed, so
+  signing needs an Apple Developer team. Which team, and whether before 0.1.0, is still open (§9). The tag name a
+  signed zip of the same Hermes gets is open too ([releasing.md](releasing.md), "Signing").
 - One binary target means one Hermes flavor. Ship release Hermes. Framework developers keep the debug one through the
   CMake build, as today.
 
@@ -268,12 +269,12 @@ is `zn`; the docs must never tell people to run `npx zero-native`, which runs th
 ## 4. Accounts
 | Account | What for |
 |---|---|
-| npm org `zeronative` | publishing `@zeronative/*`; at least two human owners, so one lost phone (2FA) can't lock the project |
+| npm org `zeronative` | publishing `@zeronative/*`; one owner for now, a second human owner later, so one lost phone (2FA) can't lock the project |
 | Sonatype Central Portal | the Maven namespace and its publishing token |
 | GPG key | signing Maven files: a key for the project, its public half on `keys.openpgp.org` and `keyserver.ubuntu.com` |
 | GitHub org `zero-native` | the repo, Releases (the Hermes zip), Actions |
 | Repos `zero-native-firebase`, `zero-native-lottie` | the plugin Swift packages; `release.yml` pushes and tags them with a token or deploy keys in the `release` environment |
-| Apple Developer team | only if the Hermes XCFramework must be signed (§2.3) |
+| Apple Developer team | signing the Hermes zip (§2.3); which team is open (§9) |
 | Domain for the Maven group | DNS proof (§3.2) |
 
 Secrets go in a GitHub **environment** named `release`, with a maintainer as its required reviewer. CI on pull
@@ -289,7 +290,8 @@ requests never sees them.
   whether `bun publish` supports OIDC and provenance yet.
 - The trusted publisher is set in each package's settings on npmjs.com. So the package must exist first: the very
   first publish of each name needs a token, made by an owner by hand (granular tokens last at most 90 days). The docs
-  don't say this outright; it follows from where the setting lives. [check]
+  don't say this outright; it follows from where the setting lives. [check] That token's settings are in
+  [releasing.md](releasing.md) (`NPM_TOKEN`).
 - Classic npm tokens were turned off in late 2025, so a long-lived token is not an option anyway.
 
 ### 5.2 Maven: GPG
@@ -335,13 +337,15 @@ and `--set` to write a version), `tools/publish-npm.ts` (dependency order, skips
 The existing CI (`ci.yml`) stays as it is.
 
 1. **check** (Linux): `bun install --frozen-lockfile`, `bun run sample:js`, `bun run test`, the version script (§6).
-2. **npm** (Linux, environment `release`): `npm publish --access public` for each package, in dependency order: core,
-   template, ui, compiler, plugins, cli. Provenance comes with trusted publishing.
-3. **maven** (Linux, environment `release`): JDK 21, the Android SDK as in `ci.yml`, then
+2. **npm** (Linux, environment `release`, after check and ios): `npm publish --access public` for each package, in
+   dependency order: core, template, ui, compiler, plugins, cli. Provenance comes with trusted publishing.
+3. **maven** (Linux, environment `release`, after check and ios): JDK 21, the Android SDK as in `ci.yml`, then
    `./gradlew publishToMavenCentral` for the runtime and the 19 plugins, release variant, all four CPU types. The
    deployment waits in the portal until it is published (by hand at first).
 4. **ios** (macOS, Xcode 26): build the Swift packages for the simulator and a device (`xcodebuild` on the packages'
    products), and build the sample from them. Nothing is uploaded for the main repo: its tag is its SwiftPM release.
+   It also makes and checks the plugin package copies. The publishing jobs (2, 3, 5) start only after check and ios
+   pass. A fix after the tag ships as the next patch ([releasing.md](releasing.md), "If a release fails partway").
 5. **plugin-packages** (macOS, environment `release`, after the main tag exists):
    `bun run tools/make-plugin-packages.ts --version <version>`, build each copy in `build/plugin-packages/<name>`
    against the tagged main repo, then commit it to `zero-native-<name>` (`zero-native-firebase`, `zero-native-lottie`)
@@ -388,8 +392,9 @@ org (§3.2). The artifact ids stay as §2.2 has them: `io.github.zero-native:run
 **Chosen 2026-11-20:** the iOS plugins that need an outside SDK are **Swift packages of their own, one per SDK**
 (`zero-native-firebase`, `zero-native-lottie`), so an app downloads only the SDKs it uses (§2.3).
 
-Before 0.1.0 the maintainers still choose:
-- **Signing a re-hosted Hermes** (§2.3), if Apple's rule asks for it, and with which Apple team.
+**Decided 2026-11-28:** the Hermes zip will be signed (§2.3). Still open: which Apple Developer team signs it, and
+whether it is signed before 0.1.0 or later. A signed zip has a new checksum, so it is a new Hermes release and a new url
+and checksum in `Package.swift`, in a new zero-native version.
 
 The rest of this plan assumes one version for everything from 0.1.0 (§6), SwiftPM only (§5.4), Bun only for 0.x, and
 a release that a maintainer approves (§7).
@@ -434,7 +439,8 @@ done. Until then the versions stay `0.0.0`.
    `npm publish --dry-run` for all 25, "20 artifacts in mavenLocal", the package sample built for the simulator and
    an iPhone from the released Hermes, both plugin package copies valid; the GitHub Release skipped.
 10. **Done (2026-11-21).** Pavan put the six secrets in the GitHub `release` environment (NPM_TOKEN, SIGNING_KEY, SIGNING_KEY_PASSWORD, CENTRAL_USERNAME, CENTRAL_PASSWORD, PLUGIN_REPOS_TOKEN).
-11. Pavan decides the version and gives the go for the first real publish.
+11. Pavan decides the version and gives the go for the first real publish. The version is **0.1.0** (decided
+    2026-11-28); the go is still to come.
 
 ## 12. What was checked, and how
 - npm: `npm view` and `registry.npmjs.org` for each name; `/-/org/<scope>/package` for scopes (a made-up scope gives
