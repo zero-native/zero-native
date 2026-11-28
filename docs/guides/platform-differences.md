@@ -334,7 +334,8 @@ marked **gap**.
 
 ### Routes and navigation
 - `transparent: true`: with a transition other than `"none"` the see-through screen animates alone; the screen below
-  stays still (Android may move it, A28). `ZN_IOS_NAV=swiftui` (the comparison variant) draws it opaque.
+  stays still. On Android a transition other than `"none"` may also animate the screen below with it (a push or slide moves it; a fade is a small dip at most) (A28),
+  so use `"none"` (the screen animates itself) or `"fade"` for a see-through screen. `ZN_IOS_NAV=swiftui` (the comparison variant) draws it opaque.
 - `sharedTag` works for push, pop, modal and fade routes and the edge swipe, which scrubs the flight and puts it back
   on cancel. An Image flies as its picture; any other element moves its bounds and cross-fades a snapshot of each
   screen's look. There is no flight for transition "none", a push at start, Reduce Motion, a see-through screen's own

@@ -598,7 +598,9 @@ A `List`'s offset past the measured rows is an estimate. One event id (27) carri
 
 **Route option `transparent: true`:** the screen is drawn over the one below, which stays visible and drawn (one
 scene with both). Use `transition: "none"`: the screen animates itself (the image viewer's photo flight); it shares
-no elements with the screen below. A screen pushed over it slides over both, and Back slides them back. Use it with
+no elements with the screen below. On Android a transition other than `"none"` may also animate the screen below
+(it is drawn in the same scene, so a push or slide moves it too; a fade only cross-fades it with itself, a small
+dip at most; iOS keeps it still), so use `"none"` or `"fade"` for a see-through screen (A28). A screen pushed over it slides over both, and Back slides them back. Use it with
 `restore: false` when the screen's data lives in JS memory.
 
 On a `List`, a snap lands on a row (the nearest row lines up after the fling). `decelerationRate` numbers are iOS's
