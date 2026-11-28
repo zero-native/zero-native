@@ -67,17 +67,20 @@ final class MotionCardsTests: ZnUITestCase {
         XCTAssertEqual(counts.label, "Liked 1 · Skipped 0")
     }
 
-    /// A flick right is one like, a flick left one skip (the release's settle, not doubled by anything else).
+    /// A flick right is one like, a flick left one skip (the release's settle, not doubled by anything else). Each is
+    /// 330 pt, past half way to the side anchor (600), so it picks that side even when a busy simulator's release
+    /// comes with little speed (a 220 pt flick went back to the middle once in 9 runs, 2026-11-29).
     func testFlickCountsOnce() {
         open()
-        let mid = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        mid.press(forDuration: 0.05, thenDragTo: mid.withOffset(CGVector(dx: 220, dy: 0)), withVelocity: 2000, thenHoldForDuration: 0)
+        still(0.5)
+        let left = card.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        left.press(forDuration: 0.05, thenDragTo: left.withOffset(CGVector(dx: 330, dy: 0)), withVelocity: 2000, thenHoldForDuration: 0)
         waitLabel(counts, "Liked 1 · Skipped 0")
         topCard("Filter Coffee + Dosa")
         still(1)
         XCTAssertEqual(counts.label, "Liked 1 · Skipped 0")
-        let again = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        again.press(forDuration: 0.05, thenDragTo: again.withOffset(CGVector(dx: -220, dy: 0)), withVelocity: 2000, thenHoldForDuration: 0)
+        let right = card.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        right.press(forDuration: 0.05, thenDragTo: right.withOffset(CGVector(dx: -330, dy: 0)), withVelocity: 2000, thenHoldForDuration: 0)
         waitLabel(counts, "Liked 1 · Skipped 1")
         topCard("Schezwan Noodles")
         still(1)
