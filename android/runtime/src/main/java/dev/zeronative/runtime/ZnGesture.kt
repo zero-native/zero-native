@@ -272,8 +272,10 @@ internal class ZnGesture private constructor(
     /**
      * Animates the zoom to ([s], [tx], [ty]); "settle" when it rests. [sendEnd]: also "end" then (a zoom from JS or a
      * double tap, which have no finger lift); a pinch released past a limit sends its own "end" at the lift.
+     * [accessibility]: that "end" says so (TalkBack's zoom in / out, as its tap and anchor actions).
      */
-    fun zoomAnimate(s: Float, tx: Float, ty: Float, spec: ZnTimingSpec = ZOOM_TWEEN, c: ZnCall? = null, sendEnd: Boolean = true) {
+    fun zoomAnimate(s: Float, tx: Float, ty: Float, spec: ZnTimingSpec = ZOOM_TWEEN, c: ZnCall? = null, sendEnd: Boolean = true,
+                    accessibility: Boolean = false) {
         val parts = listOfNotNull(scale?.to(s), x?.to(tx), y?.to(ty))
         // This tween's goal holds until it rests (a newer tween's goal is not cleared by this one's end).
         zoomSeq++
@@ -290,7 +292,7 @@ internal class ZnGesture private constructor(
             if (zoomSeq == seq) zoomGoal = null
             val at = JSONObject().put("scale", (scale?.value ?: 1f).toDouble()).put("x", (x?.value ?: 0f).toDouble())
                 .put("y", (y?.value ?: 0f).toDouble())
-            if (sendEnd) send("end", JSONObject(at.toString()).put("cancelled", !finished))
+            if (sendEnd) send("end", JSONObject(at.toString()).put("cancelled", !finished).apply { if (accessibility) put("accessibility", true) })
             send("settle", at)
             c?.resolve(JSONObject().put("finished", finished))
         }
@@ -1558,11 +1560,11 @@ internal fun Modifier.znGesture(g: ZnGesture, view: View, layer: ZnLayer?): Modi
                         val to = (if (leaf.zoomDouble > 0f) leaf.zoomDouble else leaf.zoomMax).coerceIn(leaf.zoomMin, leaf.zoomMax)
                         val (s, tx, ty) = ZnZoomMath.zoomTo(leaf.scale?.value ?: 1f, leaf.x?.value ?: 0f, leaf.y?.value ?: 0f,
                             leaf.selfW / 2f, leaf.selfH / 2f, leaf.selfW, leaf.selfH, cw, ch, to)
-                        leaf.zoomAnimate(s, tx, ty)
+                        leaf.zoomAnimate(s, tx, ty, accessibility = true)
                         true
                     }
                     list += CustomAccessibilityAction(names?.optString("zoomOut")?.takeIf { it.isNotEmpty() } ?: "${leaf.a11yLabel}: zoom out") {
-                        leaf.zoomAnimate(leaf.zoomMin, 0f, 0f)
+                        leaf.zoomAnimate(leaf.zoomMin, 0f, 0f, accessibility = true)
                         true
                     }
                 }
