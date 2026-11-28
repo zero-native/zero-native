@@ -17,6 +17,18 @@ const exe = process.platform === "win32" ? "hermesc.exe" : "hermesc"
 const hermescPath = join(hermesDir, "hermesc", platformDir, exe)
 
 /**
+ * Why hermesc can't run on [platform] / [arch], or null when it can. The package has a macOS build (x64 and arm64 in
+ * one), a Linux x64 one and a Windows x64 one (Windows on Arm runs that one emulated). On Linux on Arm (Docker on an
+ * Apple-silicon Mac too) the Linux x64 one fails with a bare "exec format error".
+ */
+export function unsupported(platform: string = process.platform, arch: string = process.arch): string | null {
+  if (platform === "darwin" || platform === "win32") return null
+  if (platform === "linux" && arch === "x64") return null
+  return `hermesc (the hermes-compiler package) has no build for ${platform} ${arch}: only macOS, Linux x64 and Windows x64. ` +
+    "Build the JS on one of those (in Docker on an Apple-silicon Mac: --platform linux/amd64)."
+}
+
+/**
  * Compiles one JS file to optimised Hermes bytecode. Throws with hermesc's output on failure.
  * [extraFlags]: for example `-g1` (line numbers in JS stack traces; `zn dev` uses it). hermesc's default is the same
  * as -g1 (checked 2026-10-31: same bytes), so release bundles have `main.js:line:col` in their stack traces too
@@ -26,6 +38,8 @@ const hermescPath = join(hermesDir, "hermesc", platformDir, exe)
  * bytes (and bundle SHA) on another machine or on CI (docs/ota.md §3.1).
  */
 export async function hermesc(input: string, output: string, extraFlags: string[] = []): Promise<void> {
+  const why = unsupported()
+  if (why) throw new Error(why)
   if (!existsSync(hermescPath)) {
     throw new Error(`hermesc not found at ${hermescPath}. Run \`bun install\` (it comes with the \`hermes-compiler\` package).`)
   }

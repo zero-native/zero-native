@@ -52,6 +52,9 @@ test("a packed CLI without a template file, with a .gitignore in it, or with gra
   expect(packProblems(pkg, files, ["templates/app/gitignore"])).toEqual([])
   expect(packProblems(pkg, files, ["templates/app/android/gradlew"])).toEqual(["templates/app/android/gradlew is not in the package"])
   expect(packProblems(pkg, [...files, "templates/app/.gitignore"])).toEqual(["a template dotfile npm mishandles: templates/app/.gitignore"])
+  // A file or folder `files` names must be there (firebase-app's firebase.gradle.kts, the CLI's templates).
+  expect(packProblems({ ...pkg, files: ["zn.ts", "templates", "!x/*.ts"] }, files)).toEqual([])
+  expect(packProblems({ ...pkg, files: ["zn.ts", "firebase.gradle.kts", "src"] }, files)).toEqual(['firebase.gradle.kts (in "files") is not in the package', 'src (in "files") is not in the package'])
   const listing = [
     "-rwxr-xr-x  0 0      0        8654 Oct 26  1985 package/templates/app/android/gradlew",
     "-rw-r--r--  0 0      0        2995 Oct 26  1985 package/templates/app/android/gradlew.bat",

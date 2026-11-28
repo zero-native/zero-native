@@ -14,6 +14,7 @@
   "files": [
     "src",
     "!src/**/*.test.ts",
+    "firebase.gradle.kts",
     "README.md",
     "LICENSE",
     "NOTICE"

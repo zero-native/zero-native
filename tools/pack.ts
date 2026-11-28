@@ -103,6 +103,12 @@ export function packProblems(pkg: Record<string, any>, files: string[], need: st
   for (const f of needed) if (!files.includes(f.replace(/^\.\//, ""))) problems.push(`${f} is not in the package`)
   for (const f of ["LICENSE", "NOTICE", "package.json"]) if (!files.includes(f)) problems.push(`no ${f}`)
   for (const f of need) if (!files.includes(f)) problems.push(`${f} is not in the package`)
+  // Each plain file or folder its `files` names is in it (a glob or a "!" one is left to npm).
+  for (const f of (pkg.files ?? []) as string[]) {
+    if (/[*!]/.test(f)) continue
+    const name = f.replace(/^\.\//, "").replace(/\/$/, "")
+    if (!files.some((g) => g === name || g.startsWith(`${name}/`))) problems.push(`${f} (in "files") is not in the package`)
+  }
   for (const f of files) if (/^templates\/(.*\/)?\.(gitignore|npmignore)$/.test(f)) problems.push(`a template dotfile npm mishandles: ${f}`)
   return problems
 }

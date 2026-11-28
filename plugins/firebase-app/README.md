@@ -28,6 +28,14 @@ The base of every zero-native Firebase plugin, like RN Firebase's `app` module. 
    // At the end, after dependencies { }:
    apply(from = "../../plugins/firebase-app/firebase.gradle.kts")
    ```
+
+   An app on the published packages (made by `zn new` from npm) skips step 3. It takes the plugin from Maven
+   Central and the Gradle file from this npm package, at the same version as the rest of zero-native:
+   ```kotlin
+   implementation("io.github.zero-native:plugin-firebase-app:0.1.0")
+   // At the end, after dependencies { }:
+   apply(from = "../../node_modules/@zeronative/firebase-app/firebase.gradle.kts")
+   ```
 5. In `Application.onCreate`, with the other plugins, only if JS calls `Firebase` or `Installations`:
    ```kotlin
    ZnPlugins.register(this, FirebaseAppPlugin())
@@ -44,7 +52,9 @@ Permissions: none of its own (Firebase's libraries add `INTERNET` and `ACCESS_NE
 
 On iOS: `GoogleService-Info.plist` in the app (never commit it if your repo is public), the Swift package in
 `ios/packages/firebase` (product `ZnPluginFirebaseApp`; a CMake build gets the SDK with
-`bun run tools/fetch-firebase-apple.ts`), then `ZnPlugins.register(FirebaseAppPlugin())`. The first Firebase plugin to
+`bun run tools/fetch-firebase-apple.ts`; an app on the published packages adds
+`https://github.com/zero-native/zero-native-firebase` at the same exact version), then
+`ZnPlugins.register(FirebaseAppPlugin())`. The first Firebase plugin to
 register calls `FirebaseApp.configure()` before JS runs (Android's google-services plugin does it by itself). With no
 SDK or no plist every Firebase plugin answers `available: false`, as on Android.
 

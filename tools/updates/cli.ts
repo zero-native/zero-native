@@ -39,7 +39,7 @@
 // Options: --app-dir <dir> (default: the current folder; holds zn-updates.json), --key <private key PEM>,
 // --confirm "<text>" (for scripts). Settings come from <app-dir>/zn-updates.json:
 //   { "app": "zerobill", "server": "https://appupdates.example.com",
-//     "build": ["bun", "run", "../../Futuristic/zero-native/tools/zn-build.ts", "app", "--name", "zerobill"],
+//     "build": ["zn", "build", "app", "--name", "zerobill"],
 //     "assets": "android/app/src/main/assets" }
 // The token comes from `login` (~/.zero-native/updates.json) or ZN_UPDATES_TOKEN; who you are from --by / ZN_UPDATES_BY.
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -198,7 +198,9 @@ function git(dir: string) {
 function build(c: AppConfig, out: string, serial: number, map: string) {
   if (!c.build?.length) fail(`zn-updates.json has no "build" command`)
   console.log(`… building ${c.app} (${c.build.join(" ")})`)
-  const p = Bun.spawnSync([...c.build, "--out", out, "--serial", String(serial), "--map", map], { cwd: appDir, stdout: "inherit", stderr: "inherit" })
+  // "zn" is this zn (it may not be on PATH when node_modules/.bin/zn is run by its path).
+  const cmd = c.build[0] === "zn" ? ["bun", "run", join(import.meta.dir, "../zn.ts"), ...c.build.slice(1)] : c.build
+  const p = Bun.spawnSync([...cmd, "--out", out, "--serial", String(serial), "--map", map], { cwd: appDir, stdout: "inherit", stderr: "inherit" })
   if (p.exitCode !== 0) fail("the build failed")
 }
 
