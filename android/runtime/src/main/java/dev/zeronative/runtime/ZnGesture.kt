@@ -247,6 +247,13 @@ internal class ZnGesture private constructor(
     /** The content's shape (width / height), fitted inside the element; null or 0: the content fills the element. */
     private val zoomAspect: ZnSpec? = if (o.has("aspect")) ZnSpec.parse(o.opt("aspect")) else null
 
+    /**
+     * Where a zoom tween (double tap, zoomTo, TalkBack) is going (scale, x, y), while it runs: a finger that lands then
+     * decides "zoomed or not" by it, not by the scale drawn halfway, and drags from there (ZoomRec). Main thread.
+     */
+    var zoomGoal: Triple<Float, Float, Float>? = null
+    private var zoomSeq = 0
+
     /** The content's size (dp) in the element now. */
     fun zoomContent(): Pair<Float, Float> = ZnZoomMath.fitted(selfW, selfH, zoomAspect?.resolve(0f, 0f, site) ?: 0f)
 
@@ -268,6 +275,10 @@ internal class ZnGesture private constructor(
      */
     fun zoomAnimate(s: Float, tx: Float, ty: Float, spec: ZnTimingSpec = ZOOM_TWEEN, c: ZnCall? = null, sendEnd: Boolean = true) {
         val parts = listOfNotNull(scale?.to(s), x?.to(tx), y?.to(ty))
+        // This tween's goal holds until it rests (a newer tween's goal is not cleared by this one's end).
+        zoomSeq++
+        val seq = zoomSeq
+        zoomGoal = if (parts.isEmpty()) null else Triple(s, tx, ty)
         ZnMotion.scope.launch {
             var finished = true
             val jobs = parts.map { (v, to) ->
@@ -276,6 +287,7 @@ internal class ZnGesture private constructor(
                 launch { if (!v.animate(to, spec)) finished = false }.also { v.job = it }
             }
             jobs.forEach { it.join() }
+            if (zoomSeq == seq) zoomGoal = null
             val at = JSONObject().put("scale", (scale?.value ?: 1f).toDouble()).put("x", (x?.value ?: 0f).toDouble())
                 .put("y", (y?.value ?: 0f).toDouble())
             if (sendEnd) send("end", JSONObject(at.toString()).put("cancelled", !finished))
@@ -1211,13 +1223,16 @@ private class ZoomRec(g: ZnGesture) : ZnRecognizer(g) {
                 return
             }
             if (hypot(movedX, movedY) <= slop) return
-            val s = g.scale?.value ?: 1f
+            // A double tap (or zoomTo) still on its way decides by where it goes: read halfway, a zoom in would still
+            // look "not zoomed" and the Carousel would turn the page under a photo that is zooming in.
+            val goal = g.zoomGoal
+            val s = goal?.first ?: g.scale?.value ?: 1f
             // Not zoomed: one finger belongs to the parent (next photo, drag down to close).
             if (s <= g.zoomMin * 1.01f) return fail()
             // Zoomed, at the edge it drags toward: the parent turns the page.
             if (abs(movedX) > abs(movedY)) {
                 val r = ZnZoomMath.range(g.zoomContent().first, s, w)
-                val t = g.x?.value ?: 0f
+                val t = goal?.second ?: g.x?.value ?: 0f
                 if ((movedX > 0f && t >= r - 0.5f) || (movedX < 0f && t <= -r + 0.5f)) return fail()
             }
             wants = true
@@ -1249,9 +1264,16 @@ private class ZoomRec(g: ZnGesture) : ZnRecognizer(g) {
     }
 
     override fun activate(ctx: ZnTouchCtx) {
+        val goal = g.zoomGoal
         for (v in listOfNotNull(g.scale, g.x, g.y)) {
             v.interrupt()
             v.heldBy = g.touch
+        }
+        // A zoom tween under way (it decided at the slop): the fingers take it from where it was going.
+        if (goal != null) {
+            g.scale?.value = goal.first
+            g.x?.value = goal.second
+            g.y?.value = goal.third
         }
         rawS = g.scale?.value ?: 1f
         rawX = g.x?.value ?: 0f
