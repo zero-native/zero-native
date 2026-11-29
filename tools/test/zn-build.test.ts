@@ -20,6 +20,9 @@ test("zn build's version check: a published app made by zn new is fine at its ve
     'package.json: @zeronative/ui is "0.1.0"',
     'package.json: @zeronative/cli is "0.1.0"',
     "ios/VerApp.xcodeproj: the zero-native package is 0.1.0",
+    // The Android host names the runtime at the version (A135), and the commented plugin example the same version.
+    "android/app/build.gradle.kts: io.github.zero-native:runtime is 0.1.0",
+    "android/app/build.gradle.kts: io.github.zero-native:plugin-location is 0.1.0",
   ])
   // A plugin added without --exact, one installed at another version, a plugin package in Xcode at another version
   // or a range, and Gradle coordinates.
