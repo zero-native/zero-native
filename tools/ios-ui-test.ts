@@ -61,6 +61,16 @@ export function phoneArgs(id: string, team: string): { destination: string; sett
   return { destination: `id=${id}`, settings: [`DEVELOPMENT_TEAM=${team}`], flags: ["-allowProvisioningUpdates"] }
 }
 
+// What to tell the person at the iPhone when its test runner couldn't start: iOS asks for the passcode (or Face ID) on
+// the phone before the first UI test run, and cancels the run when nobody answers within about 30 s.
+export function phoneHint(log: string): string | undefined {
+  if (!/Failed to initialize for UI testing/.test(log)) return undefined
+  if (/LocalAuthentication|Authentication cancel/i.test(log)) {
+    return "the iPhone asked for its passcode to allow UI automation and nobody answered: unlock it, run again and confirm on the phone (or turn on Settings > Developer > Enable UI Automation once)"
+  }
+  return "the test runner couldn't start UI testing on the iPhone: is it unlocked, with Developer Mode on?"
+}
+
 function opt(name: string): string | undefined {
   const i = process.argv.indexOf(name)
   return i >= 0 ? process.argv[i + 1] : undefined
@@ -193,6 +203,8 @@ async function main() {
     writeFileSync(log, text)
     if (!booted && device && !process.argv.includes("--keep-booted")) sh(["xcrun", "simctl", "shutdown", device.udid])
   }
+  const hint = phone && code !== 0 ? phoneHint(text) : undefined
+  if (hint) console.log(`ui-test: ${hint}`)
   console.log(`ui-test: ${code === 0 ? "passed" : "FAILED"}; full log ${log}, results ${result}`)
   process.exit(code)
 }

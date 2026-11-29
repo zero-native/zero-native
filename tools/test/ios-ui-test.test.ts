@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { phoneArgs, pickDevice, simDevices, testLine } from "../ios-ui-test"
+import { phoneArgs, phoneHint, pickDevice, simDevices, testLine } from "../ios-ui-test"
 
 const root = join(import.meta.dir, "../..")
 
@@ -42,6 +42,13 @@ test("an iPhone: its id as the destination, signed with the team, profiles made 
   })
   expect(() => phoneArgs("--team", "ABCDE12345")).toThrow(/--phone takes/)
   expect(() => phoneArgs("00008030-0011223344556677", "")).toThrow(/--team takes/)
+})
+
+test("an iPhone whose runner couldn't start: the passcode prompt nobody answered, else a general hint", () => {
+  const cancelled = 'Failed to initialize for UI testing: Error Domain=com.apple.LocalAuthentication Code=-4 "UI canceled by system."'
+  expect(phoneHint(cancelled)).toMatch(/passcode to allow UI automation/)
+  expect(phoneHint("Failed to initialize for UI testing: something else")).toMatch(/unlocked, with Developer Mode on/)
+  expect(phoneHint("Test Case '-[ZnSampleUITests.ComponentsTests testSwitches]' failed (4.120 seconds).")).toBeUndefined()
 })
 
 test("one line per finished test", () => {
