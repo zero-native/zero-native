@@ -3,7 +3,9 @@ import XCTest
 /// The composer lab (route composerLab, examples/sample/src/ComposerLab.tsx): a multiline field that grows while the
 /// user types (ZeroBill's chat composer) keeps its last line (the cursor's, typing at the end), its bottom and Send
 /// above the keyboard, as Android keeps the cursor in view. Before, the field was put in view on focus and while the
-/// keyboard moved, not when it grew: in a Scroll its last lines and Send slid under the keyboard.
+/// keyboard moved, not when it grew, and on iOS 17 (SwiftUI's Scroll has no keyboard inset there) a field under the
+/// keyboard counted as shown: in a Scroll its last lines and Send stayed under the keyboard (testGrowsInScroll and
+/// testGrowsPastTheScreenInScroll fail on iOS 17 without the fix; on iOS 26 every test here passed without it too).
 final class ComposerTests: ZnUITestCase {
     private func open(_ mode: String) {
         launch("composerLab", params: #"{"mode":"\#(mode)"}"#, ready: "cl-title")

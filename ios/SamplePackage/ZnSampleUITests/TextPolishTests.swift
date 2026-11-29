@@ -107,8 +107,9 @@ final class TextPolishTests: ZnUITestCase {
     /// Row aligned to the bottom, maxHeight 120, 11 pt padding), which grows and stays above the keyboard with Send.
     /// The composer last: on iOS 17 SwiftUI's Scroll takes no keyboard inset, so with the keyboard up the Scroll can't
     /// bring up what lies near its end (the List notes, the review button), a known iOS 17 gap
-    /// (ComposerTests.testGrowsAtTheEndOfAScroll). Its "didn't grow (59 pt)" there was the composer under the keyboard:
-    /// XCUITest reads a text view's frame cut at the keyboard.
+    /// (ComposerTests.testGrowsAtTheEndOfAScroll). Its "didn't grow (59 pt)" there was the composer left under the
+    /// keyboard, where XCUITest read its frame short: lifted above the keyboard it reads 98 pt and its Row 136 (the
+    /// fix moves the Scroll, not the field's size). ComposerTests is the check that fails without the fix.
     func testMultilineCapsInComposerRowsAndModal() {
         open()
         let notes = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", "tp-row-note"))
