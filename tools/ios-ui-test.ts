@@ -11,6 +11,8 @@
 //   bun run tools/ios-ui-test.ts --keep-booted                leave a simulator this run booted on afterwards
 //   bun run tools/ios-ui-test.ts --only X/testY --repeat 5    run the tests 5 times (each run counts; to check a flaky one)
 //   TEST_RUNNER_ZN_APP_<NAME>=v bun run tools/ios-ui-test.ts   the app gets <NAME>=v in its environment (ZnUITestCase)
+//   ZN_BUILD_LOCK=<file> bun run tools/ios-ui-test.ts      the build runs under `lockf -k <file>`, the tests don't (several
+//                                                          jobs sharing one Mac: builds one at a time, tests side by side)
 import { existsSync, rmSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 
@@ -102,7 +104,9 @@ async function main() {
   if (!testOnly) {
     console.log(`ui-test: building for ${device.name} (${device.runtime}) into ${derived}`)
     const t0 = Date.now()
-    const b = Bun.spawnSync(["xcodebuild", "build-for-testing", ...common, ...settings, "-quiet"], {
+    // Only the build takes the lock: each job's tests run on its own simulator from its own build folder.
+    const lock = process.env.ZN_BUILD_LOCK ? ["/usr/bin/lockf", "-k", process.env.ZN_BUILD_LOCK] : []
+    const b = Bun.spawnSync([...lock, "xcodebuild", "build-for-testing", ...common, ...settings, "-quiet"], {
       cwd: root, stdout: "inherit", stderr: "inherit",
     })
     if (b.exitCode !== 0) throw new Error("build failed")
