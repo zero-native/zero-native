@@ -150,6 +150,7 @@ Each entry says:
 | A134 | 2026-11-29 | Lists (Android) | After Newest, an inverted List's header is left partly cut | open |
 | A135 | 2026-11-29 | zn new (Android) | An app made by `bunx @zeronative/cli new`: its Android template still names a checkout | fixed on Android 2026-11-29; the published test passes on the emulator |
 | A136 | 2026-11-29 | Gestures (shared) | A release whose spring is cut short (snapTo, a finger) still sends settle with the anchor it never got to: in the cards lab, ♥ tapped while a flicked card flies out left counts a skip and drops the like | open, Pavan to decide |
+| A1NN-NEW | 2026-11-29 | Text links (sample, Android) | Check: the touch fixes lab's case 9 (links in a Text inside a tappable row, a link that wraps, a links sentence outside any Pressable) | open, check |
 
 ---
 
@@ -1407,3 +1408,16 @@ Each entry says:
   then snapTo gives end, settle "end", settle "start"; a flick then a grab gives settle "end" at the grab. With (a) the
   first becomes end, settle "start", and the grab sends no settle until its own release. On Android: the same cases in
   the motion tests, and the cards lab on the emulator: flick left, tap ♥ at once, read the counts.
+
+## A1NN-NEW. Check: the touch fixes lab's case 9, links in a Text inside a tappable row (from iOS work, links)
+- **Status:** open, check (2026-11-29; iOS changed, Android read only, not run).
+- **What changed:** on iOS a tap on a span link's words (a nested `<Text onPress>`) inside a Pressable now fires the
+  link and not the Pressable; before, the row took every tap. That is what Android's code does already by reading it:
+  ZnRenderer.kt `spannedText` gives each onPress span a `LinkAnnotation.Clickable`, whose clickable sits on that
+  link's own laid-out lines inside the Text, inside the Pressable's clickable, so the innermost takes the tap; the other
+  words have no clickable and the tap goes to the Pressable. The sample's TouchFixLab.tsx has a new case 9 (shared TSX).
+- **Check:** on the emulator, in the touch fixes lab, case 9: tap "terms" (status "link terms", the row doesn't fire),
+  "privacy" ("link privacy"), "I agree" ("agree row"), "and" ("agree row"); in the second row tap the link's words on
+  both of its lines ("link wrap") and "Returns" / "the rest." ("wrap row"); in "By continuing, you agree to our Terms of
+  Service & Privacy Policy" tap each link ("link tos", "link policy") and "By continuing" (nothing). Also that the row
+  shows no press look (ripple, pressScale) for a tap on a link, and TalkBack offers each link.

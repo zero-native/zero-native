@@ -98,6 +98,9 @@ struct ZnTextView: View {
                                     align: s.textAlign == Registry.TextAlign.center ? .center
                                         : s.textAlign == Registry.TextAlign.end ? .trailing : .leading,
                                     lineSpacing: extra, maxLines: maxLines, key: ZnFieldFocus.key(inst, s.index))
+                    // Out of SwiftUI's accessibility tree too (the UIKit flags alone left an empty element there with
+                    // the Text's testID, and one per link piece).
+                    .accessibilityHidden(true)
                 }
             }
             .padding(.leading, pads.lead)
@@ -207,6 +210,12 @@ final class ZnSpanLinkBoxView: UIView {
     private var ancestors: [ObjectIdentifier] = []
     private var pieces: [UIView] = []
     private var laidWidth: CGFloat = -1
+
+    // Only places: never an accessibility element, nor its pieces (VoiceOver reads the links from the Text).
+    override var isAccessibilityElement: Bool { get { false } set {} }
+    override var accessibilityElementsHidden: Bool { get { true } set {} }
+    override var accessibilityElements: [Any]? { get { [] } set {} }
+    override func accessibilityElementCount() -> Int { 0 }
 
     func update(text: NSAttributedString?, maxLines: Int?, key: String, hidden: Bool, ancestors: [ObjectIdentifier]) {
         let changed = text != self.text || maxLines != self.maxLines

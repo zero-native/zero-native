@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The touch fixes lab (route touchFixLab, examples/sample/src/TouchFixLab.tsx): a control inside a Pressable takes
@@ -100,52 +101,72 @@ final class TouchFixTests: ZnUITestCase {
         log(["over switch on", "over card"])
     }
 
-    /// A link span of [text] (VoiceOver's link inside the Text), by its words.
-    private func link(_ text: XCUIElement, _ label: String) -> XCUIElement {
-        text.descendants(matching: .link).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    /// How wide [pieces] are drawn side by side (each in its font): where the lab's link words start and end.
+    private func width(_ pieces: [(String, UIFont)]) -> CGFloat {
+        let s = NSMutableAttributedString()
+        for (t, f) in pieces { s.append(NSAttributedString(string: t, attributes: [.font: f])) }
+        return s.size().width
     }
 
-    /// A point of [e] by points from its top left (a negative x or y: from its right or bottom edge).
-    private func point(_ e: XCUIElement, _ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
-        let f = e.frame
-        return e.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: x >= 0 ? x : f.width + x, dy: y >= 0 ? y : f.height + y))
+    /// Where the link span [label] of [text] is drawn (screen points). From VoiceOver's link inside the Text when the
+    /// tree has it (iOS 26), and then [measured] (worked out from the lab's own words and fonts) must agree with it.
+    /// iOS 18.0's tree lists no span links under a Text (on main too, before the link boxes): there the measured place
+    /// is used, so the taps still check where SwiftUI's own links are (a tap fires a link only where SwiftUI has it).
+    private func linkFrame(_ text: XCUIElement, _ label: String, measured: CGRect, file: StaticString = #filePath,
+                           line: UInt = #line) -> CGRect {
+        let link = text.descendants(matching: .link).matching(NSPredicate(format: "label == %@", label)).firstMatch
+        if link.exists {
+            let f = link.frame
+            XCTAssertEqual(f.minX, measured.minX, accuracy: 3, "\(label) starts elsewhere (\(f), not \(measured))", file: file, line: line)
+            XCTAssertEqual(f.maxX, measured.maxX, accuracy: 3, "\(label) ends elsewhere (\(f), not \(measured))", file: file, line: line)
+            return f
+        }
+        // VoiceOver keeps each span as a link of the Text.
+        if #available(iOS 26, *) { XCTFail("the link \(label) isn't in the accessibility tree", file: file, line: line) }
+        return measured
     }
 
-    func testLinksInsideARow() {
+    /// A tap at [x], [y] on the screen.
+    private func tap(_ x: CGFloat, _ y: CGFloat) {
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
+    }
+
+    func testLinksInsideARow() throws {
         // "I agree to the terms and privacy" in a tappable row: a tap on a link's words fires the link and not the
         // row; a tap on the other words fires the row (as Android: each link takes the taps on its own words). The
         // row took every tap before, so the links never fired.
-        linksInsideARow()
+        try linksInsideARow()
     }
 
-    func testLinksInsideARowRightToLeft() {
+    func testLinksInsideARowRightToLeft() throws {
         // The same in a right-to-left layout (the row's text sits on the right): the link places follow it.
         app.terminate()
         launch("touchFixLab", arguments: ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"],
                ready: "fx-status")
-        linksInsideARow()
+        try linksInsideARow()
     }
 
-    private func linksInsideARow() {
+    private func linksInsideARow() throws {
         let text = reveal(id("fx-agree-text"))
-        let terms = link(text, "terms"), privacy = link(text, "privacy")
-        // VoiceOver keeps each span as a link of the Text.
-        XCTAssertTrue(terms.exists && privacy.exists, "the links aren't in the accessibility tree")
-        terms.tap()
+        let t = text.frame, body = UIFont.systemFont(ofSize: 14)
+        try noUnnamedElements(over: t)
+        // One line of English: "I agree to the " then "terms", " and ", "privacy", from the Text's left edge.
+        let a = width([("I agree to the ", body)]), tw = width([("terms", body)])
+        let pStart = width([("I agree to the terms and ", body)]), pw = width([("privacy", body)])
+        let terms = linkFrame(text, "terms", measured: CGRect(x: t.minX + a, y: t.minY, width: tw, height: t.height))
+        let privacy = linkFrame(text, "privacy", measured: CGRect(x: t.minX + pStart, y: t.minY, width: pw, height: t.height))
+        tap(terms.midX, terms.midY)
         status("link terms")
-        privacy.tap()
+        tap(privacy.midX, privacy.midY)
         status("link privacy")
         // Near both ends of "terms" (where SwiftUI draws it): still the link.
-        let y = terms.frame.midY - text.frame.minY
-        point(text, terms.frame.minX - text.frame.minX + 3, y).tap()
-        point(text, terms.frame.maxX - text.frame.minX - 3, y).tap()
+        tap(terms.minX + 3, terms.midY)
+        tap(terms.maxX - 3, terms.midY)
         log(["link terms", "link privacy", "link terms", "link terms"])
         // "I agree" (the start of the text) and "and" (between the links): the row.
-        point(text, 6, y).tap()
+        tap(t.minX + 6, terms.midY)
         status("agree row")
-        let between = (terms.frame.maxX + privacy.frame.minX) / 2 - text.frame.minX
-        point(text, between, y).tap()
+        tap((terms.maxX + privacy.minX) / 2, terms.midY)
         log(["link terms", "link privacy", "link terms", "link terms", "agree row", "agree row"])
     }
 
@@ -153,36 +174,56 @@ final class TouchFixTests: ZnUITestCase {
         // A link that breaks across two lines: its words on both lines fire it; the words before it (the start of the
         // first line) and after it (the end of the second line) fire the row.
         let text = reveal(id("fx-wrap-text"))
-        let policy = link(text, "the whole refund and returns policy")
-        XCTAssertTrue(policy.exists, "the link isn't in the accessibility tree")
-        let f = policy.frame, t = text.frame
+        let t = text.frame
+        // Two lines: the link runs from the first line's end round to the second line's start, so the frame that holds
+        // both its lines is the Text's own.
+        XCTAssertGreaterThan(t.height, 30, "the text doesn't wrap (frame \(t)): the case needs a link on two lines")
+        let f = linkFrame(text, "the whole refund and returns policy", measured: t)
         XCTAssertGreaterThan(f.height, 30, "the link doesn't wrap (frame \(f)): the case needs a link on two lines")
-        // The link's frame holds both its lines: its first line's last word is at its top right, its second line's
-        // first word at its bottom left.
-        let lineTop = f.minY - t.minY + 8, lineBottom = f.maxY - t.minY - 8
-        point(text, f.maxX - t.minX - 10, lineTop).tap()
+        // Its first line's last word is at the top right, its second line's first word at the bottom left.
+        let lineTop = f.minY + 8, lineBottom = f.maxY - 8
+        tap(f.maxX - 10, lineTop)
         status("link wrap")
-        point(text, f.minX - t.minX + 10, lineBottom).tap()
+        tap(f.minX + 10, lineBottom)
         log(["link wrap", "link wrap"])
-        point(text, 6, lineTop).tap()  // "Returns ..."
+        tap(t.minX + 6, lineTop)  // "Returns ..."
         status("wrap row")
-        point(text, -8, lineBottom).tap()  // "... the rest."
+        tap(t.maxX - 8, lineBottom)  // "... the rest."
         log(["link wrap", "link wrap", "wrap row", "wrap row"])
     }
 
-    func testLinksOutsideAPressable() {
+    /// No VoiceOver stop without words on [rect]: an audit for elements with no description finds none there (the
+    /// link places behind a Text are no elements). Issues elsewhere in the lab are not this test's.
+    private func noUnnamedElements(over rect: CGRect) throws {
+        try app.performAccessibilityAudit(for: .sufficientElementDescription) { issue in
+            guard let e = issue.element else { return true }
+            return !e.frame.intersects(rect)
+        }
+    }
+
+    func testLinksOutsideAPressable() throws {
         // A sign-up screen's "By continuing, you agree to our Terms of Service & Privacy Policy" (no Pressable around
         // it): each span opens its own link and the other words do nothing.
         let text = reveal(id("fx-legal-text"))
-        let tos = link(text, "Terms of Service"), policy = link(text, "Privacy Policy")
-        XCTAssertTrue(tos.exists && policy.exists, "the links aren't in the accessibility tree")
-        tos.tap()
+        let t = text.frame
+        // One text with its testID, and no element without words over it (ZeroBill's sign-up sentence reads as before).
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "identifier == %@", "fx-legal-text")).count, 1)
+        XCTAssertEqual(count("fx-legal-text"), 1)
+        try noUnnamedElements(over: t)
+        // The second line, centred: "Terms of Service" (bold), "  &  " (medium), "Privacy Policy" (bold).
+        let bold = UIFont.systemFont(ofSize: 12, weight: .bold), medium = UIFont.systemFont(ofSize: 12, weight: .medium)
+        let tw = width([("Terms of Service", bold)]), gap = width([("  &  ", medium)]), pw = width([("Privacy Policy", bold)])
+        let start = t.minX + (t.width - (tw + gap + pw)) / 2, second = CGRect(x: 0, y: t.midY, width: 0, height: t.height / 2)
+        let tos = linkFrame(text, "Terms of Service", measured: CGRect(x: start, y: second.minY, width: tw, height: second.height))
+        let policy = linkFrame(text, "Privacy Policy",
+                               measured: CGRect(x: start + tw + gap, y: second.minY, width: pw, height: second.height))
+        tap(tos.midX, tos.midY)
         status("link tos")
-        policy.tap()
+        tap(policy.midX, policy.midY)
         status("link policy")
         // "By continuing" (the first line's middle) and the "&" between the links: nothing.
-        point(text, text.frame.width / 2, 6).tap()
-        point(text, (tos.frame.maxX + policy.frame.minX) / 2 - text.frame.minX, tos.frame.midY - text.frame.minY).tap()
+        tap(t.midX, t.minY + 6)
+        tap((tos.maxX + policy.minX) / 2, tos.midY)
         log(["link tos", "link policy"])
     }
 
