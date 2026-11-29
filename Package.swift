@@ -7,8 +7,8 @@
 // - a fetched local copy (bun run tools/fetch-hermes-apple.ts release): what working on the framework uses;
 // - the zip on this repo's GitHub Release hermes-<version>-signed.<n> (.github/workflows/hermes-release.yml, the
 //   XCFramework code-signed): what apps get. The url and checksum come from that run's summary (docs/releasing.md).
-//   Until the first signed release, this is the unsigned hermes-<version> from 2026-11-20, made at 7ef77d2, which
-//   tools/check-release.ts refuses for a real release.
+//   Now hermes-260318099.0.5-signed.1 (2026-11-29, made at de77429, signed by the Apple Distribution certificate of
+//   team YRH827C76K with a secure timestamp).
 // SwiftPM caches this file's result: after fetching or removing Hermes, reset the package caches (docs/releasing.md).
 import Foundation
 import PackageDescription
@@ -23,8 +23,8 @@ if let zip = ProcessInfo.processInfo.environment["ZN_HERMES_ZIP"], !zip.isEmpty 
 } else {
   hermes = .binaryTarget(
     name: "hermesvm",
-    url: "https://github.com/zero-native/zero-native/releases/download/hermes-260318099.0.5/hermesvm.xcframework.zip",
-    checksum: "a74d23bfdfc6ad60fd8408069ebaf774f26ad4644ebf0ee7be5422154c0fd6a7")
+    url: "https://github.com/zero-native/zero-native/releases/download/hermes-260318099.0.5-signed.1/hermesvm.xcframework.zip",
+    checksum: "89b5ecb02b9e28eff78f5de79dccd314cd88bb7a2e14b6ab792137a614b598ea")
 }
 
 /// Each plugin's iOS code (plugins/<folder>/ios) is the target and product ZnPlugin<Name>. [uses]: plugins whose types
