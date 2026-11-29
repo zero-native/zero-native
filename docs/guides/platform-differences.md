@@ -173,6 +173,11 @@ marked **gap**.
   - A press inside a scroll on iOS starts after UIKit's 150 ms content delay (Android: at once). A quick tap still
     shows the feedback for at least 0.1 s. On a scroll inside a Pressable, `onLongPress` comes 0.5 s after the finger
     went down, as on Android. On a Pressable inside a plain Scroll it comes at about 0.65 s.
+  - Links in a Text (nested `<Text onPress>`) inside a Pressable: a tap on a link's words fires the link and not the
+    Pressable, a tap on the other words presses the Pressable, on both platforms (iOS since 2026-11-29; before, the
+    row took every tap and the links never fired). A link that wraps takes the taps on both of its lines. iOS finds
+    the link words by laying the text out again with TextKit, so a text that `adjustsFontSizeToFit` shrinks keeps the
+    unshrunk places for its links.
   - `pointerEvents` "none" / "box-only" also stop TextField and OtpInput focus and NativeView touches.
   - A TextField takes taps only in its box (border and padding included) where it is drawn, as on Android. Until
     2026-11-28 iOS also took taps up to about 18 pt past it, so a tap on empty space beside a field focused it. A
