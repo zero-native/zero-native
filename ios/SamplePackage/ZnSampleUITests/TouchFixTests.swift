@@ -2,8 +2,9 @@ import XCTest
 
 /// The touch fixes lab (route touchFixLab, examples/sample/src/TouchFixLab.tsx): a control inside a Pressable takes
 /// its own tap (A53, the innermost wins), a disabled one leaves it to the Pressable around it, and a long press inside a
-/// Scroll is timed from the finger, and a Pressable drawn over a control (a dim) keeps the tap. Each action writes
-/// "status: ..." into fx-status and adds it to fx-log.
+/// Scroll is timed from the finger, and a Pressable drawn over a control (a dim) keeps the tap; a Text's span links
+/// inside a tappable row take the taps on their own words. Each action writes "status: ..." into fx-status and adds it
+/// to fx-log.
 final class TouchFixTests: ZnUITestCase {
     override func setUp() {
         super.setUp()
@@ -97,6 +98,92 @@ final class TouchFixTests: ZnUITestCase {
         at(id("fx-over-card"), 0.2, 0.5).tap()
         status("over card")
         log(["over switch on", "over card"])
+    }
+
+    /// A link span of [text] (VoiceOver's link inside the Text), by its words.
+    private func link(_ text: XCUIElement, _ label: String) -> XCUIElement {
+        text.descendants(matching: .link).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// A point of [e] by points from its top left (a negative x or y: from its right or bottom edge).
+    private func point(_ e: XCUIElement, _ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+        let f = e.frame
+        return e.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: x >= 0 ? x : f.width + x, dy: y >= 0 ? y : f.height + y))
+    }
+
+    func testLinksInsideARow() {
+        // "I agree to the terms and privacy" in a tappable row: a tap on a link's words fires the link and not the
+        // row; a tap on the other words fires the row (as Android: each link takes the taps on its own words). The
+        // row took every tap before, so the links never fired.
+        linksInsideARow()
+    }
+
+    func testLinksInsideARowRightToLeft() {
+        // The same in a right-to-left layout (the row's text sits on the right): the link places follow it.
+        app.terminate()
+        launch("touchFixLab", arguments: ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"],
+               ready: "fx-status")
+        linksInsideARow()
+    }
+
+    private func linksInsideARow() {
+        let text = reveal(id("fx-agree-text"))
+        let terms = link(text, "terms"), privacy = link(text, "privacy")
+        // VoiceOver keeps each span as a link of the Text.
+        XCTAssertTrue(terms.exists && privacy.exists, "the links aren't in the accessibility tree")
+        terms.tap()
+        status("link terms")
+        privacy.tap()
+        status("link privacy")
+        // Near both ends of "terms" (where SwiftUI draws it): still the link.
+        let y = terms.frame.midY - text.frame.minY
+        point(text, terms.frame.minX - text.frame.minX + 3, y).tap()
+        point(text, terms.frame.maxX - text.frame.minX - 3, y).tap()
+        log(["link terms", "link privacy", "link terms", "link terms"])
+        // "I agree" (the start of the text) and "and" (between the links): the row.
+        point(text, 6, y).tap()
+        status("agree row")
+        let between = (terms.frame.maxX + privacy.frame.minX) / 2 - text.frame.minX
+        point(text, between, y).tap()
+        log(["link terms", "link privacy", "link terms", "link terms", "agree row", "agree row"])
+    }
+
+    func testAWrappedLinkTakesBothLines() {
+        // A link that breaks across two lines: its words on both lines fire it; the words before it (the start of the
+        // first line) and after it (the end of the second line) fire the row.
+        let text = reveal(id("fx-wrap-text"))
+        let policy = link(text, "the whole refund and returns policy")
+        XCTAssertTrue(policy.exists, "the link isn't in the accessibility tree")
+        let f = policy.frame, t = text.frame
+        XCTAssertGreaterThan(f.height, 30, "the link doesn't wrap (frame \(f)): the case needs a link on two lines")
+        // The link's frame holds both its lines: its first line's last word is at its top right, its second line's
+        // first word at its bottom left.
+        let lineTop = f.minY - t.minY + 8, lineBottom = f.maxY - t.minY - 8
+        point(text, f.maxX - t.minX - 10, lineTop).tap()
+        status("link wrap")
+        point(text, f.minX - t.minX + 10, lineBottom).tap()
+        log(["link wrap", "link wrap"])
+        point(text, 6, lineTop).tap()  // "Returns ..."
+        status("wrap row")
+        point(text, -8, lineBottom).tap()  // "... the rest."
+        log(["link wrap", "link wrap", "wrap row", "wrap row"])
+    }
+
+    func testLinksOutsideAPressable() {
+        // A sign-up screen's "By continuing, you agree to our Terms of Service & Privacy Policy" (no Pressable around
+        // it): each span opens its own link and the other words do nothing.
+        let text = reveal(id("fx-legal-text"))
+        let tos = link(text, "Terms of Service"), policy = link(text, "Privacy Policy")
+        XCTAssertTrue(tos.exists && policy.exists, "the links aren't in the accessibility tree")
+        tos.tap()
+        status("link tos")
+        policy.tap()
+        status("link policy")
+        // "By continuing" (the first line's middle) and the "&" between the links: nothing.
+        point(text, text.frame.width / 2, 6).tap()
+        point(text, (tos.frame.maxX + policy.frame.minX) / 2 - text.frame.minX, tos.frame.midY - text.frame.minY).tap()
+        log(["link tos", "link policy"])
     }
 
     func testLongPressInScrollFromTheFinger() {
