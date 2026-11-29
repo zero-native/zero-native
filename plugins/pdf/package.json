@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/pdf",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "zero-native plugin: show PDFs",
   "license": "Apache-2.0",
   "repository": {

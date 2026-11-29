@@ -3,7 +3,7 @@
 What changes for app authors in each release. One version covers everything: the npm packages (`@zeronative/*`),
 the Android libraries (`io.github.zero-native:*`) and the Swift packages.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-11-29)
 
 The first release. Pre-1.0: APIs can still change.
 
@@ -54,6 +54,12 @@ The first release. Pre-1.0: APIs can still change.
   an iPhone with iOS 18.7, because the Scroll can't scroll past its end. Put some room under such a field, or pin it
   under a List. To fix in 0.1.1.
   [Platform differences](docs/guides/platform-differences.md).
+- **Android: a `Sheet` doesn't rise with the keyboard**, so a text field in it can be hidden behind the keyboard
+  (A139). A growing multiline field low in a `<Scroll>` or a `List` keeps its line being typed in view, but its
+  bottom edge and a Send button beside it can sit just under the keyboard (A138). A field pinned under a List or in a
+  `Modal` is not affected.
+- **Android: a link span that wraps onto a second line** inside a tappable row also takes the taps on the row's words
+  around it (A137).
 - **iOS: checked on the simulator only**, not yet on an iPhone: secure screens under a real screenshot or recording,
   and motion cost on a 120 Hz screen. A real background launch, an OTA rollback and a 200 MB upload passed on an
   iPhone 11 on 2026-11-29.

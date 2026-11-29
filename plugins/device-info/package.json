@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/device-info",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "zero-native plugin: device and app information, like react-native-device-info",
   "license": "Apache-2.0",
   "repository": {

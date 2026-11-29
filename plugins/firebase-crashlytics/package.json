@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/firebase-crashlytics",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "zero-native plugin: Firebase Crashlytics, with JS errors and native crashes",
   "license": "Apache-2.0",
   "repository": {

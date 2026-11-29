@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/firebase-analytics",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "zero-native plugin: Google Analytics for Firebase",
   "license": "Apache-2.0",
   "repository": {

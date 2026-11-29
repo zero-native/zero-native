@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/android-play-auth",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "zero-native plugin: phone number hint and SMS code reading for a login (Android)",
   "license": "Apache-2.0",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/app-updates",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "zero-native plugin: store updates (Play in-app updates, the App Store)",
   "license": "Apache-2.0",
   "repository": {

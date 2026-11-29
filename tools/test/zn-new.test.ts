@@ -240,8 +240,9 @@ test("in a checkout, zn new is the checkout's, even while tools/pack.ts has the 
 test("--from npm refuses the CMake host and a version that was never released, and writes nothing", () => {
   const base = mkdtempSync(join(tmpdir(), "zn-new-"))
   expect(() => newApp(join(base, "a"), { from: "npm", version: "0.1.0", ios: "cmake" })).toThrow(/--ios cmake needs a zero-native checkout/)
-  // This checkout's CLI is 0.0.0: never released, so a published app can't name it.
-  expect(() => newApp(join(base, "b"), { from: "npm" })).toThrow(/0\.0\.0 isn't a released version/)
+  // 0.0.0 (a checkout's version between releases) was never released, so a published app can't name it. Named
+  // here, not taken from this CLI: at a release the CLI is that version (the 0.1.0 release check, 2026-11-29).
+  expect(() => newApp(join(base, "b"), { from: "npm", version: "0.0.0" })).toThrow(/0\.0\.0 isn't a released version/)
   expect(() => newApp(join(base, "c"), { from: "npm", version: "0.1" })).toThrow(/isn't a released version/)
   expect(() => newApp(join(base, "d"), { from: "git" as never })).toThrow(/npm or checkout/)
   expect(readdirSync(base)).toEqual([])

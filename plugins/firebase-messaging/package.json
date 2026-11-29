@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/firebase-messaging",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "zero-native plugin: push messages from Firebase Cloud Messaging",
   "license": "Apache-2.0",
   "repository": {

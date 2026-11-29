@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/firebase-app",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "zero-native plugin: the base of the Firebase plugins",
   "license": "Apache-2.0",
   "repository": {
