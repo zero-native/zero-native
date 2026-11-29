@@ -216,7 +216,8 @@ enum ZnFieldFocus {
     }
     /// The boxes of the fields in [window] under [point] (window coordinates), with the view controller each is in: a
     /// Pressable around a field leaves the touch to it (ZnTouchControl.hitTest). A tappable Text with span links puts
-    /// its frame here too ("text:" keys, ZnTextLinkPress), and so does a Switch or Checkbox ("toggle:", ZnToggleTap).
+    /// its frame here too ("text:" keys, ZnTextLinkPress), and so does a Switch or Checkbox ("toggle:", ZnToggleTap),
+    /// and a Text's span links, one box per line of each link's words ("link:", ZnSpanLinkBoxes).
     /// A box counts only where it shows: one scrolled out of its Scroll or List (clipped there), or on a hidden tab (its
     /// marker hides), took the taps of the Pressables drawn there instead (a fixed Pay button over a form's next fields;
     /// a card on one tab where another tab's search field was; 2026-11-24). With its view and the Pressables it is

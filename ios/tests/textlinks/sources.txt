@@ -1,0 +1,2 @@
+# Foundation and AppKit's TextKit (the same TextKit as UIKit's): where a Text's span links are drawn.
+ios/ZnRuntime/Swift/ZnTextLinkRects.swift

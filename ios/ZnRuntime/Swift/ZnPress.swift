@@ -361,6 +361,8 @@ final class ZnTouchControl: UIView {
         // gets it (A53 for the controls). Never one that isn't inside it, unless it is drawn over it: a Switch row under
         // a dialog's tap-outside dim or a fixed Pay bar keeps the tap for the dim or the bar, as on Android. "Smaller"
         // stood for "inside" until 2026-11-24 (a dim over a settings list then closed nothing). In our slop: any does.
+        // A Text's span links are boxes too, one per line of each link's words (ZnSpanLinkBoxes): a tap on "terms" in a
+        // tappable "I agree to the terms" row goes to the link, a tap on the other words to the row.
         for box in ZnFieldFocus.boxes(at: p, in: window) where box.controller === screen {
             if inSlop || own.map({ box.ancestors.contains($0) }) == true { return nil }
             if let above = znDrawnAbove(box.view, self) {

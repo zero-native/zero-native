@@ -3,7 +3,8 @@
 // textDecorationStyle (solid, dashed, dotted: SwiftUI's own line patterns, where Android draws its own dashes), and
 // nested <Text> spans (registry 16): one style per piece, the pieces joined by U+001F (compile.ts `textChildren`),
 // static in the template or JSON in a slot when they change at runtime. A span with onPress is a link; a tap sends
-// onSpanPress with its index.
+// onSpanPress with its index. Inside a Pressable (a row "I agree to the terms"), a tap on a link's words goes to the
+// link and a tap on the other words to the Pressable, as on Android (ZnSpanLinkBoxes).
 // fontSize, lineHeight and letterSpacing may come from slots (registry 23): read here, so a change redraws this Text alone.
 // The sizes follow Dynamic Type, capped by maxFontScale, and fontFamily picks the font, also per span (registry 24,
 // ZnTextStyle.swift). A motion value shown as text (`v.format(...)`) is formatted from its value each frame.
@@ -78,8 +79,12 @@ struct ZnTextView: View {
         let maxLines = znTextLineLimit(s.maxLines)
         // Auto-fit only with numberOfLines, as Android (without a line limit there is nothing to fit to).
         let minScale = znTextMinScale(autoFit: s.adjustsFontSizeToFit, maxLines: maxLines, minimumFontScale: s.minimumFontScale)
-        var text = attributed(value, spans: spans, color: color, size: size, kern: s.letterSpacingNow(inst).map { $0 * k }, k: k)
+        let kern = s.letterSpacingNow(inst).map { $0 * k }
+        var text = attributed(value, spans: spans, color: color, size: size, kern: kern, k: k)
         let pads = znLetterSpacingEnds(&text)
+        // Span links in a Text that takes no taps itself: where their words are, so a Pressable around it leaves those
+        // taps to them (from the template, so the branch never changes).
+        let linkBoxes = s.onSpanPress != 0 && s.onPress == 0 && s.onLongPress == 0
         Text(text)
             .multilineTextAlignment(s.textAlign == Registry.TextAlign.center ? .center
                                     : s.textAlign == Registry.TextAlign.end ? .trailing : .leading)
@@ -87,6 +92,14 @@ struct ZnTextView: View {
             .minimumScaleFactor(minScale)
             .truncationMode(.tail)
             .lineSpacing(extra)
+            .background {
+                if linkBoxes {
+                    ZnSpanLinkBoxes(text: linkLayout(value, spans: spans, size: size, kern: kern, k: k),
+                                    align: s.textAlign == Registry.TextAlign.center ? .center
+                                        : s.textAlign == Registry.TextAlign.end ? .trailing : .leading,
+                                    lineSpacing: extra, maxLines: maxLines, key: ZnFieldFocus.key(inst, s.index))
+                }
+            }
             .padding(.leading, pads.lead)
             .padding(.trailing, pads.trail)
             .modifier(ZnTextSelect(on: selectable && s.onPress == 0 && s.onLongPress == 0))
@@ -134,6 +147,107 @@ struct ZnTextView: View {
             out += a
         }
         return out
+    }
+
+    /// The same text for TextKit (ZnSpanLinkBoxes): each piece's UIKit font and letter spacing, a link's characters
+    /// marked with its span index. Nil without a link.
+    private func linkLayout(_ text: String, spans: [ZnSpan]?, size: CGFloat, kern: CGFloat?, k: CGFloat) -> NSAttributedString? {
+        guard let spans, spans.contains(where: \.pressable) else { return nil }
+        let out = NSMutableAttributedString()
+        for (i, piece) in text.split(separator: "\u{1F}", omittingEmptySubsequences: false).enumerated() {
+            let sp = i < spans.count ? spans[i] : ZnSpan()
+            var attrs: [NSAttributedString.Key: Any] = [
+                .font: znUIFont(sp.fontFamily ?? s.fontFamily, size: sp.fontSize.map { max($0, 0) * k } ?? size,
+                                weight: sp.fontWeight ?? s.fontWeight, italic: sp.italic ?? s.italic),
+            ]
+            if let kern = sp.letterSpacing.map({ $0 * k }) ?? kern { attrs[.kern] = kern }
+            if sp.pressable { attrs[znSpanLinkKey] = i }
+            out.append(NSAttributedString(string: String(piece), attributes: attrs))
+        }
+        return out
+    }
+}
+
+/// Where a Text's span links are drawn, for the Pressable around it (ZnTouchControl.hitTest): an empty UIView behind
+/// the Text with one empty subview over each link's words on each line (ZnTextLinkRects.swift), each a box in
+/// ZnFieldFocus ("link:" keys), as a TextField's. A tap in one is left to the Text, whose link sends onSpanPress; a tap
+/// on the other words stays with the Pressable (its press look, onPressIn, onPress, onLongPress), as on Android, where
+/// each link takes the taps on its own lines. Outside a Pressable nothing reads them: the links work as before. Hidden
+/// under pointerEvents "none" and on a hidden tab, as the other boxes. Not in the accessibility tree: VoiceOver reads
+/// the Text's links from the Text.
+struct ZnSpanLinkBoxes: UIViewRepresentable {
+    /// ZnTextView.linkLayout's text; nil: no link now (spans from a slot can change).
+    let text: NSAttributedString?
+    let align: ZnSpanLinkAlign
+    let lineSpacing: CGFloat
+    let maxLines: Int?
+    let key: String
+
+    func makeUIView(context: Context) -> ZnSpanLinkBoxView {
+        let v = ZnSpanLinkBoxView()
+        v.isUserInteractionEnabled = false
+        v.accessibilityElementsHidden = true
+        return v
+    }
+
+    func updateUIView(_ v: ZnSpanLinkBoxView, context: Context) {
+        let env = context.environment
+        let laid = text.map { znSpanLinkParagraphs($0, align: align, rtl: env.layoutDirection == .rightToLeft, lineSpacing: lineSpacing) }
+        v.update(text: laid, maxLines: maxLines, key: key, hidden: env.znTouchOff || env.znInHiddenTab,
+                 ancestors: env.znPressAncestors)
+    }
+}
+
+/// ZnSpanLinkBoxes' view: lays the text out again when it or the Text's size changes, and keeps one box per link piece.
+final class ZnSpanLinkBoxView: UIView {
+    private var text: NSAttributedString?
+    private var maxLines: Int?
+    private var key = ""
+    private var off = false
+    private var ancestors: [ObjectIdentifier] = []
+    private var pieces: [UIView] = []
+    private var laidWidth: CGFloat = -1
+
+    func update(text: NSAttributedString?, maxLines: Int?, key: String, hidden: Bool, ancestors: [ObjectIdentifier]) {
+        let changed = text != self.text || maxLines != self.maxLines
+        let moved = key != self.key || ancestors != self.ancestors
+        self.text = text
+        self.maxLines = maxLines
+        self.key = key
+        self.ancestors = ancestors
+        if hidden != off {
+            off = hidden
+            for p in pieces { p.isHidden = hidden }
+        }
+        if changed {
+            laidWidth = -1
+            setNeedsLayout()
+        } else if moved {
+            register()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width != laidWidth else { return }
+        laidWidth = bounds.width
+        let rects = text.map { znSpanLinkRects($0, width: bounds.width, maxLines: maxLines) } ?? []
+        while pieces.count < rects.count {
+            let p = UIView()
+            p.isUserInteractionEnabled = false
+            p.accessibilityElementsHidden = true
+            p.isHidden = off
+            addSubview(p)
+            pieces.append(p)
+        }
+        while pieces.count > rects.count { pieces.removeLast().removeFromSuperview() }
+        for (p, r) in zip(pieces, rects) { p.frame = r.rect }
+        register()
+    }
+
+    /// Each piece under its own key; a piece taken away is gone from ZnFieldFocus with its view (a weak entry).
+    private func register() {
+        for (i, p) in pieces.enumerated() { ZnFieldFocus.registerBox(p, "link:\(key):\(i)", ancestors: ancestors) }
     }
 }
 
@@ -214,7 +328,7 @@ func znSpanLinks(_ ctx: ZnContext, _ s: ZnNodeSpec, _ inst: ZnInstance, fired: @
 /// (then no onPress), a scroll cancels; inside a Pressable the text's own taps win, as Android's innermost clickable.
 /// A Text whose spans are links keeps SwiftUI's taps instead (a touch view over it would take the links' taps): a tap
 /// sends onPress unless a link just fired. A Text with neither takes no taps, so a tap goes through to what is under it,
-/// as on Android.
+/// as on Android; its span links take theirs (inside a Pressable too: ZnSpanLinkBoxes).
 /// The press state is made only for a Text with a handler (in ZnTextTouch / ZnTextLinkPress): most Texts have none,
 /// and a @State's first value is built again every time the parent's body runs.
 struct ZnTextPress: ViewModifier {
