@@ -148,7 +148,7 @@ Each entry says:
 | A132 | 2026-11-29 | Touch (Android) | A turned TextField takes no taps near its drawn near edge after A114 | open |
 | A133 | 2026-11-29 | Layout (Android) | A Stack's non-absolute child gets no height from flex: 1 | held until after the ZeroBill release; open, Pavan to decide |
 | A134 | 2026-11-29 | Lists (Android) | After Newest, an inverted List's header is left partly cut | open |
-| A135 | 2026-11-29 | zn new (Android) | An app made by `bunx @zeronative/cli new`: its Android template still names a checkout | open, Windows (before 0.1.0) |
+| A135 | 2026-11-29 | zn new (Android) | An app made by `bunx @zeronative/cli new`: its Android template still names a checkout | fixed on Android 2026-11-29; the published test passes on the emulator |
 | A136 | 2026-11-29 | Gestures (shared) | A release whose spring is cut short (snapTo, a finger) still sends settle with the anchor it never got to: in the cards lab, ♥ tapped while a flicked card flies out left counts a skip and drops the like | open, Pavan to decide |
 
 ---
@@ -1371,9 +1371,9 @@ Each entry says:
 - **Check:** chat lab: scroll up, tap Newest: the header should show in full.
 
 ## A135. An app made by `bunx @zeronative/cli new`: its Android template still names a checkout (found building `zn new` from npm)
-- **Status:** open, Windows (the Android side of `bunx @zeronative/cli new`, before 0.1.0). Found 2026-11-29 by a code
+- **Status:** fixed on Android 2026-11-29 (e32e773). The template's Android files have `// <!-- zn:checkout -->` / `// <!-- zn:npm -->` blocks (`#` in gradle.properties): a published app asks for `io.github.zero-native:runtime:<version>` from Maven Central, with no includeBuild, no zeroNativeDir and no ndkVersion (it compiles no C++; Gradle then says it can't strip the libraries, which is fine: the release AAR's are stripped already). zn new no longer lets the Android host keep a checkout path (notReady is gone). `bun run tools/test-published-new.ts --android --no-ios --version 0.1.0` passes on the API 33 emulator: the app builds from a local Maven folder, installs, zn dev reaches it, and a change shows on its screen. Seen on the way: `plugins/firebase-messaging/.../Opens.kt:17` gets a Kotlin warning that a later Kotlin makes an error (a parenthesised assignment target). *(Earlier: open, Windows (the Android side of `bunx @zeronative/cli new`, before 0.1.0). Found 2026-11-29 by a code
   read while making `zn new` work from npm; nothing run on Android. Its first half, no `zn dev` on the published AAR
-  (`BuildConfig.DEBUG`), is A127, fixed by publishing the debug variant.
+  (`BuildConfig.DEBUG`), is A127, fixed by publishing the debug variant.)*
 - **Problem:** `zn new --from npm` (the default from npm) leaves `android/gradle.properties`'s
   `zeroNativeDir=__ZN_DIR_SUB__` and `settings.gradle.kts`'s `includeBuild` in, and `app/build.gradle.kts` asks for
   the runtime with no version. `zn new` prints that the Android host can't build from the published packages yet.
