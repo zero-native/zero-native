@@ -15,12 +15,17 @@
 // 7. A tap-outside dim (a Pressable drawn over the row) over a Switch row and a field: the dim takes the tap, the
 //    Switch doesn't turn and the field isn't focused (as Android: the topmost takes it).
 // 8. A Switch drawn over a tappable card (its sibling, drawn after it): the Switch takes its tap, the card doesn't fire.
+// 9. Links in a text (nested <Text onPress>): inside a tappable row, a tap on "terms" or "privacy" fires the link and
+//    not the row, a tap on the other words fires the row (as Android, where each link takes the taps on its own
+//    words); a link that wraps onto a second line takes the taps on both of its lines. Outside any Pressable (a
+//    sign-up screen's "Terms of Service & Privacy Policy"): each span opens its own link, the other words do nothing.
 // fx-log keeps the last events in order, so a test sees a second event that came with the one it waited for.
 import { Box, Checkbox, Column, Pressable, Row, Scroll, Stack, Switch, Text, TextField } from "@zeronative/ui"
 import { signal } from "@zeronative/core"
 import { c } from "./tokens"
 
 const CHIPS = Array.from({ length: 10 }, (_, i) => i)
+const LINK = "#2563EB"
 
 function FixCase(props: { title: string; children?: unknown }) {
   return (
@@ -180,6 +185,40 @@ export function TouchFixLabScreen() {
             <Switch testID="fx-over-switch" accessibilityLabel="Over the card" value={overSw()} onValueChange={(v) => { overSw.set(v); say(`over switch ${v ? "on" : "off"}`) }} />
           </Box>
         </Stack>
+      </FixCase>
+
+      <FixCase title="9. Links in a text">
+        <Pressable testID="fx-agree-row" accessibilityLabel="Agree row" onPress={() => say("agree row")} style={row}>
+          <Text testID="fx-agree-text" fontSize={14} color={c.ink}>
+            {"I agree to the "}
+            <Text color={LINK} textDecorationLine="underline" onPress={() => say("link terms")}>
+              terms
+            </Text>
+            {" and "}
+            <Text color={LINK} textDecorationLine="underline" onPress={() => say("link privacy")}>
+              privacy
+            </Text>
+          </Text>
+        </Pressable>
+        <Pressable testID="fx-wrap-row" accessibilityLabel="Wrap row" onPress={() => say("wrap row")} style={row}>
+          <Text testID="fx-wrap-text" fontSize={14} lineHeight={22} color={c.ink}>
+            {"Returns within thirty days, see "}
+            <Text color={LINK} textDecorationLine="underline" onPress={() => say("link wrap")}>
+              the whole refund and returns policy
+            </Text>
+            {" for the rest."}
+          </Text>
+        </Pressable>
+        <Text testID="fx-legal-text" fontSize={12} fontWeight={500} lineHeight={16.8} textAlign="center" color={c.muted}>
+          {"By continuing, you agree to our\n"}
+          <Text fontWeight={700} color={LINK} textDecorationLine="underline" onPress={() => say("link tos")}>
+            Terms of Service
+          </Text>
+          {"  &  "}
+          <Text fontWeight={700} color={LINK} textDecorationLine="underline" onPress={() => say("link policy")}>
+            Privacy Policy
+          </Text>
+        </Text>
       </FixCase>
       <Box style={{ height: 400 }} />
     </Scroll>
