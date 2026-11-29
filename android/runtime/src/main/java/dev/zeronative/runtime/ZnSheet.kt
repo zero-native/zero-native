@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -370,6 +372,11 @@ private fun SheetBody(
 
         val radius = (if (s.radius > 0f) s.radius else 24f).dp
         val shape = RoundedCornerShape(topStart = radius, topEnd = radius)
+        // A139: the keyboard's height above the navigation bar. The sheet is drawn that much higher (read where it is
+        // placed, so it follows the keyboard frame by frame), and never above the status bar: a field near its bottom
+        // stays above the keyboard. Its room, rests and scrim don't change (they moved a frame late, and the scrim
+        // flashed away while the keyboard opened). The sheet's window doesn't resize: it is edge to edge.
+        val keyboard = WindowInsets.ime.exclude(WindowInsets.navigationBars)
         // At least down to the screen's bottom edge: while it springs down to a new, shorter rest (content shrank) or is
         // pulled above its top, no gap shows under it.
         val surfaceH = max(boxH, screenH - sheetTop.value)
@@ -378,6 +385,7 @@ private fun SheetBody(
                 .fillMaxWidth()
                 .then(if (contentH > 0f) Modifier.height(with(density) { surfaceH.toDp() }) else Modifier.heightIn(max = with(density) { maxH.toDp() }))
                 .offset { IntOffset(0, sheetTop.value.roundToInt()) }
+                .znAboveKeyboard(keyboard, sheetTop, topInset)
                 .shadow(16.dp, shape)
                 .clip(shape)
                 .background(s.background ?: Color.White)
@@ -420,3 +428,14 @@ private fun SheetBody(
         }
     }
 }
+
+/**
+ * A139: draws the sheet [keyboard]'s height higher, never above [topInset] (where [sheetTop] puts its top). Read where
+ * it is placed, so it follows the keyboard frame by frame with no recomposition. Its own function, so the sheet's other
+ * lambdas keep the names and signatures the baseline profile lists.
+ */
+private fun Modifier.znAboveKeyboard(keyboard: WindowInsets, sheetTop: Animatable<Float, *>, topInset: Float): Modifier =
+    offset {
+        val lift = keyboard.getBottom(this).toFloat().coerceAtMost((sheetTop.value - topInset).coerceAtLeast(0f))
+        IntOffset(0, -lift.roundToInt())
+    }
