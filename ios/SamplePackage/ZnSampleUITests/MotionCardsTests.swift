@@ -57,11 +57,24 @@ final class MotionCardsTests: ZnUITestCase {
         XCTAssertEqual(counts.label, "Liked 1 · Skipped 1")
     }
 
-    /// Two quick taps on ♥: the second snapTo cuts the first short, which sends no settle, so it counts once.
+    /// Two quick taps on ♥ count once: the second snapTo cuts the first short, which sends no settle. Both presses do
+    /// arrive: with the "not when cut short" check taken out of snapTo this counts 2 (checked 2026-11-29). The next
+    /// test does the same without XCUITest's timing.
     func testTwoQuickLikesCountOnce() {
         open()
         like.doubleTap()
         waitLabel(counts, "Liked 1 · Skipped 0")
+        topCard("Filter Coffee + Dosa")
+        still(1.5)
+        XCTAssertEqual(counts.label, "Liked 1 · Skipped 0")
+    }
+
+    /// Two presses on ♥ in the same main-thread turn (ZN_A11Y_DO runs VoiceOver's activate twice in a row), so the
+    /// second snapTo surely starts while the first one flies and cuts it short: that one sends no settle, so it counts
+    /// once (A120). With the "not when cut short" check taken out of snapTo it counts 2 too (checked 2026-11-29).
+    func testTwoPressesInOneTurnCountOnce() {
+        open(["ZN_A11Y_DUMP": "3", "ZN_A11Y_DO": "activate:Like this dish|activate:Like this dish"])
+        waitLabel(counts, "Liked 1 · Skipped 0", timeout: 10)
         topCard("Filter Coffee + Dosa")
         still(1.5)
         XCTAssertEqual(counts.label, "Liked 1 · Skipped 0")
