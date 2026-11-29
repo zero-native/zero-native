@@ -133,7 +133,7 @@ Each entry says:
 | A117 | 2026-11-28 | WebSocket (Android) | After 64 open WebSockets, every fetch and every new socket waited until the app restarted (the lab's 80-socket burst showed it) | fixed on Android 2026-11-28 (84183d2, 09e7ab4); API 33 emulator: pass |
 | A118 | 2026-11-28 | Text input (Android) | Next on the last field of a screen moves focus back to the first field (wraps) instead of closing the keyboard | fixed on Android 2026-11-29 |
 | A119 | 2026-11-28 | Motion (Android) | useTilt stops for good after a rotation; leaving its screen never stops the sensor, and the old Activity stays in memory | fixed on Android 2026-11-29 |
-| A120 | 2026-11-28 | Gestures (Android) | pan.snapTo() sends no settle, so onSettle never runs: the cards lab's like / skip buttons leave the card off screen | fixed 2026-11-29 (Android checked) · iOS 2026-11-29: checked on the simulator, new UI tests MotionCardsTests and MotionDrawerTests (fail without the fix) |
+| A120 | 2026-11-28 | Gestures (Android) | pan.snapTo() sends no settle, so onSettle never runs: the cards lab's like / skip buttons leave the card off screen | fixed 2026-11-29 (Android checked) · iOS 2026-11-29: checked on the simulator, new UI tests MotionCardsTests and MotionDrawerTests (4 of the 7 fail without the fix: the buttons, two likes and both VoiceOver actions); after-edge code read only; a release cut short still settles: A136 |
 | A121 | 2026-11-28 | Sample (shared) | ImpressionsLab's clip-40 counts on a cold open, but the lab says it must never count | held until after the ZeroBill release; answered 2026-11-29: a layout difference (Pavan to decide) |
 | A122 | 2026-11-28 | OTA (Android, dev) | Reinstalling a debug APK with the same versionCode keeps a newer downloaded bundle, so the APK's own JS never runs | fixed on Android 2026-11-29 |
 | A123 | 2026-11-28 | Dev overlay (Android) | Back on a screen's dev error overlay pops the screen under it and leaves the overlay up | fixed on Android 2026-11-29 |
@@ -149,6 +149,7 @@ Each entry says:
 | A133 | 2026-11-29 | Layout (Android) | A Stack's non-absolute child gets no height from flex: 1 | held until after the ZeroBill release; open, Pavan to decide |
 | A134 | 2026-11-29 | Lists (Android) | After Newest, an inverted List's header is left partly cut | open |
 | A135 | 2026-11-29 | zn new (Android) | An app made by `bunx @zeronative/cli new`: its Android template still names a checkout | open, Windows (before 0.1.0) |
+| A136 | 2026-11-29 | Gestures (shared) | A release whose spring is cut short (snapTo, a finger) still sends settle with the anchor it never got to: in the cards lab, ♥ tapped while a flicked card flies out left counts a skip and drops the like | open, Pavan to decide |
 
 ---
 
@@ -1224,7 +1225,7 @@ Each entry says:
   ZnTilt; `dumpsys meminfo` Activities 1.
 
 ## A120. pan.snapTo() sends no settle event, so onSettle never runs (found on Android)
-- **Status:** fixed 2026-11-29 (55ff215, Android and iOS; Pavan chose (a): settle whenever a card lands, whatever moved it): every way a gesture comes to rest on an anchor sends settle: snapTo when it finished (not when cut short), the TalkBack / VoiceOver anchor action, and an after-edge release. Checked on the API 33 emulator in the cards lab: the like and skip buttons count (before: stayed 0), a fast flick counts once, a short drag goes back with no count, and two quick likes count once. · iOS 2026-11-29: checked on the simulator ("zn g2 b", iOS 26.3) with the Swift side of 55ff215, built and run on the Mac: the gestures unit suite (now also: a snapTo cut short by a finger sends no settle, the finger's release sends the one settle) and all 25 unit suites pass; new UI tests MotionCardsTests (♥ and ✕ count and bring the next card with the card back in the middle, two quick likes count once, a flick right and left count once each, a short drag counts nothing, the VoiceOver "…: right" action counts) and MotionDrawerTests (the menu button opens, the backdrop closes, the VoiceOver "Main menu: open" action sets "Drawer: Open") pass; with the three Swift files of 2eb9372 the buttons, two-likes, cards VoiceOver and drawer VoiceOver tests fail (count stays 0, drawer stays Closed). XCUITest can't run a custom accessibility action, so those two run it in the app (ZN_A11Y_DO). A snapTo cut short by a finger is checked in the unit suite only (a UI test can't touch the card in time). The gesture / motion UI classes 3 times (9 classes, 147 runs): 145 passed; the two failures were the test's 220 pt flick going back to the middle once (now 330 pt: 3 / 3) and ImageViewerTests.testZoomKeepsThePage once (3 / 3 alone after; not a snapTo path). The whole suite once: 107 passed, 1 skipped (DumpTests). *(Earlier: iOS 2026-11-28: the same on iOS (snapTo sends no `end` and no `settle`); Pavan to choose (a) or (b) below. open. Found on the API 33 emulator 2026-11-28; the 77314e5 code is the same (not from the fixes))*
+- **Status:** fixed 2026-11-29 (55ff215, Android and iOS; Pavan chose (a): settle whenever a card lands, whatever moved it): every way a gesture comes to rest on an anchor sends settle: snapTo when it finished (not when cut short), the TalkBack / VoiceOver anchor action, and an after-edge release. Checked on the API 33 emulator in the cards lab: the like and skip buttons count (before: stayed 0), a fast flick counts once, a short drag goes back with no count, and two quick likes count once. · iOS 2026-11-29: checked on the simulator ("zn g2 b", iOS 26.3) with the Swift side of 55ff215, built and run on the Mac: the gestures unit suite (now also: a snapTo cut short by a finger sends no settle, the finger's release sends the one settle) and all 25 unit suites pass; new UI tests MotionCardsTests (♥ and ✕ count and bring the next card with the card back in the middle, two quick likes count once, a flick right and left count once each, a short drag counts nothing, the VoiceOver "…: right" action counts) and MotionDrawerTests (the menu button opens, the backdrop closes, the VoiceOver "Main menu: open" action sets "Drawer: Open") pass; with the three Swift files of 2eb9372 the buttons, two-likes, cards VoiceOver and drawer VoiceOver tests fail (count stays 0, drawer stays Closed). XCUITest can't run a custom accessibility action, so those two run it in the app (ZN_A11Y_DO). A snapTo cut short by a finger is checked in the unit suite only (a UI test can't touch the card in time). The gesture / motion UI classes 3 times (9 classes, 147 runs): 145 passed; the two failures were the test's 220 pt flick going back to the middle once (now 330 pt: 3 / 3) and ImageViewerTests.testZoomKeepsThePage once (3 / 3 alone after; not a snapTo path). The whole suite once: 107 passed, 1 skipped (DumpTests). After review: the two-likes tests do test the cut short snapTo: with snapTo's "not when cut short" check taken out, both count 2 (a double tap, and a new test that presses ♥ twice in one main-thread turn by ZN_A11Y_DO); a new unit case: snapTo with nothing to move settles once. The after-edge release (ZnGestureHub.swift `release`): code read only, not run (no lab shows its onSettle: MotionFeedLab and MotionScreensLab have none, and ModalDragTests is the nav host's dismiss drag, not after-edge). A release whose spring is cut short (by snapTo or a finger) still sends settle with the anchor it never got to, on both platforms: A136. *(Earlier: iOS 2026-11-28: the same on iOS (snapTo sends no `end` and no `settle`); Pavan to choose (a) or (b) below. open. Found on the API 33 emulator 2026-11-28; the 77314e5 code is the same (not from the fixes))*
 - **Problem:** MotionCardsLab's like and skip buttons call `snapTo('right' / 'left')`. The card flies off, but no
   `settle` event comes, so onSettle (which counts and brings the next card) never runs: Liked / Skipped stay 0 and more
   taps do nothing until a restart. A flick that ends on the same anchor does send settle.
@@ -1381,3 +1382,28 @@ Each entry says:
   no `includeBuild` or `zeroNativeDir` in npm mode, and `io.github.zero-native:runtime:__ZN_VERSION__`.
 - **Check:** `bun test tools/test/zn-new.test.ts` (its Android npm test turns on by itself), then
   `bun run tools/test-published-new.ts --android --no-ios`, then `bun run dev` reaches the app's debug build.
+
+## A136. A release whose spring is cut short still sends settle, with the anchor it never got to (found in review, iOS; Android the same by the code)
+- **Status:** open, Pavan to decide (2026-11-29, from the review of A120's iOS check; iOS not changed).
+- **Problem:** after a finger's release (also the TalkBack / VoiceOver anchor action and an after-edge release) the
+  pan springs to an anchor, and when the spring ends, "settle" goes to JS with that anchor. It goes also when something
+  cut the spring short: snapTo (it interrupts the values), a finger that grabs the node, a JS command that interrupts.
+  So onSettle hears of an anchor the node never got to. A120 made snapTo skip its settle when cut short, but the release
+  path has no such rule. iOS: ZnGesture.swift `settle` (`finished` calls `done` whatever `allOk` is, and
+  ZnMotionEngine's `interrupt()` ends the run with false, which still calls back). Android: ZnGesture.kt `settle`
+  (`done?.invoke(t?.id)` after the jobs, cancelled or not).
+- **Why it matters:** seen on the iOS simulator ("zn g2 b", a probe UI test run 3 times, not committed): in the cards
+  lab, flick the card left and tap ♥ about 0.4 s later, while it still flies: the counts end "Liked 0 · Skipped 1".
+  The cut-short release's settle "left" counts a skip, and the lab's `pan.x.set(0)` in onSettle then cuts the ♥'s
+  snapTo short, so it sends no settle: the like is lost. With a 2 s wait before ♥: "Liked 1 · Skipped 1". A finger that
+  grabs a card flying out also gets a skip counted while it holds the card. motion.ts's onSettle doc says "not one cut
+  short" for snapTo only.
+- **Options:** (a) on both platforms, settle only when the spring got there (no value cut short), for the release, the
+  accessibility action and the after-edge release, the same rule as A120's snapTo: what cut it short sends its own
+  settle (snapTo once there, the finger at its next release). In the case above that would give "Liked 1 · Skipped 0" (the
+  card went right). (b) keep it, and document that a release cut short still settles with the anchor it was going to.
+  Recommendation: (a).
+- **Check:** the iOS gestures unit suite has the two cases as they are now (ids 1250 and 1260, "A136 now"): a flick
+  then snapTo gives end, settle "end", settle "start"; a flick then a grab gives settle "end" at the grab. With (a) the
+  first becomes end, settle "start", and the grab sends no settle until its own release. On Android: the same cases in
+  the motion tests, and the cards lab on the emulator: flick left, tap ♥ at once, read the counts.
