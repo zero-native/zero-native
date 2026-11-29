@@ -37,6 +37,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material.ripple.createRippleModifierNode
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
@@ -333,7 +340,7 @@ internal class ZnTurnedShape(
  * clip too (dynamicChain), so it stops them only where it is drawn. Limit: a turned Pressable's hitSlop is still
  * measured on its unturned box (WithHitSlop sits outside the chain).
  */
-internal fun Modifier.znTurnClip(layer: ZnLayer, origin: TransformOrigin): Modifier = graphicsLayer {
+internal fun Modifier.znTurnClip(layer: ZnLayer, origin: TransformOrigin, focusTap: Boolean = false): Modifier = graphicsLayer {
     val rx = layer.rotateX()
     val ry = layer.rotateY()
     if (rx == 0f && ry == 0f) {
@@ -344,6 +351,29 @@ internal fun Modifier.znTurnClip(layer: ZnLayer, origin: TransformOrigin): Modif
             rx, ry, layer.cameraDistance(), layer.rotate(), layer.scaleX(), layer.scaleY(),
             layer.translateX(), layer.translateY(), origin,
         )
+    }
+}.then(if (focusTap) Modifier.znTurnedFieldTap() else Modifier)
+
+/**
+ * A132: a turned TextField (only it: [znTurnClip]'s focusTap) takes a tap anywhere it is drawn. Compose maps a tap into
+ * the turned layer with the wrong inverse (A114), so on the field's near side a strip of the drawn field (about 52 px
+ * at rotateY 20) never reached the field. This sits in the clip layer, outside the turn, whose hit area is the drawn
+ * shape: a tap the field didn't take (its down not consumed, no move past the touch slop) focuses the field. A tap the
+ * field takes itself (its cursor placement) goes on as before.
+ */
+private fun Modifier.znTurnedFieldTap(): Modifier = composed {
+    val field = remember { FocusRequester() }
+    focusRequester(field).pointerInput(Unit) {
+        awaitEachGesture {
+            // Consumed: the field took the down itself, so the tap is its own.
+            val down = awaitFirstDown(requireUnconsumed = true)
+            // Null: it moved out of the field, or something took it.
+            val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+            // A drag (a scroll that started on the field) isn't a tap.
+            if ((up.position - down.position).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
+            up.consume()
+            field.requestFocus()
+        }
     }
 }
 

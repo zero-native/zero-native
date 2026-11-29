@@ -540,6 +540,9 @@ class ZnNodeSpec internal constructor(
      */
     val turnClip = (rotateX != 0f || rotateY != 0f || rotateXSlot != NONE || rotateYSlot != NONE ||
         enter?.turns == true || exit?.turns == true) && elevation == 0f && blurRadius == 0f && blurRadiusSlot == NONE
+    /** A132: a turned TextField that takes touches: its clip layer focuses it on a tap the field itself missed. */
+    val turnFieldTap = turnClip && type == Registry.Component.TEXT_FIELD && pointerEventsSlot < 0 &&
+        pointerEvents != Registry.PointerEvents.NONE && pointerEvents != Registry.PointerEvents.BOX_NONE
     val hasTransformSlots = scaleSlot != NONE || scaleXSlot != NONE || scaleYSlot != NONE || translateXSlot != NONE ||
         translateYSlot != NONE || rotateSlot != NONE || rotateXSlot != NONE || rotateYSlot != NONE ||
         cameraDistanceSlot != NONE || blurRadiusSlot != NONE
@@ -806,7 +809,7 @@ class ZnNodeSpec internal constructor(
             // the node is not turned (a flip preset at rest), so it then draws and takes taps as any other node.
             // Limit: while turned, children drawn outside the node's box are cut off at its drawn edge. Its lambda lives
             // in znTurnClip, not here: a new lambda here renames buildChain's lambda classes the baseline profile lists.
-            if (turnClip) m = m.znTurnClip(layer, origin)
+            if (turnClip) m = m.znTurnClip(layer, origin, turnFieldTap)
             m = m.graphicsLayer {
                 this.alpha = layer.alpha()
                 this.scaleX = layer.scaleX()
