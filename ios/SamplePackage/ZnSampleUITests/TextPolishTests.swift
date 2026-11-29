@@ -102,26 +102,15 @@ final class TextPolishTests: ZnUITestCase {
         XCTAssertTrue(focused(id("tp-jump-g")), "G has no keyboard focus")
     }
 
-    /// Multiline fields capped by maxHeight where ZeroBill has them: the chat composer (flex 1 in a Row aligned to the
-    /// bottom, maxHeight 120, 11 pt padding), List rows (maxHeight 70, 8 pt padding) and a Modal's review box (maxHeight
-    /// 112, 12 pt padding, the line under it stays under it).
+    /// Multiline fields capped by maxHeight where ZeroBill has them: List rows (maxHeight 70, 8 pt padding), a Modal's
+    /// review box (maxHeight 112, 12 pt padding, the line under it stays under it) and the chat composer (flex 1 in a
+    /// Row aligned to the bottom, maxHeight 120, 11 pt padding), which grows and stays above the keyboard with Send.
+    /// The composer last: on iOS 17 SwiftUI's Scroll takes no keyboard inset, so with the keyboard up the Scroll can't
+    /// bring up what lies near its end (the List notes, the review button), a known iOS 17 gap
+    /// (ComposerTests.testGrowsAtTheEndOfAScroll). Its "didn't grow (59 pt)" there was the composer under the keyboard:
+    /// XCUITest reads a text view's frame cut at the keyboard.
     func testMultilineCapsInComposerRowsAndModal() {
         open()
-        let chat = reveal(id("tp-chat"), hittable: false)
-        chat.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "no keyboard")
-        type(chat, "a\nb\nc\nd\ne\nf\ng")
-        eventually("the composer has \"g\"") { (chat.value as? String)?.hasSuffix("g") == true }
-        XCTAssertLessThanOrEqual(chat.frame.height, 98.5, "the composer's text view is \(chat.frame.height) pt tall")
-        XCTAssertGreaterThan(chat.frame.height, 80, "the composer didn't grow (\(chat.frame.height) pt)")
-        // The composer stops at 120 pt (its cap), so its Row is 120 + 2 × 8 pt, and Send stays at the Row's bottom
-        // (alignItems flex-end). Read from the Row: a scrolling text view's frame reads a few points off to XCUITest
-        // (93.7 or 98 tall, 2026-11-24; the screenshot shows 98).
-        RunLoop.current.run(until: Date().addingTimeInterval(1))
-        let rowBox = id("tp-chat-row"), send = id("tp-chat-send")
-        XCTAssertEqual(rowBox.frame.height, 136, accuracy: 1.5, "the composer's Row is \(rowBox.frame.height) pt tall")
-        XCTAssertEqual(send.frame.maxY, rowBox.frame.maxY - 8, accuracy: 1.5, "Send isn't at the Row's bottom (row \(rowBox.frame), send \(send.frame))")
-
         let notes = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", "tp-row-note"))
         reveal(id("tp-under-list-notes"), hittable: false)
         XCTAssertGreaterThanOrEqual(notes.count, 1)
@@ -137,6 +126,27 @@ final class TextPolishTests: ZnUITestCase {
         eventually("the review has \"6\"") { (review.value as? String)?.hasSuffix("6") == true }
         XCTAssertLessThanOrEqual(review.frame.height, 88.5, "the review box's text view is \(review.frame.height) pt tall")
         XCTAssertGreaterThanOrEqual(id("tp-under-review").frame.minY, review.frame.maxY, "the line under the review box is under its text")
+        id("tp-close-review").tap()
+        eventually("the review box closes") { !review.exists }
+        eventually("the keyboard closes with the review box") { !self.app.keyboards.firstMatch.exists }
+
+        let chat = reveal(id("tp-chat"), hittable: false)
+        chat.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "no keyboard")
+        type(chat, "a\nb\nc\nd\ne\nf\ng")
+        eventually("the composer has \"g\"") { (chat.value as? String)?.hasSuffix("g") == true }
+        XCTAssertLessThanOrEqual(chat.frame.height, 98.5, "the composer's text view is \(chat.frame.height) pt tall")
+        XCTAssertGreaterThan(chat.frame.height, 80, "the composer didn't grow (\(chat.frame.height) pt)")
+        // The composer stops at 120 pt (its cap), so its Row is 120 + 2 × 8 pt, and Send stays at the Row's bottom
+        // (alignItems flex-end). Read from the Row: a scrolling text view's frame reads a few points off to XCUITest
+        // (93.7 or 98 tall, 2026-11-24; the screenshot shows 98).
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        let rowBox = id("tp-chat-row"), send = id("tp-chat-send")
+        XCTAssertEqual(rowBox.frame.height, 136, accuracy: 1.5, "the composer's Row is \(rowBox.frame.height) pt tall")
+        XCTAssertEqual(send.frame.maxY, rowBox.frame.maxY - 8, accuracy: 1.5, "Send isn't at the Row's bottom (row \(rowBox.frame), send \(send.frame))")
+        XCTAssertLessThanOrEqual(send.frame.maxY, keyboard.frame.minY + 1, "Send is under the keyboard (to \(send.frame.maxY), keyboard from \(keyboard.frame.minY))")
+        XCTAssertLessThanOrEqual(chat.frame.maxY, keyboard.frame.minY + 0.5, "the composer's last line is under the keyboard")
     }
 
     /// A field on a hidden tab, or scrolled out of its Scroll, doesn't take the taps of a bigger Pressable drawn
