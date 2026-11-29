@@ -48,15 +48,13 @@ The first release. Pre-1.0: APIs can still change.
   code and reason, and the messages sent with it are dropped. A socket that is already open is not affected. Turn a
   bad token away in the handshake (HTTP 401) instead. 0.1.0 keeps `URLSessionWebSocketTask`.
   [fetch.md §8](docs/fetch.md#8-websocket-shares-the-fetch-client).
-- **`zn new` needs a zero-native checkout.** From npm, `zn new`, `zn ota` and `zn server` stop and say so. The app
-  `zn new` makes builds against that checkout (linked packages, a Gradle composite build, a local Swift package or
-  CMake). [tools/README.md](tools/README.md).
-- **iOS: some things are checked on the simulator only**, not yet on an iPhone: a real background launch, secure
-  screens under a real screenshot or recording, an OTA rollback, and motion cost on a 120 Hz screen.
+- **`zn ota` and `zn server` need a zero-native checkout.** From npm they stop and say so; `bunx @zeronative/cli new`
+  works from npm. [tools/README.md](tools/README.md).
+- **iOS: a field at the very end of a `<Scroll>`** (nothing under it) can stay under the keyboard on iOS 17 and on
+  an iPhone with iOS 18.7, because the Scroll can't scroll past its end. Put some room under such a field, or pin it
+  under a List. To fix in 0.1.1.
+  [Platform differences](docs/guides/platform-differences.md).
+- **iOS: checked on the simulator only**, not yet on an iPhone: secure screens under a real screenshot or recording,
+  and motion cost on a 120 Hz screen. A real background launch, an OTA rollback and a 200 MB upload passed on an
+  iPhone 11 on 2026-11-29.
   [Platform differences §3](docs/guides/platform-differences.md#before-you-ship-to-ios-the-ones-that-matter-most).
-- **Android: a `Switch` or `Checkbox` inside a `Pressable`** fires both the control and the row (A53). On iOS the
-  control wins.
-- **Android: `numberOfLines={0}`** is passed to Compose, which refuses it (A105). Leave `numberOfLines` out for no
-  limit.
-- **Android: `accessibilityHidesBelow`** is ignored, so TalkBack still reaches the screens under a see-through
-  screen (A100).

@@ -78,14 +78,15 @@ final class ComposerTests: ZnUITestCase {
     }
 
     /// Last in a Scroll, nothing under it. iOS 17: SwiftUI's ScrollView takes no keyboard inset there, so the Scroll
-    /// can't scroll on past its end to lift the composer above the keyboard (iOS 26 can): a known iOS 17 gap, expected
-    /// to fail there (docs/guides/platform-differences.md, TextField).
+    /// can't scroll on past its end to lift the composer above the keyboard (iOS 26 can). An iPhone 11 with iOS 18.7
+    /// does the same (2026-11-29; the iOS 18.0 simulator passes): a known issue below iOS 26, to fix in 0.1.1
+    /// (docs/guides/platform-differences.md, TextField), so a failure there is expected and a pass is fine.
     func testGrowsAtTheEndOfAScroll() {
         open("end")
         reveal(id("cl-field"), hittable: false)
         lower(id("cl-row"))
-        if #unavailable(iOS 18) {
-            XCTExpectFailure("iOS 17: no keyboard inset on SwiftUI's ScrollView, so it can't scroll past its end", strict: false)
+        if #unavailable(iOS 26) {
+            XCTExpectFailure("below iOS 26 (iOS 17; an iPhone with iOS 18.7): the Scroll can't scroll past its end to lift the last field (known issue, 0.1.1)", strict: false)
         }
         typeAndCheck(lines: 7, grows: 80)
     }

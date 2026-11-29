@@ -130,10 +130,12 @@ marked **gap**.
     multiline field grows a line as the user types (a chat composer): its last line, its bottom and a Send button
     beside it stay in view, in a Scroll and in a List row, as Android keeps the cursor in view. A field taller than what
     shows keeps the cursor's line and the rest of the field under it in view. In a Sheet, a Modal or a row pinned
-    under a List the screen itself moves up with the keyboard and the field grows upwards. iOS 17 only: SwiftUI's
-    Scroll takes no keyboard inset there, so a field (or a button) near the very end of a Scroll can only come up as
-    far as the content scrolls and may stay under the keyboard; on iOS 26 the Scroll scrolls on past its end (iOS 18
-    not checked).
+    under a List the screen itself moves up with the keyboard and the field grows upwards. Known issue (to fix in
+    0.1.1): a field (or a button) at the very end of a Scroll, with nothing under it, can only come up as far as the
+    content scrolls and may stay under the keyboard, on iOS 17 (SwiftUI's Scroll takes no keyboard inset there) and
+    on an iPhone 11 with iOS 18.7 (seen 2026-11-29); on iOS 26 and the iOS 18.0 simulator the Scroll scrolls on past
+    its end. Until then, put some room under such a field (a bottom padding as tall as the keyboard), or pin the
+    field under a List.
   - `returnKeyType="next"` moves focus to the next field in reading order and keeps the keyboard up, as on Android.
     Reading order runs right to left in right-to-left layouts. In a List, the List's own next rows come first,
     including rows below its edge. On the last field of a screen, a Modal or a Sheet it closes the keyboard and blurs
