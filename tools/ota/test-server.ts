@@ -3,6 +3,8 @@
 //
 //   bun run tools/ota/test-server.ts                      start it (port 8796, data in /tmp/zn-ota-test); keep it running
 //   bun run tools/ota/test-server.ts release --mark two   build the sample with that mark, upload it, point staging at it
+//   bun run tools/ota/test-server.ts release --mark bad --throw   a bad release: its JS throws before the sample starts,
+//                                                         so the phone blocks it and rolls back to its last good bundle
 //
 // Options: --port N (default 8796), --dir <folder> (default /tmp/zn-ota-test; the key pair, the server's data and the
 // token stay there; delete the folder to start over).
@@ -31,7 +33,7 @@ import { generateKeys, keyId } from "./signing"
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
-  options: { port: { type: "string" }, dir: { type: "string" }, mark: { type: "string" } },
+  options: { port: { type: "string" }, dir: { type: "string" }, mark: { type: "string" }, throw: { type: "boolean" } },
 })
 const repo = resolve(import.meta.dir, "../..")
 const port = Number(a.port ?? 8796)
@@ -66,13 +68,19 @@ function updates(...args: string[]): string {
   return out
 }
 
-/** The app folder the release builds: its entry runs the sample's main.ts and logs the mark; the sample's own assets. */
-function writeApp(mark: string) {
+/** The app folder the release builds: its entry runs the sample's main.ts and logs the mark; the sample's own assets.
+ *  [fails]: the entry first imports a module that throws, so the sample never starts (a bad bundle, for a rollback). */
+function writeApp(mark: string, fails = false) {
   mkdirSync(join(appDir, "src"), { recursive: true })
   rmSync(join(appDir, "assets"), { recursive: true, force: true })
   cpSync(join(repo, "examples/sample/assets"), join(appDir, "assets"), { recursive: true })
+  // Imports run in order, so the throwing one stops the bundle before the sample's main.ts runs.
+  const failFile = join(appDir, "src/fail.ts")
+  if (fails) writeFileSync(failFile, `throw new Error(${JSON.stringify(`ota-test mark ${mark}: this bundle throws at start`)})\n`)
+  else rmSync(failFile, { force: true })
   writeFileSync(join(appDir, "src/main.ts"), [
     "// Made by tools/ota/test-server.ts: the sample, plus a line that makes each test release a new bundle.",
+    ...(fails ? [`import "./fail"`] : []),
     `import ${JSON.stringify(join(repo, "examples/sample/src/main.ts"))}`,
     `console.info(${JSON.stringify(`ota-test mark ${mark}`)})`,
     "",
@@ -130,7 +138,7 @@ async function serve() {
 function release() {
   if (!existsSync(files.token)) fail(`no test server data in ${dir}: start it first (bun run tools/ota/test-server.ts)`)
   const mark = a.mark ?? fail("--mark <text>: what this release logs at start (ota-test mark <text>)")
-  writeApp(mark)
+  writeApp(mark, a.throw === true)
   const out = updates("release")
   const serial = /uploaded #(\d+)/.exec(out)?.[1] ?? /same bytes as #(\d+)/.exec(out)?.[1]
   if (!serial) fail(`no bundle number in:\n${out}`)
