@@ -431,7 +431,7 @@ do {  // A120: snapTo with nothing to move (the anchor has no point on the pan's
     check("nothing to move: one settle", events(1240), ["settle"])
 }
 
-// A135 (open, Pavan to decide; Android's ZnGesture.kt does the same): a release's spring cut short still sends its
+// A136 (open, Pavan to decide; Android's ZnGesture.kt does the same): a release's spring cut short still sends its
 // settle, with the anchor it never got to, as A120's snapTo cut short does not. These two cases say what happens now.
 do {  // a flick to "end", then snapTo("start") while it flies: the release's settle "end", then snapTo's "start"
     let g = gesture(1250, #"{"kind":"pan","axis":"x","values":{"x":1251,"y":1252},"anchors":[{"id":"start","x":0},{"id":"end","x":"100%"}],"ev":["end","settle"]}"#)
@@ -447,8 +447,8 @@ do {  // a flick to "end", then snapTo("start") while it flies: the release's se
     clock.run(240)
     check("snapTo finished", answer?["finished"] as? Bool, true)
     near("at start", g.x!.value, 0, 0.01)
-    check("A135 now: the cut-short release's settle, then snapTo's", settles(1250), ["end", "start"])
-    check("A135 now: end, then two settles", events(1250), ["end", "settle", "settle"])
+    check("A136 now: the cut-short release's settle, then snapTo's", settles(1250), ["end", "start"])
+    check("A136 now: end, then two settles", events(1250), ["end", "settle", "settle"])
 }
 
 do {  // a flick to "end", then a finger grabs it while it flies: the release's settle "end" at the grab
@@ -463,8 +463,8 @@ do {  // a flick to "end", then a finger grabs it while it flies: the release's 
     h.move(-12, 0, steps: 2)  // past the slop: the finger has it
     clock.run(60)
     truth("held short of end", g.x!.value < 319)
-    check("A135 now: the grab sends the cut-short release's settle", settles(1260), ["end"])
-    check("A135 now: end, settle", events(1260), ["end", "settle"])
+    check("A136 now: the grab sends the cut-short release's settle", settles(1260), ["end"])
+    check("A136 now: end, settle", events(1260), ["end", "settle"])
     h.move(-300, 0, steps: 4)
     h.up(after: 200)
     clock.run(240)
