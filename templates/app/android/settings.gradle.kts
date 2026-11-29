@@ -1,6 +1,11 @@
-// The Android host. zero-native isn't published yet, so it comes from a local folder as a composite build
-// (zeroNativeDir in gradle.properties). When it is published, the includeBuild block goes away and the app gives a
-// version: it already asks for "io.github.zero-native:runtime" (Maven Central's name, docs/publishing-plan.md §2.2).
+// <!-- zn:checkout -->
+// The Android host. zero-native comes from a local checkout as a composite build (zeroNativeDir in
+// gradle.properties): the runtime and plugins are built from its source, so a change there shows up at once.
+// <!-- /zn:checkout -->
+// <!-- zn:npm -->
+// The Android host. zero-native's runtime and plugins come from Maven Central as io.github.zero-native:<name>, at the
+// same version as the @zeronative/* packages in package.json (app/build.gradle.kts names it).
+// <!-- /zn:npm -->
 pluginManagement {
     repositories {
         google()
@@ -18,6 +23,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "__APP_NAME__"
 
+// <!-- zn:checkout -->
 val zeroNativeDir = providers.gradleProperty("zeroNativeDir").get()
 includeBuild("$zeroNativeDir/android") {
     dependencySubstitution {
@@ -26,6 +32,7 @@ includeBuild("$zeroNativeDir/android") {
         // substitute(module("io.github.zero-native:plugin-location")).using(project(":plugin-location"))
     }
 }
+// <!-- /zn:checkout -->
 
 include(":app")
 // A plugin of the app's own (docs/plugins.md):

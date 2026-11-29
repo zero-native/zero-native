@@ -7,7 +7,14 @@ plugins {
 android {
     namespace = "__APP_ID__"
     compileSdk = 37
+// <!-- zn:checkout -->
+    // The NDK zero-native's runtime is built with (the composite build compiles its C++).
     ndkVersion = "30.0.16248370"
+// <!-- /zn:checkout -->
+// <!-- zn:npm -->
+    // No ndkVersion: the app compiles no C++. Without that NDK, a build says "Unable to strip the following
+    // libraries, packaging them as they are". That is fine: zero-native's release libraries come stripped already.
+// <!-- /zn:npm -->
 
     defaultConfig {
         applicationId = "__APP_ID__"
@@ -22,6 +29,9 @@ android {
     }
 
     buildTypes {
+        // zero-native's runtime and plugins come as a debug and a release variant, and Gradle picks the one with the
+        // build type's name. A build type of your own (a "staging" one) must say which to use, or Gradle finds no
+        // matching variant: create("staging") { initWith(getByName("debug")); matchingFallbacks += listOf("debug") }
         // Debug also packs x86_64, so the app runs on an emulator. Release stays arm64-only (docs/guide-notes.md §34).
         debug {
             ndk {
@@ -60,8 +70,16 @@ android {
 }
 
 dependencies {
+// <!-- zn:checkout -->
     implementation("io.github.zero-native:runtime")
     // An official plugin (also in settings.gradle.kts and package.json): implementation("io.github.zero-native:plugin-location")
+// <!-- /zn:checkout -->
+// <!-- zn:npm -->
+    // The same version as the @zeronative/* packages in package.json (zn build checks that they match).
+    implementation("io.github.zero-native:runtime:__ZN_VERSION__")
+    // An official plugin, at the same version, with its JS package (bun add --exact @zeronative/location@__ZN_VERSION__):
+    // implementation("io.github.zero-native:plugin-location:__ZN_VERSION__")
+// <!-- /zn:npm -->
 
     val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
     implementation(composeBom)

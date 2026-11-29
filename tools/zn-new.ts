@@ -81,11 +81,6 @@ export interface NewApp {
   packageUrl?: string
   ios: IosHost
   from: From
-  /**
-   * Files that still name a checkout in a published app, because their template has no `zn:npm` blocks yet. Only the
-   * Android host's files may be here (its template is done on the Android side); any other file is refused.
-   */
-  notReady: string[]
 }
 
 // A block marker line: spaces or tabs, then maybe a `//` or `#` comment start. A block's body never holds a marker of
@@ -215,7 +210,6 @@ export function newApp(dirArg: string, opts: NewAppOptions = {}): NewApp {
   collect(template, "")
   if (ios === "packages") collect(packagesTemplate, "")
 
-  const notReady: string[] = []
   const wrong = from === "npm" ? /__ZN_DIR(_SUB)?__/ : /__ZN_(VERSION|PACKAGE_URL)__/
   for (const f of out) {
     // A marker left over is one the block rules didn't match (text after it, or a block not closed).
@@ -223,8 +217,7 @@ export function newApp(dirArg: string, opts: NewAppOptions = {}): NewApp {
     if (marker) throw new Error(`the template's ${f.file} has "${marker[0].trim()}" left: a block marker is a whole line of its own, and each block is closed`)
     const hit = f.text?.match(wrong)
     if (!hit) continue
-    if (from === "npm" && f.file.startsWith("android/")) notReady.push(f.file)
-    else throw new Error(`the template's ${f.file} has ${hit[0]} outside a <!-- zn:${from === "npm" ? "checkout" : "npm"} --> block`)
+    throw new Error(`the template's ${f.file} has ${hit[0]} outside a <!-- zn:${from === "npm" ? "checkout" : "npm"} --> block`)
   }
 
   mkdirSync(dir, { recursive: true })
@@ -236,7 +229,7 @@ export function newApp(dirArg: string, opts: NewAppOptions = {}): NewApp {
     else writeFileSync(dst, f.text!)
     chmodSync(dst, f.mode) // gradlew stays executable (tools/pack.ts packs it as 0755)
   }
-  return { dir, name, id, znDir: paths?.znDir, version, packageUrl, ios, from, notReady }
+  return { dir, name, id, znDir: paths?.znDir, version, packageUrl, ios, from }
 }
 
 if (import.meta.main) {
@@ -264,9 +257,6 @@ if (import.meta.main) {
   const shown = positionals[0]!
   console.log(`zn new: made ${app.name} (${app.id}) in ${shown}, using ${app.from === "npm" ? `zero-native ${app.version}` : `zero-native at ${app.znDir}`}`)
   if (app.packageUrl && app.packageUrl !== PACKAGE_URL) console.log(`(the Xcode project names zero-native at ${app.packageUrl}, from ZN_TEST_SWIFT_PACKAGE_URL: for a test only)`)
-  if (app.notReady.length) {
-    console.log(`\nThe Android host can't build from the published packages yet: ${app.notReady.join(", ")} still names a zero-native checkout. iOS can.`)
-  }
   if (app.from === "checkout" && !existsSync(join(root, "node_modules"))) console.log(`\nzero-native has no node_modules yet. Once, in ${root}:\n  bun install`)
   console.log(`
 Next:

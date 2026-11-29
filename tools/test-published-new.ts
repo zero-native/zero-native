@@ -8,7 +8,9 @@
 // --device:  the iOS simulator to run the app on, by name (booted here if it isn't, and shut down again after).
 // --version: the version to test as (default 0.1.0). Never 0.0.0: zn new refuses it.
 // --android: also the Android half (Windows): publishes the runtime and plugins to a Maven folder in the work folder
-//            and builds the app's debug APK against it. Off by default.
+//            and builds the app's debug APK against it, installs it on the emulator or phone adb lists
+//            (ANDROID_SERIAL when there are several), checks zn dev reaches it and a change gets there, and
+//            uninstalls it. Off by default.
 // --no-ios:  skip the simulator half (for --android on a computer without Xcode).
 // --keep:    keep the work folder (it is kept anyway when a step fails).
 // ZN_BUILD_LOCK=<file>: run each Xcode build under `lockf -k <file>` (several sessions sharing one Mac).
@@ -277,7 +279,58 @@ try {
 }
 `)
     run([gradlew(join(app, "android")), ":app:assembleDebug", "--init-script", init], { cwd: join(app, "android"), env })
-    // Still to add (Windows): install on a phone or emulator, `bun run dev` reaches it, as the iOS half below.
+
+    // The debug APK on an emulator or phone (ANDROID_SERIAL picks one when adb lists several), then zn dev reaches it
+    // and a change shows up, as the iOS half below. `bun run android` isn't used: its installDebug can't be given the
+    // init script above, and 0.1.0 isn't on Maven Central yet.
+    step("Android: install the debug APK, zn dev reaches it, a change gets there")
+    const serials = run(["adb", "devices"], { cwd: work }).split("\n").slice(1).map((l) => l.trim().split(/\s+/)).filter((p) => p[1] === "device").map((p) => p[0]!)
+    const serial = process.env.ANDROID_SERIAL ?? (serials.length === 1 ? serials[0] : undefined)
+    if (!serial) throw new Error(`Android: ${serials.length ? `several devices (${serials.join(", ")}): set ANDROID_SERIAL` : "no emulator or phone on adb: start one"}`)
+    const adb = (...args: string[]) => ["adb", "-s", serial, ...args]
+    const appId = readFileSync(join(app, "android/app/build.gradle.kts"), "utf8").match(/applicationId = "([^"]+)"/)?.[1]
+    if (!appId) throw new Error("no applicationId in android/app/build.gradle.kts")
+    run(adb("install", "-r", join(app, "android/app/build/outputs/apk/debug/app-debug.apk")), { cwd: work })
+    // The text on screen now, read with uiautomator (which app is in front, and whether the change got there).
+    const screenText = () => {
+      Bun.spawnSync(adb("shell", "uiautomator", "dump", "/sdcard/zn-published-test.xml"))
+      return new TextDecoder().decode(Bun.spawnSync(adb("exec-out", "cat", "/sdcard/zn-published-test.xml")).stdout)
+    }
+    const waitForText = async (text: string, seconds: number, what: string) => {
+      for (let i = 0; i < seconds / 2; i++) {
+        if (screenText().includes(text)) return
+        await Bun.sleep(2000)
+      }
+      throw new Error(`no ${what} on the Android screen after ${seconds} s`)
+    }
+    const homeA = join(app, "app/src/HomeScreen.tsx")
+    const homeText = readFileSync(homeA, "utf8")
+    // The app only knows port 8082; adb reverse sends it to this zn dev's own port (another zn dev may have 8082).
+    const androidPort = await freePort()
+    const devA = start(["bun", "run", "dev"], app, { ...env, ZN_DEV_PORT: String(androidPort), ZN_DEV_ADB: "0" }, "zn dev")
+    try {
+      await waitFor(devA.lines, (l) => l.includes("built in"), 120, "first zn dev build")
+      run(adb("reverse", "tcp:8082", `tcp:${androidPort}`), { cwd: work })
+      // Started from the launcher's intent, as a tap on the icon does. (Never am force-stop: on MediaTek phones it puts
+      // the app on DuraSpeed's suppress list. The app is uninstalled at the end instead.)
+      run(adb("shell", "monkey", "-p", appId, "-c", "android.intent.category.LAUNCHER", "1"), { cwd: work })
+      await waitFor(devA.lines, (l) => l.startsWith("phone connected:"), 120, "the Android app connected in zn dev")
+      await waitForText("Edit app/src/HomeScreen.tsx", 30, "the new app's home screen")
+      writeFileSync(join(work, "android-1-started.png"), Bun.spawnSync(adb("exec-out", "screencap", "-p")).stdout)
+      const fromA = devA.lines.length
+      writeFileSync(homeA, homeText.replace("Edit app/src/HomeScreen.tsx, then build again.", "Changed by zn dev."))
+      // Any count: another zn debug app on the same device (an older build of another app) may be connected too, so
+      // the screen is what proves the change got to this one.
+      await waitFor(devA.lines, (l) => / built in .*→ [1-9]\d* phone/.test(l), 60, "a rebuild sent to the Android app", fromA)
+      await waitForText("Changed by zn dev.", 30, "the change")
+      writeFileSync(join(work, "android-2-changed.png"), Bun.spawnSync(adb("exec-out", "screencap", "-p")).stdout)
+      console.log(`  screenshots: ${join(work, "android-1-started.png")}, ${join(work, "android-2-changed.png")}`)
+    } finally {
+      writeFileSync(homeA, homeText) // as it was, for the iOS half
+      stop(devA.p)
+      run(adb("reverse", "--remove", "tcp:8082"), { cwd: work, ok: true })
+      run(adb("uninstall", appId), { cwd: work, ok: true })
+    }
   }
 
   if (ios) {
@@ -326,7 +379,7 @@ try {
   if (left.length) throw new Error(`new outside the work folder: ${left.join(", ")}`)
   console.log(`  no @zeronative package new in Bun's own cache or temp folder (this run's cache: ${join(work, "bun-cache")})`)
   failed = false
-  console.log(`\nPASS: an app made by bunx @zeronative/cli@${version} new builds${ios ? `, runs on ${device} and takes zn dev` : ""}${values.android ? "; Android builds" : ""}`)
+  console.log(`\nPASS: an app made by bunx @zeronative/cli@${version} new builds${ios ? `, runs on ${device} and takes zn dev` : ""}${values.android ? "; Android builds, runs and takes zn dev" : ""}`)
 } catch (e) {
   console.error(`\nFAIL: ${(e as Error).message}`)
 } finally {

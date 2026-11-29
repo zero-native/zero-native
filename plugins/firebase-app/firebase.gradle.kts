@@ -2,6 +2,10 @@
 //
 //   apply(from = "../../plugins/firebase-app/firebase.gradle.kts")    // at the end, after dependencies { }
 //
+// That path is for an app in this repo. An app on the published packages takes it from npm (@zeronative/firebase-app
+// ships this file): apply(from = "../../node_modules/@zeronative/firebase-app/firebase.gradle.kts"). An app on a
+// checkout names the checkout: apply(from = rootProject.file("$zeroNativeDir/plugins/firebase-app/firebase.gradle.kts")).
+//
 // The root build.gradle.kts must list the two Gradle plugins (`apply false`), like android/build.gradle.kts does.
 //
 // - google-services.json next to the app's build.gradle.kts: Firebase on. It is never committed (.gitignore), so a

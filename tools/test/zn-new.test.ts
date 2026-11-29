@@ -185,11 +185,10 @@ test("--from npm: exact versions, zn build and zn dev, the Swift package by URL 
   expect(all).toContain(".gitignore")
   expect(all).toContain("ios/PubApp.xcodeproj/project.pbxproj")
   expect(all).not.toContain("ios/CMakeLists.txt")
-  // Only the Android host's files may still name a checkout, until its template has zn:npm blocks.
-  for (const f of app.notReady) expect(f.startsWith("android/")).toBe(true)
+  // No file names a checkout: the Android host included (its zn:npm blocks, A135).
   for (const f of files(app.dir)) {
     const file = rel(app.dir, f)
-    if (f.endsWith(".jar") || app.notReady.includes(file)) continue
+    if (f.endsWith(".jar")) continue
     expect({ file, left: readFileSync(f, "utf8").match(/__[A-Z_]+__|<!-- \/?(ios|zn):|"link:|\.\.\/zero-native/g) }).toEqual({ file, left: null })
   }
   const pkg = JSON.parse(readFileSync(join(app.dir, "package.json"), "utf8"))
@@ -250,7 +249,7 @@ test("--from npm refuses the CMake host and a version that was never released, a
 
 test("a checkout app is as before: link: to the checkout, its tools, the local Swift package", () => {
   const app = newApp(join(mkdtempSync(join(tmpdir(), "zn-new-")), "co-app"), { ios: "packages" })
-  expect(app).toMatchObject({ from: "checkout", notReady: [] })
+  expect(app).toMatchObject({ from: "checkout" })
   const pkg = JSON.parse(readFileSync(join(app.dir, "package.json"), "utf8"))
   expect(pkg.dependencies["@zeronative/core"]).toBe(`link:${app.znDir}/packages/core`)
   expect(pkg.devDependencies).toEqual({ typescript: "5.9.3" })
@@ -262,11 +261,8 @@ test("a checkout app is as before: link: to the checkout, its tools, the local S
   expect(readFileSync(join(app.dir, "README.md"), "utf8")).not.toMatch(/__ZN_VERSION__|blob\/v/)
 })
 
-// Turns on by itself once the Android template has zn:npm blocks (its files are done on the Android side).
-const androidReady = files(join(root, "templates/app/android")).some((f) => !f.endsWith(".jar") && readFileSync(f, "utf8").includes("<!-- zn:npm -->"))
-test.skipIf(!androidReady)("--from npm: the Android host names no checkout and asks for the runtime at the version", () => {
+test("--from npm: the Android host names no checkout and asks for the runtime at the version", () => {
   const app = newApp(join(mkdtempSync(join(tmpdir(), "zn-new-")), "and-app"), { from: "npm", version: "0.1.0" })
-  expect(app.notReady).toEqual([])
   expect(readFileSync(join(app.dir, "android/app/build.gradle.kts"), "utf8")).toContain('implementation("io.github.zero-native:runtime:0.1.0")')
   expect(readFileSync(join(app.dir, "android/settings.gradle.kts"), "utf8")).not.toContain("includeBuild")
   expect(readFileSync(join(app.dir, "android/gradle.properties"), "utf8")).not.toContain("zeroNativeDir")
