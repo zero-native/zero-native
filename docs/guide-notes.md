@@ -1224,9 +1224,9 @@ marker is a line of its own; in a Gradle or properties file it sits in a comment
 published app has the Xcode project on the Swift package only: the CMake host compiles a checkout's sources.
 **Do** keep every zero-native version in the app the same, and exact: `bun add --exact`. **Why:** the JS, the Swift
 package and the Maven runtime only work together at one version; `zn build` stops and lists the places that differ.
-**Know:** the Android template has no `zn:npm` blocks yet, so a published app's Android host still names a checkout
-(`zn new` says so). `bun run tools/test-published-new.ts --device "<simulator>"` makes and runs such an app from the
-current commit with nothing published (a local Verdaccio and a local tag).
+**Know:** `bun run tools/test-published-new.ts --device "<simulator>"` makes and runs such an app from the current
+commit with nothing published (a local Verdaccio and a local tag); `--android` adds the Android host, built from a
+local Maven folder, installed and reached by `zn dev` (`--no-ios` on a computer without Xcode).
 
 What it makes, and how to do the same by hand. Layout, in the app's repo:
 ```

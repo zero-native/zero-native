@@ -37,7 +37,7 @@ export function appRoot(appDir: string): string | null {
  * - package.json: every @zeronative/* exact, at [version], and the one installed in node_modules too;
  * - ios/<App>.xcodeproj: the zero-native Swift packages (zero-native, zero-native-firebase, zero-native-lottie) at
  *   exactVersion [version];
- * - android/app/build.gradle.kts: every io.github.zero-native coordinate that names a version.
+ * - android/app/build.gradle.kts: every io.github.zero-native coordinate that names a version, outside `//` comments.
  * An app on a checkout (link:, workspace: or file: ranges) has no versions to check, so nothing is.
  */
 export function versionProblems(root: string, version: string): string[] {
@@ -67,7 +67,10 @@ export function versionProblems(root: string, version: string): string[] {
   }
   const gradle = join(root, "android/app/build.gradle.kts")
   if (existsSync(gradle)) {
-    for (const m of readFileSync(gradle, "utf8").matchAll(/"io\.github\.zero-native:([\w-]+):([^"]+)"/g)) {
+    // A line comment is an example, not a dependency (the template's commented plugin line): an app that moves to a
+    // new version keeps it as it was, and the build doesn't use it.
+    const code = readFileSync(gradle, "utf8").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n")
+    for (const m of code.matchAll(/"io\.github\.zero-native:([\w-]+):([^"]+)"/g)) {
       if (m[2] !== version) problems.push(`android/app/build.gradle.kts: io.github.zero-native:${m[1]} is ${m[2]}`)
     }
   }

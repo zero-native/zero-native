@@ -399,9 +399,10 @@ copies name `https://github.com/zero-native/zero-native.git`, so a fork's copies
   package reference to the checkout, a build phase that copies the JS bundle). Since 2026-11-29 it also runs from
   npm (`bunx @zeronative/cli new my-app`) and then makes an app on the published packages: the packages host names
   the package url at the CLI's exact version, and `package.json` has `@zeronative/*` at that version instead of
-  `link:`. `@zeronative/firebase-app` carries `firebase.gradle.kts` for such an app. Still to add: the Android
-  template's `zn:npm` blocks (its Gradle files still name a checkout, A135 in
-  [android-issues-found-when-building-ios.md](android-issues-found-when-building-ios.md)), and `zn-updates.json`.
+  `link:`. `@zeronative/firebase-app` carries `firebase.gradle.kts` for such an app. The Android host names the runtime
+  at that version from Maven Central (since 2026-11-29, A135 in
+  [android-issues-found-when-building-ios.md](android-issues-found-when-building-ios.md)). Still to add:
+  `zn-updates.json`.
 - **zn-updates server:** stays "run it from the repo" for 0.1. A container image on GHCR later if people ask.
 
 ## 9. Open choices
@@ -477,8 +478,8 @@ done. Until then the versions stay `0.0.0`.
 10. **Done (2026-11-21).** Pavan put the six secrets in the GitHub `release` environment (NPM_TOKEN, SIGNING_KEY, SIGNING_KEY_PASSWORD, CENTRAL_USERNAME, CENTRAL_PASSWORD, PLUGIN_REPOS_TOKEN).
 11. A new app from npm, made and built with nothing published: `bun run tools/test-published-new.ts`
     ([releasing.md](releasing.md) step 2). **iOS done 2026-11-29** (from a local Verdaccio and a local tag: built,
-    ran on the simulator, `zn dev` reached it). **Android not yet:** the Android template's `zn:npm` blocks (A135; the
-    runtime's debug check, A127, is fixed).
+    ran on the simulator, `zn dev` reached it). **Android done 2026-11-29** (46422ba, A135: `--android --no-ios` on the
+    API 33 emulator built it from a local Maven folder, installed it, `zn dev` reached it and the change showed).
 12. Pavan decides the version and gives the go for the first real publish. The version is **0.1.0** (decided
     2026-11-28); the go is still to come.
 

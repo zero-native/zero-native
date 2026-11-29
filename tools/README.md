@@ -21,7 +21,7 @@ From the app's folder:
 | `zn build <appDir> --name <app> --assets <dir>` | the app's JS bundle: templates, Hermes bytecode, `zn-bundle.json` |
 | `zn dev [appDir] [--lan]` | live reload to debug builds: an Android phone over USB (`adb reverse`), the iOS simulator (no setup), and with `--lan` an iPhone on the same Wi-Fi (Bonjour; opt in, as anyone on the network can then fetch the app's code) |
 | `zn builtin`, `zn release`, `zn store-build`, `zn status`, ... | OTA releases with a zn-updates server (`zn-updates.json` in the app) |
-| `zn new <dir> [--name N] [--id ID] [--ios packages] [--from npm]` | a new app on the published packages at this `zn`'s version: `@zeronative/*` from npm and the Swift package by URL, both at that exact version (the Android host still names a checkout until its template has `zn:npm` blocks) |
+| `zn new <dir> [--name N] [--id ID] [--ios packages] [--from npm]` | a new app on the published packages at this `zn`'s version: `@zeronative/*` from npm and the Swift package by URL, both at that exact version, and the Android runtime from Maven Central at it |
 | `zn where` | the folder this `zn` runs from |
 
 `zn ota` and `zn server` need a zero-native checkout for now. Hermes's bytecode compiler comes with this package,

@@ -64,8 +64,6 @@ scripts call `zn build` and `zn dev` from `node_modules/.bin`), the Swift packag
 message when one differs. A checkout of a release tag makes the same kind of app with `zn new --from npm` (on `main`
 the version is `0.0.0`, which it refuses).
 
-The Android host of such an app is not ready yet: its Gradle files still name a checkout, and `zn new` says so.
-
 The Android runtime and plugins come from Maven Central with a debug and a release build: your app's debug build
 gets the debug one (where `zn dev` runs) and its release build the release one. If you add a build type of your own
 (a `staging`, say), tell Gradle which one it takes in `app/build.gradle.kts`, or it finds no match:
