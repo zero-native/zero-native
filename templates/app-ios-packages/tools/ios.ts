@@ -10,7 +10,8 @@
 //
 //   bun run ios                                 JS, build, install, launch
 //   bun run ios --build-only                    JS and build only (CI)
-//   bun run ios --device "iPhone 16"            another simulator (a name or UDID; default: the booted one)
+//   bun run ios --device "iPhone 16"            another simulator (a name or UDID; default: the booted one),
+//                                               booted first when it isn't running
 //   bun run ios --link __APP_NAME__://app/about?from=link   then open this link in the app (iOS asks "Open in ...?" first)
 //
 // You can also open ios/__APP_CLASS__.xcodeproj in Xcode (after `bun run app:js:ios`) and press Run.
@@ -75,6 +76,16 @@ const booted = Bun.spawnSync(["xcrun", "simctl", "list", "devices", "booted"], {
 if (device === "booted" && !booted.includes("(Booted)")) {
   console.error("No simulator is booted. Start one (open -a Simulator), or pass --device <name or UDID>.")
   process.exit(1)
+}
+// A simulator named with --device that isn't running: boot it, wait until it's ready, and show it.
+if (device !== "booted" && !booted.split("\n").some((l) => l.includes(`${device} (`) || l.includes(`(${device})`))) {
+  console.log(`booting ${device}`)
+  const boot = Bun.spawnSync(["xcrun", "simctl", "bootstatus", device, "-b"], { stdout: "pipe", stderr: "pipe" })
+  if (boot.exitCode !== 0) {
+    console.error(`Couldn't boot the simulator "${device}". Its name or UDID, from: xcrun simctl list devices available`)
+    process.exit(1)
+  }
+  Bun.spawnSync(["open", "-a", "Simulator"])
 }
 must(["xcrun", "simctl", "install", device, join(derived, `Build/Products/Debug-iphonesimulator/${scheme}.app`)])
 const link = opt("--link")

@@ -21,8 +21,14 @@ these secrets (only Pavan pastes them; they never go in a file or a chat):
 | `CENTRAL_USERNAME`, `CENTRAL_PASSWORD` | the Maven Central **user token** pair (Central Portal → View Account → Generate User Token), not the login |
 | `PLUGIN_REPOS_TOKEN` | a fine-grained GitHub token with "Contents: read and write" on `zero-native-firebase` and `zero-native-lottie` |
 
-After the first release, move to npm's trusted publishing (publishing-plan §5.1): set the trusted publisher on each
-package on npmjs.com, make the npm job use npm 11.5.1 or newer, then remove `NPM_TOKEN`.
+**npm's trusted publishing** (publishing-plan §5.1). The npm job publishes with npm 11.6.2, which uses GitHub's OIDC
+token for a package that has a trusted publisher and `NPM_TOKEN` for one that doesn't. To move off the token, once:
+1. On npmjs.com, for each of the 25 `@zeronative/*` packages: the package → Settings → Trusted Publisher → GitHub
+   Actions, with organization `zero-native`, repository `zero-native`, workflow `release.yml` and environment
+   `release`. Only an owner of the package can (Pavan).
+2. Release once (or the next patch) and check the npm job's log: no package should fall back to the token.
+3. Then remove the `NPM_TOKEN` secret from the `release` environment, and on each package set Publishing access to
+   "Require two-factor authentication and disallow tokens", so only the release workflow can publish.
 
 The release key `07D1C917F7C60A8D` is a primary key that signs (`[SC]`), so no key id is needed. A signing *subkey*
 would also need `ORG_GRADLE_PROJECT_signingInMemoryKeyId`.

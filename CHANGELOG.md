@@ -24,6 +24,8 @@ the Android libraries (`io.github.zero-native:*`) and the Swift packages.
   instead of jumping back to an earlier field.
 - **Android: a new app in dark mode shows no light frame as it starts** (A107): the template's host colour behind the
   first screen follows the phone.
+- **A new app's `bun run ios --device <name>` boots that simulator** when it isn't running, and says so when the name
+  is wrong, instead of failing in `simctl install`.
 
 ## 0.1.0 (2026-11-29)
 

@@ -93,6 +93,10 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      # npm's trusted publishing (GitHub's OIDC token, no stored npm token) needs npm 11.5.1 or later; Node 22 comes with
+      # npm 10. npm tries it first and falls back to NODE_AUTH_TOKEN for a package with no trusted publisher set
+      # (docs/releasing.md, "npm's trusted publishing").
+      - run: npm install -g npm@11.6.2 && npm --version
       - run: bun install --frozen-lockfile
       # The maven job only uploads a deployment; it reaches Central when someone presses Publish in the Central Portal,
       # and repo1.maven.org serves it some minutes later. Asked every 60 s. The dry run publishes nothing, so it skips this.
@@ -180,10 +184,15 @@ jobs:
           done
           ./gradlew publishToMavenCentral --stacktrace
 
+  # Two legs side by side, the simulator and an iPhone (one leg each, so the two Release builds take half the time
+  # they took one after the other: 17 min on 2026-11-29). The jobs after this one wait for both.
   ios:
     needs: check
     runs-on: macos-15
     timeout-minutes: 60
+    strategy:
+      matrix:
+        dest: ["generic/platform=iOS Simulator", "generic/platform=iOS"]
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode 26
@@ -197,19 +206,27 @@ jobs:
           bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - run: bun run sample:js
+      # The outside SDKs' checkouts (firebase-ios-sdk, lottie-spm), with CI's key, so a release finds what CI cached on
+      # main. Only the downloads: Package.resolved pins each revision and SwiftPM checks the Hermes zip's checksum. The
+      # build itself is never cached, so a release still builds from nothing, as an app does.
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/spm
+          key: spm-${{ hashFiles('ios/packages/*/Package.swift', 'ios/SamplePackage/**/Package.resolved') }}
       # No Hermes fetched: the Swift package takes the released zip, as apps do. Nothing is uploaded for the main repo:
       # its tag is its SwiftPM release.
-      - name: Build the sample from the Swift packages (simulator and iPhone)
+      - name: Build the sample from the Swift packages (${{ matrix.dest }})
         run: |
-          for dest in 'generic/platform=iOS Simulator' 'generic/platform=iOS'; do
-            xcodebuild -project ios/SamplePackage/ZnSamplePackage.xcodeproj -scheme ZnSamplePackage -destination "$dest" \
-              -configuration Release -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO build -quiet
-          done
+          xcodebuild -project ios/SamplePackage/ZnSamplePackage.xcodeproj -scheme ZnSamplePackage -destination "${{ matrix.dest }}" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/spm" -configuration Release -onlyUsePackageVersionsFromResolvedFile \
+            CODE_SIGNING_ALLOWED=NO build -quiet
       # The same check plugin-packages makes before it pushes, here so that a broken copy stops the release before npm
-      # and Maven publish.
+      # and Maven publish. One leg is enough.
       - name: Make the plugin package copies
+        if: matrix.dest == 'generic/platform=iOS Simulator'
         run: bun run tools/make-plugin-packages.ts --version "${{ needs.check.outputs.version }}"
       - name: Each copy is a valid package
+        if: matrix.dest == 'generic/platform=iOS Simulator'
         run: |
           for d in build/plugin-packages/*/; do (cd "$d" && swift package dump-package > /dev/null && echo "ok: $d"); done
 
