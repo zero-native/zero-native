@@ -152,7 +152,9 @@ internal fun ZnTextField(s: ZnNodeSpec, inst: ZnInstance, n: Int, mod: Modifier)
     // A106: another field's Next key passes over a read-only field (editable={false}), as iOS's focusNext does. Only
     // while Next moves focus ([ZnKeyboard.imeNextRunning]): a tap, hardware Tab or ref.focus() still focus it. Placed
     // last in the chain, so the field's own focus target is the next one below it.
-    val fieldMod = focusMod.focusProperties { canFocus = editable || !ZnKeyboard.imeNextRunning }
+    // A138: outermost, so the box brought into view is the whole field (its padding and border too).
+    val boxInView = znFieldBoxInView(state, wasFocused)
+    val fieldMod = boxInView.then(focusMod.focusProperties { canFocus = editable || !ZnKeyboard.imeNextRunning })
     val placeholder = if (s.placeholderSlot >= 0) text(inst.slot(s.placeholderSlot).value) else s.placeholder.orEmpty()
     val options = KeyboardOptions(
         capitalization = keyboardCapitalization(s.autoCapitalize, s.secure, s.keyboardType),
