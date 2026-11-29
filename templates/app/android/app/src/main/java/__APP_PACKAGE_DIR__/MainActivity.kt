@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -38,7 +39,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val bundle = ZnTemplates.get(ASSET)
-            Box(Modifier.fillMaxSize().background(Color(0xFFF8FAFC))) {
+            // What shows before the first screen draws: theme.ts's bg, light or dark as the phone is (A107). A fixed
+            // light colour showed for a moment between the dark start window and the dark first screen.
+            val bg = if (isSystemInDarkTheme()) Color(0xFF0B1120) else Color(0xFFF8FAFC)
+            Box(Modifier.fillMaxSize().background(bg)) {
                 if (bundle != null) ZnNavHost(bundle, Modifier.fillMaxSize())
             }
         }
