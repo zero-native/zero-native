@@ -80,6 +80,7 @@ import { NavRaceLabScreen, NavRaceTargetScreen } from "./NavRaceLab"
 import { TouchFixLabScreen } from "./TouchFixLab"
 import { ChecksLabScreen, ChecksSnapLabScreen } from "./ChecksLab"
 import { ScrollWinsLabScreen, ScrollWinsLongLabScreen, ScrollWinsSheetLabScreen } from "./ScrollWinsLab"
+import { ComposerLabScreen } from "./ComposerLab"
 import { ModalDragLabScreen, ModalDragPageScreen, ModalDragSeeThroughScreen } from "./ModalDragLab"
 
 export const routes = defineRoutes({
@@ -242,6 +243,9 @@ export const routes = defineRoutes({
   // The lab's dark page with a light status bar, and the native photo viewer as a modal route (its own swipe to close wins).
   modalDragLight: { path: "/dev/nav/modal-drag/light", screen: ModalDragPageScreen, transition: "modal", statusBar: "light", safeArea: { top: false }, restore: false },
   modalDragViewer: { path: "/dev/nav/modal-drag/viewer", native: "imageviewer.full", safeArea: "none", transition: "modal" },
+  // A multiline field that grows while you type stays above the keyboard: in a Scroll, a List, an inverted List, a Sheet,
+  // a Modal and pinned under a List (ComposerLab.tsx; UI test ComposerTests). Last, as above.
+  composerLab: { path: "/dev/composer", screen: ComposerLabScreen, deepLink: true },
 })
 
 // Typed navigation: nav.push("amount", { merchantId }) is checked against these routes.
