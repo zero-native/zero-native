@@ -26,7 +26,7 @@ jobs:
     # Forks don't run the nightly; anyone can still start it by hand.
     if: github.event_name != 'schedule' || github.repository == 'zero-native/zero-native'
     runs-on: macos-15
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode 26
@@ -56,8 +56,10 @@ jobs:
       - name: Simulators on this runner (for the log)
         run: xcrun simctl list devices available | grep -E "^-- iOS|iPhone" || true
       - name: UI tests
-        # Its own limit, inside the job's: a hung build or simulator fails this step, and the logs are still kept.
-        timeout-minutes: 55
+        # Its own limit, inside the job's: a hung build or simulator fails this step, and the logs are still kept. The
+        # suite took 50 min on 2026-11-29 and then grew past 55 (chat box, swipe cards, snap to keyboard): room for it and
+        # the one re-run of what failed.
+        timeout-minutes: 100
         # The app's console to tmp/zn-console.log in its data container (each launch appends, with its time and pid),
         # with the drag down's log (ZnNavHost.swift, ZN_DRAG_LOG). Debug builds only; ZnUITestCase hands them on.
         env:
