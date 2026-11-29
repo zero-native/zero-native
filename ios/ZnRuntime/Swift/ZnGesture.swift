@@ -481,7 +481,9 @@ final class ZnGesture {
             // Rests on the anchor only when it got there: a run cut short (a finger grabbed it, snapTo) means someone
             // else moves it now, and following the old anchor would pull it away from them.
             if allOk, let t, self.anchors.contains(where: { $0.id == t.id }) { self.attach(t.id) }
-            done?(t?.id)
+            // "settle" only when it got there (A136, as RN Animated's finished:false): what cut it short sends its own
+            // settle when it gets somewhere (snapTo when it arrives, a finger at its release).
+            if allOk { done?(t?.id) }
         }
         func go(_ v: ZnMotionValue?, _ onX: Bool, _ to: Float?, _ vel: Float) {
             guard let v else { return }

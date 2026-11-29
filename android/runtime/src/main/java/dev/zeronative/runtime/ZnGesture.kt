@@ -524,7 +524,9 @@ internal class ZnGesture private constructor(
             // else moves it now, and following the old anchor would pull it away from them.
             val allOk = jobs.none { it.isCancelled }
             if (allOk && t != null && anchors.any { it.id == t.id }) attach(t.id)
-            done?.invoke(t?.id)
+            // "settle" only when it got there (A136, as RN Animated's finished:false and Compose's settledValue): what
+            // cut it short sends its own settle when it gets somewhere (snapTo when it arrives, a finger at its release).
+            if (allOk) done?.invoke(t?.id)
         }
     }
 

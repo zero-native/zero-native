@@ -766,8 +766,9 @@ export interface PanOptions extends CommonOptions {
   onCross?: (e: { at: number; forward: boolean }) => void
   onMagnet?: (e: { id: string; inside: boolean }) => void
   /**
-   * After the spring to an anchor ends: after a release, after a snapTo that got there (not one cut short), and after
-   * a TalkBack / VoiceOver anchor action.
+   * After the spring to an anchor ends: after a release, a snapTo or a TalkBack / VoiceOver anchor action, and only
+   * when it got there. One cut short (a finger grabs it, a snapTo) sends none; what cut it short sends its own when it
+   * gets somewhere (A136, as React Native Animated's finished: false).
    */
   onSettle?: (e: { anchor: string | null }) => void
   minDistance?: number

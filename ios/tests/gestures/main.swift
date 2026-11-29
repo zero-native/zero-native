@@ -431,9 +431,9 @@ do {  // A120: snapTo with nothing to move (the anchor has no point on the pan's
     check("nothing to move: one settle", events(1240), ["settle"])
 }
 
-// A136 (open, Pavan to decide; Android's ZnGesture.kt does the same): a release's spring cut short still sends its
-// settle, with the anchor it never got to, as A120's snapTo cut short does not. These two cases say what happens now.
-do {  // a flick to "end", then snapTo("start") while it flies: the release's settle "end", then snapTo's "start"
+// A136 (Pavan, 2026-11-29, as RN Animated's finished:false): a release's spring cut short sends no settle (it never got
+// to its anchor), as A120's snapTo cut short doesn't. What cut it short sends its own settle when it gets there.
+do {  // a flick to "end", then snapTo("start") while it flies: only snapTo's settle "start"
     let g = gesture(1250, #"{"kind":"pan","axis":"x","values":{"x":1251,"y":1252},"anchors":[{"id":"start","x":0},{"id":"end","x":"100%"}],"ev":["end","settle"]}"#)
     let f = Finger(g)
     f.down(0, 0)
@@ -447,11 +447,11 @@ do {  // a flick to "end", then snapTo("start") while it flies: the release's se
     clock.run(240)
     check("snapTo finished", answer?["finished"] as? Bool, true)
     near("at start", g.x!.value, 0, 0.01)
-    check("A136 now: the cut-short release's settle, then snapTo's", settles(1250), ["end", "start"])
-    check("A136 now: end, then two settles", events(1250), ["end", "settle", "settle"])
+    check("A136: no settle for the cut-short release, only snapTo's", settles(1250), ["start"])
+    check("A136: end, then one settle", events(1250), ["end", "settle"])
 }
 
-do {  // a flick to "end", then a finger grabs it while it flies: the release's settle "end" at the grab
+do {  // a flick to "end", then a finger grabs it while it flies: no settle at the grab, one at the second release
     let g = gesture(1260, #"{"kind":"pan","axis":"x","values":{"x":1261,"y":1262},"anchors":[{"id":"start","x":0},{"id":"end","x":"100%"}],"ev":["end","settle"]}"#)
     let f = Finger(g)
     f.down(0, 0)
@@ -463,8 +463,8 @@ do {  // a flick to "end", then a finger grabs it while it flies: the release's 
     h.move(-12, 0, steps: 2)  // past the slop: the finger has it
     clock.run(60)
     truth("held short of end", g.x!.value < 319)
-    check("A136 now: the grab sends the cut-short release's settle", settles(1260), ["end"])
-    check("A136 now: end, settle", events(1260), ["end", "settle"])
+    check("A136: the grab sends no settle (the release never got to end)", settles(1260), [])
+    check("A136: end only", events(1260), ["end"])
     h.move(-300, 0, steps: 4)
     h.up(after: 200)
     clock.run(240)
