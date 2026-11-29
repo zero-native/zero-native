@@ -59,9 +59,9 @@ Each entry says:
 | A43 | 2026-11-22 | Canvas (Android) | A boolean `fontWeight` in a text command is dropped with no warning | fixed on Android 2026-11-28 (98e2168); API 33 emulator: pass |
 | A44 | 2026-11-22 | Motion (Android) | A corner slot from a null value reads 0 instead of falling back to the written corner, then borderRadius | fixed on Android 2026-11-28 (4fc5ccd); API 33 emulator: pass |
 | A45 | 2026-11-22 | Motion (Android) | `siteUsed` misses `cameraDistanceSlot`, so a cameraDistance from `self` / `parent` alone never changes | fixed on Android 2026-11-28 (338b7c0); API 33 emulator: pass; iOS 2026-11-28: lab card looks deeper on the simulator (one screenshot, not measured) |
-| A46 | 2026-11-22 | Motion (Android) | A motion value put in a `<Text>` without `format` prints raw control characters | held until after the ZeroBill release; fixed on branch fix/r3-motion, waiting for Pavan |
+| A46 | 2026-11-22 | Motion (Android) | A motion value put in a `<Text>` without `format` prints raw control characters | held until after the ZeroBill release; fixed on branch fix/r3-motion, waiting for Pavan; after ZeroBill: follow RN (Pavan 2026-11-29) |
 | A47 | 2026-11-22 | Motion (Android) | backgroundColor, width / height and corner formulas are read with no site, so `parent.*` / `self.*` read 0 there | fixed 2026-11-29 (unit test; Swift needs the Mac); iOS 2026-11-29: builds; the same formulas are refused as on Android (code read, flag checked in ios/tests/motion); the size is left unset; warned once per run (Android: once per type and prop) |
-| A48 | 2026-11-22 | Motion (Android + iOS) | An `animate` `from` play towards a moving motion value restarts every frame and stays at `from` | open, a design question (Pavan to decide) |
+| A48 | 2026-11-22 | Motion (Android + iOS) | An `animate` `from` play towards a moving motion value restarts every frame and stays at `from` | open, a design question (Pavan to decide); after ZeroBill: follow RN (Pavan 2026-11-29) |
 | A49 | 2026-11-22 | Text (Android) | `maxFontScale={0}` draws the text at size 0 (a negative value, a negative scale) | fixed on Android 2026-11-28 (c409b3c); API 33 emulator: pass; iOS 2026-11-28: lab lines pass on the simulator |
 | A50 | 2026-11-22 | Accessibility (Android) | Pressable roles "link" / "text" and a tappable Text always read as a button | fixed on Android 2026-11-29 (TalkBack not run) |
 | A51 | 2026-11-22 | Accessibility (Android) | A labelled Box with a Switch inside: check TalkBack reads the label, then the Switch | not run on Android 2026-11-28 (TalkBack hand test) |
@@ -73,7 +73,7 @@ Each entry says:
 | A57 | 2026-11-22 | Svg (Android) | A blur with one side 0 still blurs that side about half a pixel (iOS copies it) | checked on Android 2026-11-28 (API 33 emulator): reproduced (minor) |
 | A58 | 2026-11-22 | firebase-perf (Android) | The first `screen_<route>` trace may have no `zn_bundle` | fixed on Android 2026-11-28 (99e6a7c); unit tests only |
 | A59 | 2026-11-22 | firebase-perf (Android) | Smaller: a frozen frame isn't also counted slow; the 64-trace check and a reused id aren't safe | fixed on Android 2026-11-28 (ed3be8b, 50bcb97); unit tests only |
-| A60 | 2026-11-22 | webview (Android) | Media may keep playing while the page is paused | held until after the ZeroBill release; checked on Android 2026-11-28 (API 33 emulator): fail |
+| A60 | 2026-11-22 | webview (Android) | Media may keep playing while the page is paused | held until after the ZeroBill release; checked on Android 2026-11-28 (API 33 emulator): fail; after ZeroBill: follow RN (Pavan 2026-11-29) |
 | A61 | 2026-11-22 | webview (Android) | Uploads: a cancelled picker on Android 14+, showPicker() and shadow-root inputs | checked on Android 2026-11-28 (API 33 emulator): pass on API 33 |
 | A62 | 2026-11-22 | webview (Android) | Reload of an inline (loadDataWithBaseURL) page may fetch the base URL instead | checked on Android 2026-11-28 (API 33 emulator): pass, nothing to fix |
 | A63 | 2026-11-23 | Gestures (Android) | Pinch and rotation are measured in the node's own transformed space, so a node scaled or turned by its own gesture lags | fixed on Android 2026-11-29 (not run: needs two fingers) |
@@ -96,7 +96,7 @@ Each entry says:
 | A80 | 2026-11-23 | Motion (both) | 3D turns: check the camera distance matches (iOS may turn harder than Android) | checked on Android 2026-11-28 (API 33 emulator): Android overflows too |
 | A81 | 2026-11-24 | List (Android) | A List's scroll offset is estimated from the visible rows, so onScroll, paging and snapToInterval drift with mixed heights | documented 2026-11-29 |
 | A82 | 2026-11-24 | List (Android) | A reorderable List row's onLongPress still runs when the drag starts | fixed on Android 2026-11-28 (c224e2b); API 33 emulator: pass |
-| A83 | 2026-11-24 | List (Android) | A picture on screen whose preload is still running downloads twice | held until after the ZeroBill release; fixed on branch fix/r3-image-canvas, waiting for Pavan |
+| A83 | 2026-11-24 | List (Android) | A picture on screen whose preload is still running downloads twice | held until after the ZeroBill release; fixed on branch fix/r3-image-canvas, waiting for Pavan; after ZeroBill: follow RN (Pavan 2026-11-29) |
 | A84 | 2026-11-24 | List (Android) | With itemAnimation, a List's header, footer and empty item jump; iOS fades them | fixed on Android 2026-11-29 |
 | A85 | 2026-11-24 | List (Android) | Check: rows JS adds while a reorder drag is held | checked on Android 2026-11-28 (API 33 emulator): pass |
 | A86 | 2026-11-24 | Sample (both) | Check: MotionScreensDetail's "Scan & Pay" bar | fixed in the sample 2026-11-29; cause logged as A133 |
@@ -115,12 +115,12 @@ Each entry says:
 | A99 | 2026-11-24 | image-viewer (both) | The image viewer's next / previous labels are never used: TalkBack has no next / previous actions | open |
 | A100 | 2026-11-24 | Routes (both) | Screens under a see-through screen stay in the TalkBack tree | fixed on Android 2026-11-28 (311cc3e, 93ddbc1); TalkBack hand test left |
 | A101 | 2026-11-24 | image-viewer (Android) | The image viewer's invisible ✕ takes taps while the viewer opens | fixed 2026-11-29 (TSX viewer) |
-| A102 | 2026-11-24 | Layout (Android) | Check: a Column raised by minWidth stretches its children to that width (layout case 48) | held until after the ZeroBill release; checked on Android 2026-11-28 (API 33 emulator): fail (confirmed) |
+| A102 | 2026-11-24 | Layout (Android) | Check: a Column raised by minWidth stretches its children to that width (layout case 48) | held until after the ZeroBill release; checked on Android 2026-11-28 (API 33 emulator): fail (confirmed); after ZeroBill: follow RN (Pavan 2026-11-29) |
 | A103 | 2026-11-24 | Touch (Android) | hitSlop shrinks a small Pressable's touch area below Compose's 48 dp minimum | fixed on Android 2026-11-28 (f79de8e, 35d821c); API 33 emulator: pass; iOS 2026-11-28: lab button passes on the simulator (44 pt) |
 | A104 | 2026-11-24 | Layout (Android) | A rounded Pressable clips all its children, which React Native doesn't (iOS now matches Android) | documented 2026-11-29 |
 | A105 | 2026-11-24 | Text (Android) | numberOfLines={0} probably throws (BasicText maxLines must be at least 1) | fixed on Android 2026-11-28 (780d8d6); API 33 emulator: pass |
-| A106 | 2026-11-24 | TextField (Android) | returnKeyType: Done keeps focus; Next may land on a read-only field or wrap | held until after the ZeroBill release; part 2 fixed on Android 2026-11-29; Done is Pavan's call |
-| A107 | 2026-11-24 | Theme (Android) | colorScheme() reports the phone's night mode while the Light theme keeps windows and dialogs light | open, Pavan to decide |
+| A106 | 2026-11-24 | TextField (Android) | returnKeyType: Done keeps focus; Next may land on a read-only field or wrap | held until after the ZeroBill release; part 2 fixed on Android 2026-11-29; Done is Pavan's call; after ZeroBill: follow RN (Pavan 2026-11-29) |
+| A107 | 2026-11-24 | Theme (Android) | colorScheme() reports the phone's night mode while the Light theme keeps windows and dialogs light | open, Pavan to decide; go (Pavan 2026-11-29: follow RN) |
 | A108 | 2026-11-24 | Navigation and touch (Android) | Check: the iOS polish round's labs (nav race, edge swipe over a rail, touch) | fixed on Android 2026-11-29 (scroll part) |
 | A109 | 2026-11-24 | Lists (Android) | A reorderable inverted (or RTL horizontal) List likely picks and moves the wrong row | fixed on Android 2026-11-28 (5bb6eb6); API 33 emulator: pass |
 | A110 | 2026-11-24 | TextField (Android) | Check: returnKeyType next in an inverted List (iOS goes down the screen; Android likely by row order) | checked on Android 2026-11-28 (API 33 emulator): pass (side finding A118) |
@@ -134,7 +134,7 @@ Each entry says:
 | A118 | 2026-11-28 | Text input (Android) | Next on the last field of a screen moves focus back to the first field (wraps) instead of closing the keyboard | fixed on Android 2026-11-29 |
 | A119 | 2026-11-28 | Motion (Android) | useTilt stops for good after a rotation; leaving its screen never stops the sensor, and the old Activity stays in memory | fixed on Android 2026-11-29 |
 | A120 | 2026-11-28 | Gestures (Android) | pan.snapTo() sends no settle, so onSettle never runs: the cards lab's like / skip buttons leave the card off screen | fixed 2026-11-29 (Android checked) · iOS 2026-11-29: checked on the simulator, new UI tests MotionCardsTests and MotionDrawerTests (4 of the 7 fail without the fix: the buttons, two likes and both VoiceOver actions); after-edge code read only; a release cut short still settles: A136 |
-| A121 | 2026-11-28 | Sample (shared) | ImpressionsLab's clip-40 counts on a cold open, but the lab says it must never count | held until after the ZeroBill release; answered 2026-11-29: a layout difference (Pavan to decide) |
+| A121 | 2026-11-28 | Sample (shared) | ImpressionsLab's clip-40 counts on a cold open, but the lab says it must never count | held until after the ZeroBill release; answered 2026-11-29: a layout difference (Pavan to decide); after ZeroBill: follow RN (Pavan 2026-11-29) |
 | A122 | 2026-11-28 | OTA (Android, dev) | Reinstalling a debug APK with the same versionCode keeps a newer downloaded bundle, so the APK's own JS never runs | fixed on Android 2026-11-29 |
 | A123 | 2026-11-28 | Dev overlay (Android) | Back on a screen's dev error overlay pops the screen under it and leaves the overlay up | fixed on Android 2026-11-29 |
 | A124 | 2026-11-28 | WebSocket (Android) | After our close(), OkHttp's next ping (every 10 s, PAY-5) fails the socket: a server that answers the close late gets error + 1006 instead of a clean close | won't fix: the pings stay (Pavan 2026-11-29); documented · iOS 2026-11-29: WebSocket lab 30 / 30 on the simulator (twice); "our close never answered" ends at once, clean |
@@ -142,14 +142,14 @@ Each entry says:
 | A126 | 2026-11-28 | WebSocket (Android) | Since A117 there is no limit on open WebSockets (one thread each): a JS leak uses threads and file descriptors with no cap | fixed on Android 2026-11-29 |
 | A127 | 2026-11-29 | Maven (Android) | An app on the Maven runtime never had BuildConfig.DEBUG in its debug build | fixed on Android 2026-11-29 |
 | A128 | 2026-11-29 | Release | The release dry run doesn't check that every artifact has both AARs | fixed on the Mac 2026-11-29; first real run: the next dry run |
-| A129 | 2026-11-29 | Text input (Android) | A hardware Enter on the last field still wraps | open |
+| A129 | 2026-11-29 | Text input (Android) | A hardware Enter on the last field still wraps | open; go (Pavan 2026-11-29: follow RN) |
 | A130 | 2026-11-29 | Motion (shared JS) | format() with a prefix puts the minus before the prefix | open |
 | A131 | 2026-11-29 | Activity (Android) | After a rotation one old Activity stays while a screen is open | open, check |
-| A132 | 2026-11-29 | Touch (Android) | A turned TextField takes no taps near its drawn near edge after A114 | open |
-| A133 | 2026-11-29 | Layout (Android) | A Stack's non-absolute child gets no height from flex: 1 | held until after the ZeroBill release; open, Pavan to decide |
-| A134 | 2026-11-29 | Lists (Android) | After Newest, an inverted List's header is left partly cut | open |
+| A132 | 2026-11-29 | Touch (Android) | A turned TextField takes no taps near its drawn near edge after A114 | open; go (Pavan 2026-11-29: follow RN) |
+| A133 | 2026-11-29 | Layout (Android) | A Stack's non-absolute child gets no height from flex: 1 | held until after the ZeroBill release; open, Pavan to decide; after ZeroBill: follow RN (Pavan 2026-11-29) |
+| A134 | 2026-11-29 | Lists (Android) | After Newest, an inverted List's header is left partly cut | open; after ZeroBill: follow RN (Pavan 2026-11-29) |
 | A135 | 2026-11-29 | zn new (Android) | An app made by `bunx @zeronative/cli new`: its Android template still names a checkout | fixed on Android 2026-11-29; the published test passes on the emulator |
-| A136 | 2026-11-29 | Gestures (shared) | A release whose spring is cut short (snapTo, a finger) still sends settle with the anchor it never got to: in the cards lab, ♥ tapped while a flicked card flies out left counts a skip and drops the like | open, Pavan to decide |
+| A136 | 2026-11-29 | Gestures (shared) | A release whose spring is cut short (snapTo, a finger) still sends settle with the anchor it never got to: in the cards lab, ♥ tapped while a flicked card flies out left counts a skip and drops the like | open, Pavan to decide; go (Pavan 2026-11-29: follow RN) |
 
 ---
 
@@ -691,7 +691,7 @@ Each entry says:
 - **Check on Android (Windows):** `cameraDistance: derive(() => self.width / 20)` alone on a turned box never changes.
 
 ## A46. A raw motion value in a `<Text>` prints control characters (from iOS work, Motion)
-- **Status:** held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). fixed on branch fix/r3-motion (2026-11-29, shared JS str()): a motion value in a <Text> without format() shows nothing, with one warning. Not merged: waits for Pavan's answer (nothing plus a warning, or a default number format). · **iOS 2026-11-28:** iOS shows the same 'function read() { [bytecode] }' (simulator "zn g3 b", /dev/motion/bindings g),
+- **Status:** Pavan 2026-11-29, follow React Native after the ZeroBill release: show nothing plus a dev warning (fix/r3-motion), as React does for a function child. held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). fixed on branch fix/r3-motion (2026-11-29, shared JS str()): a motion value in a <Text> without format() shows nothing, with one warning. Not merged: waits for Pavan's answer (nothing plus a warning, or a default number format). · **iOS 2026-11-28:** iOS shows the same 'function read() { [bytecode] }' (simulator "zn g3 b", /dev/motion/bindings g),
   testID raw-motion, label read by a UI test probe). Same JS path on both: the compiler turns `<Text>{t}</Text>` into
   `slot(i, s, () => str(t))`, and core `str()` (packages/core/src/view.ts) only knows `v.format()` labels, so a motion
   value (a function) goes through `String(v)`. A bun probe of `slot(() => str(t))` sends the function's source as the
@@ -714,7 +714,7 @@ Each entry says:
 - **Fix (both platforms, later):** read them with the node's site, as opacity and transforms do.
 
 ## A48. An `animate` `from` play towards a moving motion value sits at `from` (from iOS work, Motion, both platforms)
-- **Status:** open, a design question for Pavan (the iOS job recommends fixing both, Android first).
+- **Status:** Pavan 2026-11-29, follow React Native after the ZeroBill release: `from` is used once, then the play follows the moving target from where it is (RN tracking, Reanimated, Flutter TweenAnimationBuilder, Compose Animatable). open, a design question for Pavan (the iOS job recommends fixing both, Android first).
 - **Problem:** `ZnAnimation.kt` ~508 (`znMotion` restart flow): a `from` play restarts on every change of `rest()`.
   With a rest that follows a playing motion value it restarts each frame and stays at `from`. iOS now does the same.
 - **Check on Android (Windows):** `animate={{opacity:{from:0}}}` with `opacity: t.map(...)` while `t` plays.
@@ -799,7 +799,7 @@ Each entry says:
   without stopping it.
 
 ## A60. webview: media may keep playing while the page is paused (from iOS work)
-- **Status:** held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). checked on Android 2026-11-28 (API 33 emulator): a WebView under a pushed zn screen stops its sound, but the page never reports 'media paused', and on return it loads from scratch (new ready and load, page state lost). *(Earlier: open, not run on Android. iOS suspends media while paused.)*
+- **Status:** Pavan 2026-11-29, follow React Native after the ZeroBill release: keep pausing media (stricter than RN and Flutter); fix the page reloading on return. held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). checked on Android 2026-11-28 (API 33 emulator): a WebView under a pushed zn screen stops its sound, but the page never reports 'media paused', and on return it loads from scratch (new ready and load, page state lost). *(Earlier: open, not run on Android. iOS suspends media while paused.)*
 - **Problem:** `WebViewPage.kt` ~280-290 (`resume()` / `pause()`).
 - **Check on Android (Windows):** WebViewLab > Inline upload > "Play tone" > "Open fake screen": the page should report
   "media paused".
@@ -952,7 +952,7 @@ Each entry says:
 - **Check:** ListsTwoLab Reorder tab: drag a row; the "onLongPress ran N times" counter should stay at 0.
 
 ## A83. A picture on screen whose preload is still running downloads twice (from iOS work, round 4)
-- **Status:** held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). fixed on branch fix/r3-image-canvas (2026-11-29): a picture that comes on screen while its List preload downloads waits for that download, so it is downloaded once. Not merged: in ZeroBill's lists it is one download fewer and the picture shows at the same time or sooner, which is a change, so Pavan decides. *(Earlier: checked on Android 2026-11-28 (API 33 emulator): 5 of 6 rows that came on screen while their preload ran were downloaded twice. *(Earlier: check (likely). Found on the Mac 2026-11-24.)*)*
+- **Status:** Pavan 2026-11-29, follow React Native after the ZeroBill release: join an in-flight image request, as Fresco and Flutter's ImageCache. held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). fixed on branch fix/r3-image-canvas (2026-11-29): a picture that comes on screen while its List preload downloads waits for that download, so it is downloaded once. Not merged: in ZeroBill's lists it is one download fewer and the picture shows at the same time or sooner, which is a change, so Pavan decides. *(Earlier: checked on Android 2026-11-28 (API 33 emulator): 5 of 6 rows that came on screen while their preload ran were downloaded twice. *(Earlier: check (likely). Found on the Mac 2026-11-24.)*)*
 - **Problem:** `ZnImagePreload.kt` ~31-33: Coil doesn't join a running preload, so the on-screen request downloads again.
   iOS joins it.
 - **Check:** `/dev/image-list` with `tools/repro/http-stall.ts list`: does the server log show a URL fetched twice?
@@ -1071,7 +1071,7 @@ Each entry says:
 - **Check:** tap the top-left corner right after tapping a thumbnail.
 
 ## A102. Check: a Column raised by minWidth stretches its children to that width (layout case 48) (from iOS work, 2026-11-24)
-- **Status:** held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). checked on Android 2026-11-28 (API 33 emulator): c48b and c48c: the stretching child gets width 0; c48a passes. Android needs widthIn(min = the Column's inner minWidth). *(Earlier: check. Found on the Mac 2026-11-24.)*
+- **Status:** Pavan 2026-11-29, follow React Native after the ZeroBill release: a stretching child gets the Column's minWidth, as Yoga / CSS. held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). checked on Android 2026-11-28 (API 33 emulator): c48b and c48c: the stretching child gets width 0; c48a passes. Android needs widthIn(min = the Column's inner minWidth). *(Earlier: check. Found on the Mac 2026-11-24.)*
 - **Why:** iOS now stretches a stretching child (no width, alignItems unset or stretch) of a Column whose width comes
   only from `minWidth` to the raised width, as Yoga does (docs/styling-and-layout.md §5 rule 4). Before, iOS left it at
   its content width: ZeroBill's notification badge pill (flexGrow in an absolute ring with minWidth 18) was narrow. By
@@ -1105,7 +1105,7 @@ Each entry says:
 - **Check:** open `zn://sample/dev/text-polish/lines`.
 
 ## A106. returnKeyType: Done keeps focus; Next may land on a read-only field or wrap (from iOS work, polish round)
-- **Status:** held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). part 2 fixed on Android 2026-11-29 (781f191): Next passes over read-only fields, as iOS; a tap still focuses them. Checked on the API 33 emulator with the keyboard's Next key in the text-polish lab. Open: should Done blur the field (it changes ZeroBill's five Done fields; Pavan to decide). *(Earlier: checked on Android 2026-11-28 (API 33 emulator): Done keeps focus (no blur) and Next stops on the read-only field. §8 works. *(Earlier: check. Found on the Mac 2026-11-24.)*)*
+- **Status:** Pavan 2026-11-29, follow React Native after the ZeroBill release: Done takes the field out of focus, as RN and Flutter, with RN's submitBehavior opt-out. held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). part 2 fixed on Android 2026-11-29 (781f191): Next passes over read-only fields, as iOS; a tap still focuses them. Checked on the API 33 emulator with the keyboard's Next key in the text-polish lab. Open: should Done blur the field (it changes ZeroBill's five Done fields; Pavan to decide). *(Earlier: checked on Android 2026-11-28 (API 33 emulator): Done keeps focus (no blur) and Next stops on the read-only field. §8 works. *(Earlier: check. Found on the Mac 2026-11-24.)*)*
 - **Why:** `ZnTextField.kt` ~165 and ~172-176: Done only hides the keyboard (the field keeps focus, no onBlur); Next uses
   ImeAction.Next, and a readOnly BasicTextField can take focus, so Next may stop on it. iOS: Done blurs, Next skips
   read-only fields and fields under pointerEvents "none", reads in reading order with a List's own rows first, and
@@ -1114,7 +1114,7 @@ Each entry says:
   note), and Next on the last field.
 
 ## A107. colorScheme() reports the phone's night mode while the Light theme keeps windows and dialogs light (from iOS work, polish round)
-- **Status:** open, Pavan to decide (rec: keep and document; iOS's Light template says "light", as React Native iOS).
+- **Status:** Pavan 2026-11-29, follow React Native: go, option (a): the new-app templates follow the phone's light/dark setting on both platforms (a values-night theme on Android, no UIUserInterfaceStyle Light on iOS), as a new RN app; templates only. open, Pavan to decide (rec: keep and document; iOS's Light template says "light", as React Native iOS).
   Found on the Mac 2026-11-24.
 - **Problem:** `ZnActivity.kt` ~83-84 reports the phone's night mode, while the template's
   Theme.Material.Light.NoActionBar keeps the window and AlertDialogs light, so an app that themes by colorScheme() draws
@@ -1246,7 +1246,7 @@ Each entry says:
   choice.
 
 ## A121. ImpressionsLab: clip-40 counts, but the lab says it never should
-- **Status:** held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). answered 2026-11-29 on the API 33 emulator: Android draws the 100 dp clip-40 card at 40 dp, squeezed into the pink box, so it is fully seen and counts. iOS and RN keep 100 dp and clip it. A layout difference (a set size bigger than its parent is cut to the parent's room in dynamicSize), not an impressions bug. A fix changes layouts wherever a child is bigger than its parent, so Pavan decides. · iOS 2026-11-28: clip-40 never counts on iOS, as the lab says; Android likely lays the 100 tall
+- **Status:** Pavan 2026-11-29, follow React Native after the ZeroBill release: keep a set size and let it overflow, as RN / Yoga. held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). answered 2026-11-29 on the API 33 emulator: Android draws the 100 dp clip-40 card at 40 dp, squeezed into the pink box, so it is fully seen and counts. iOS and RN keep 100 dp and clip it. A layout difference (a set size bigger than its parent is cut to the parent's room in dynamicSize), not an impressions bug. A fix changes layouts wherever a child is bigger than its parent, so Pavan decides. · iOS 2026-11-28: clip-40 never counts on iOS, as the lab says; Android likely lays the 100 tall
   card out 40 tall (a layout difference, not impressions), see the iOS note below. *(Earlier: open, check (the lab or the code is wrong). Seen on every run on the API 33 emulator 2026-11-28, before
   and after the fixes)*
 - **Problem:** on a cold open the first batch has clip-40 ('imp-lab +tab-a,clip-40,...'). The lab says clip-40 (40% of
@@ -1330,7 +1330,7 @@ Each entry says:
 - **Fix:** after the count, check each folder has `-debug.aar`, `-release.aar` and a `.module` with the debug variant.
 
 ## A129. A hardware Enter on the last field still wraps to the first field (found on Android)
-- **Status:** open (2026-11-29, found while checking A118 on the API 33 emulator).
+- **Status:** Pavan 2026-11-29, follow React Native: go: a hardware Enter on a single-line field does what its keyboard action does (RN, Flutter and Compose do). open (2026-11-29, found while checking A118 on the API 33 emulator).
 - **Problem:** A118 makes the soft keyboard's Next on the last field close the keyboard. A hardware Enter (a Bluetooth
   keyboard, a Chromebook, `adb input keyevent 66`) takes another path: on the checks lab's last field (s4) it moved
   focus to the max4 field at the top, with the keyboard still up (2 of 2 tries).
@@ -1349,7 +1349,7 @@ Each entry says:
 - **Check:** rotate on any screen, force a GC, count Activities (dumpsys meminfo or a heap dump); expect 1.
 
 ## A132. A turned TextField takes no taps near its drawn near edge after A114 (found on Android)
-- **Status:** open (2026-11-29, found while checking A114 on the API 33 emulator).
+- **Status:** Pavan 2026-11-29, follow React Native: go: a turned field takes taps where it is drawn (RN, Flutter and Android Views do). open (2026-11-29, found while checking A114 on the API 33 emulator).
 - **Problem:** with A114's clip, taps outside the turned field no longer focus it (right). But taps on a strip about
   52 px wide inside its drawn near edge (checks lab b, rotateY 20) don't focus it either. Before A114 they did. The
   turned card in the same lab takes taps right up to its drawn edge, so the gap is in the TextField's own hit test,
@@ -1357,7 +1357,7 @@ Each entry says:
 - **Check:** checks lab b): tap 10-50 px inside the turned field's drawn left edge: it should focus.
 
 ## A133. A Stack's child that is not absolute gets no height from flex: 1 on Android (layout)
-- **Status:** held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). open, Pavan to decide (2026-11-29; the cause of A86).
+- **Status:** Pavan 2026-11-29, follow React Native after the ZeroBill release: a flex child in a bounded Stack fills its height, as RN. held until after the ZeroBill release (Pavan, 2026-11-29: anything that may touch ZeroBill waits unless there is a very solid reason). open, Pavan to decide (2026-11-29; the cause of A86).
 - **Problem:** in a `<Stack>`, a child without position absolute gets only the full width; its `flex: 1` is ignored, so
   it is as tall as its content. A86's store page ended 366 px above the screen's bottom for this reason. A Column gives
   the same child its weight.
@@ -1366,7 +1366,7 @@ Each entry says:
   (app/src/system/WebViewScreen.tsx, a flex: 1 Column in a Stack), where the WebView fills anyway.
 
 ## A134. After "Newest" in an inverted List with a header, the header is left partly cut (found on Android)
-- **Status:** open (2026-11-29, seen in the chat lab while checking A40 on the API 33 emulator).
+- **Status:** Pavan 2026-11-29, follow React Native after the ZeroBill release: Newest lands exactly, as RN scrollToIndex: no half-cut header. open (2026-11-29, seen in the chat lab while checking A40 on the API 33 emulator).
 - **Problem:** after scrollToIndex(0) with animation, the header ("Ravi is typing…", 37 px) shows only 16 px.
 - **Check:** chat lab: scroll up, tap Newest: the header should show in full.
 
@@ -1384,7 +1384,7 @@ Each entry says:
   `bun run tools/test-published-new.ts --android --no-ios`, then `bun run dev` reaches the app's debug build.
 
 ## A136. A release whose spring is cut short still sends settle, with the anchor it never got to (found in review, iOS; Android the same by the code)
-- **Status:** open, Pavan to decide (2026-11-29, from the review of A120's iOS check; iOS not changed).
+- **Status:** Pavan 2026-11-29, follow React Native: go, option (a): settle only when the spring arrives; what cut it short sends its own settle (as RN Animated finished:false, RNGH Swipeable, Flutter Dismissible, Compose AnchoredDraggable). open, Pavan to decide (2026-11-29, from the review of A120's iOS check; iOS not changed).
 - **Problem:** after a finger's release (also the TalkBack / VoiceOver anchor action and an after-edge release) the
   pan springs to an anchor, and when the spring ends, "settle" goes to JS with that anchor. It goes also when something
   cut the spring short: snapTo (it interrupts the values), a finger that grabs the node, a JS command that interrupts.
