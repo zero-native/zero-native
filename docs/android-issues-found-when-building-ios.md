@@ -150,6 +150,9 @@ Each entry says:
 | A134 | 2026-11-29 | Lists (Android) | After Newest, an inverted List's header is left partly cut | open; after ZeroBill: follow RN (Pavan 2026-11-29) |
 | A135 | 2026-11-29 | zn new (Android) | An app made by `bunx @zeronative/cli new`: its Android template still names a checkout | fixed on Android 2026-11-29; the published test passes on the emulator |
 | A136 | 2026-11-29 | Gestures (shared) | A release whose spring is cut short (snapTo, a finger) still sends settle with the anchor it never got to: in the cards lab, ♥ tapped while a flicked card flies out left counts a skip and drops the like | open, Pavan to decide; go (Pavan 2026-11-29: follow RN) |
+| A137 | 2026-11-29 | Text links (Android) | A link span that wraps takes taps on the row's words around it | open; touches ZeroBill code, waits for Pavan |
+| A138 | 2026-11-29 | TextField (Android) | A growing composer low in a Scroll or List: its bottom edge and Send end up under the keyboard | open; touches ZeroBill code, waits for Pavan |
+| A139 | 2026-11-29 | Sheet (Android) | A Sheet doesn't rise with the keyboard: a field in it is covered | open; touches ZeroBill code, waits for Pavan |
 
 ---
 
@@ -1408,3 +1411,36 @@ Each entry says:
   then snapTo gives end, settle "end", settle "start"; a flick then a grab gives settle "end" at the grab. With (a) the
   first becomes end, settle "start", and the grab sends no settle until its own release. On Android: the same cases in
   the motion tests, and the cards lab on the emulator: flick left, tap ♥ at once, read the counts.
+
+## A137. A link span that wraps takes taps on the row's words around it (found on Android)
+- **Status:** open; touches ZeroBill code, waits for Pavan (found 2026-11-29 on the API 33 emulator, checking the Mac's links-wip lab: TouchFixLab case 9).
+- **Problem:** in a tappable row (a Pressable) holding a Text with a link span (nested `<Text onPress>`), when the link
+  wraps onto a second line, taps on the row's other words also fire the link. In `fx-wrap-row`: the link's words on
+  both lines give "link wrap" (right), but "Returns" (line 1, before the link), "the rest." and the empty space after
+  it on line 2 give "link wrap" too, not "wrap row". Only line 1 past the link's end gives "wrap row". A link on one
+  line works: `fx-agree-row` ("terms", "privacy" fire the links; "I agree", "and" fire the row) and `fx-legal-text`
+  (ZeroBill's WelcomeScreen text) pass.
+- **Where:** the span links are Compose `LinkAnnotation.Clickable` (ZnRenderer.kt, the span builder near
+  `withLink`). ZeroBill's legal links don't wrap today, so it isn't hit.
+- **Check:** links-wip's TouchFixLab case 9, `fx-wrap-row`: "Returns" and "the rest." should give "wrap row".
+
+## A138. A growing composer low in a Scroll or List: its bottom edge and Send end up under the keyboard (found on Android)
+- **Status:** open; touches ZeroBill code, waits for Pavan (found 2026-11-29 on the API 33 emulator, checking the Mac's chat box fix with ComposerLab).
+- **Problem:** ComposerLab (`/dev/composer`), 7 lines typed (24 in `tall`): in modes `scroll`, `tall`, `end` and
+  `list` the line being typed stays in view (Compose brings the cursor into view), but the field's bottom edge and the
+  lower 34 px of Send (`cl-send`) are under the keyboard. Modes `pinned` (ZeroBill's chat screen), `modal` (ZeroBill's
+  review box) and `inverted` pass: field and Send above the keyboard. `end` behaves as `scroll` on Android (no iOS 17
+  loss).
+- **Fix idea:** bring the whole composer row (or at least the field's own bounds) into view, not only the cursor.
+- **Check:** ComposerLab `?mode=scroll`, tap the field, type 7 lines: the field's bottom and Send above the keyboard.
+
+## A139. A Sheet doesn't rise with the keyboard: a field in it is covered (found on Android)
+- **Status:** open; touches ZeroBill code, waits for Pavan (found 2026-11-29 on the API 33 emulator, ComposerLab `?mode=sheet`).
+- **Problem:** with the composer in a Sheet (content detent), a tap on the field opens the keyboard over the whole
+  sheet: right after the tap the field is at y 2175-2301 behind the keyboard (top 1517) and only the scrim shows.
+  ZnSheet.kt has no keyboard (IME) handling. ZeroBill's ReferralApplySheet has an editable, autoFocus TextField in a
+  Sheet, so it may be partly covered there too (not checked; it depends on where the field sits in that sheet).
+- **Fix idea:** the sheet moves up by the keyboard's height (imePadding on the sheet's content, or the dialog
+  window's adjustResize).
+- **Check:** ComposerLab `?mode=sheet`: open the sheet, tap the field: the field and Send above the keyboard. Then
+  ZeroBill's referral code sheet on a phone.
