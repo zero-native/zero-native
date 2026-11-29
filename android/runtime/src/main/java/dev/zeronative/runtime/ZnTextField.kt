@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -179,6 +180,7 @@ internal fun ZnTextField(s: ZnNodeSpec, inst: ZnInstance, n: Int, mod: Modifier)
     // field keeps focus, as on iOS (A118). moveFocus can't tell us this: it returns true after a wrap too.
     val focusManager = LocalFocusManager.current // this window's (a Sheet or Modal is its own window)
     val keyboard = LocalSoftwareKeyboardController.current
+    val view = LocalView.current
     val onAction = KeyboardActionHandler { performDefault ->
         if (s.onSubmitEditing != 0) ZnRuntime.dispatchEvent(inst.id, s.onSubmitEditing, state.text.toString())
         if (options.imeAction != ImeAction.Next) {
@@ -195,7 +197,11 @@ internal fun ZnTextField(s: ZnNodeSpec, inst: ZnInstance, n: Int, mod: Modifier)
         if (ZnKeyboard.imeNextLanded) {
             ZnKeyboard.imeNextLanded = false
             keyboard?.hide()
-            focusManager.clearFocus()
+            // A hardware Enter (a keyboard, a D-pad) takes Android out of touch mode, and there it gives focus straight
+            // back to the first focusable view when none has it, so a cleared focus jumped to another field with the
+            // keyboard up (A129). Out of touch mode, focus stays on the screen's end stop, which no field is: the
+            // keyboard stays closed and the field is blurred, as on the soft key.
+            if (view.isInTouchMode) focusManager.clearFocus()
         }
     }
     // A single-line field shows its text, cursor and placeholder in the middle of a tall box (an OTP box with
