@@ -141,7 +141,7 @@ Each entry says:
 | A125 | 2026-11-28 | Gestures (Android) | A system cancel (a parent takes the touch, a dialog steals focus) ends a pan as a normal release, with speed, and onEnd says cancelled: false | fixed on Android 2026-11-29 |
 | A126 | 2026-11-28 | WebSocket (Android) | Since A117 there is no limit on open WebSockets (one thread each): a JS leak uses threads and file descriptors with no cap | fixed on Android 2026-11-29 |
 | A127 | 2026-11-29 | Maven (Android) | An app on the Maven runtime never had BuildConfig.DEBUG in its debug build | fixed on Android 2026-11-29 |
-| A128 | 2026-11-29 | Release | The release dry run doesn't check that every artifact has both AARs | fixed on the Mac 2026-11-29; first real run: the next dry run |
+| A128 | 2026-11-29 | Release | The release dry run doesn't check that every artifact has both AARs | fixed on the Mac 2026-11-29; passed in the release dry run the same day |
 | A129 | 2026-11-29 | Text input (Android) | A hardware Enter on the last field still wraps | open; go (Pavan 2026-11-29: follow RN) |
 | A130 | 2026-11-29 | Motion (shared JS) | format() with a prefix puts the minus before the prefix | open |
 | A131 | 2026-11-29 | Activity (Android) | After a rotation one old Activity stays while a screen is open | open, check |
@@ -1324,7 +1324,8 @@ Each entry says:
 ## A128. The release dry run doesn't check that every artifact has both AARs
 - **Status:** fixed on the Mac 2026-11-29 (release.yml's mavenLocal step; Windows's check, tried on made-up Maven
   folders: passes with both AARs, fails naming the artifact with one missing or a .module without the debug variant).
-  First real run: the next release dry run.
+  First real run: passed in the release dry run of 2026-11-29 (run 46267087972: "every artifact has its debug and
+  release AAR").
 - **Problem:** release.yml's dry run counts the 20 artifact folders but not their variants. A module that went back to
   release only would pass the dry run, and the dry run is the only check before a tag that can't be moved.
 - **Fix:** after the count, check each folder has `-debug.aar`, `-release.aar` and a `.module` with the debug variant.

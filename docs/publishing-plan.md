@@ -475,7 +475,9 @@ done. Until then the versions stay `0.0.0`.
    changed on 2026-11-28 (npm, maven and plugin-packages after ios; ios checks the plugin copies; then npm after
    maven, and a plugin-packages re-run skips a repo already tagged with the same files) and on 2026-11-29
    (plugin-packages after maven too, npm's wait for Central, `--from-tag`): run the dry run again. Run the Hermes
-   workflow's dry run too (`-f dry_run=true`).
+   workflow's dry run too (`-f dry_run=true`). **Again 2026-11-29** (run 46267087972 on bddba43, all jobs green: the checks on the signed
+   Hermes, `npm publish --dry-run`, 20 artifacts in mavenLocal with their debug and release AARs, the iOS builds,
+   both plugin package copies; the GitHub Release skipped). The Hermes workflow's dry run passed the same day.
 10. **Done (2026-11-21).** Pavan put the six secrets in the GitHub `release` environment (NPM_TOKEN, SIGNING_KEY, SIGNING_KEY_PASSWORD, CENTRAL_USERNAME, CENTRAL_PASSWORD, PLUGIN_REPOS_TOKEN).
 11. A new app from npm, made and built with nothing published: `bun run tools/test-published-new.ts`
     ([releasing.md](releasing.md) step 2). **iOS done 2026-11-29** (from a local Verdaccio and a local tag: built,
