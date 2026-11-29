@@ -72,9 +72,11 @@ marked **gap**.
   - an OTA rollback on a phone (download and apply of a full bundle and a patch passed on an iPhone 11, 2026-11-27);
   - the camera, UPI apps, universal links, VoiceOver and RTL (ZeroBill's App Store builds may already cover the
     first three);
-  - the per-frame motion cost: about 5 ms of main thread per frame for 30 bound elements (4.8 ms Release, up to 5.9
-    with blur, 3D and corners; about 2 ms of that is a fixed cost per frame, then about 0.1 ms an element), measured
-    at 60 Hz on the simulator, not on a 120 Hz iPhone.
+  - the per-frame motion cost on a 120 Hz iPhone. On the simulator: about 5 ms of main thread per frame for 30 bound
+    elements (4.8 ms Release, up to 5.9 with blur, 3D and corners; about 2 ms of that is a fixed cost per frame, then
+    about 0.1 ms an element). On a 60 Hz iPhone 11 (Release, Time Profiler, 2026-11-29): 6.5 ms per frame for 30
+    elements, 8.6 ms with blur, 3D and corners, most of it SwiftUI's update of the bound views (the engine's own tick
+    is 0.2 ms); frames p50 and p95 16.7 ms.
 - **WebSocket: a server close right at connect can be lost on an iPhone** (known issue for 0.1.0): JS gets
   `close` 1006 instead of the server's code and reason, and the messages sent with it are dropped. Reject a bad token
   in the handshake (HTTP 401) instead. Details and the fix branch: [fetch.md](../fetch.md) §8.
