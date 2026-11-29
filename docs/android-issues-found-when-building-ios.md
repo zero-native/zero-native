@@ -142,7 +142,7 @@ Each entry says:
 | A126 | 2026-11-28 | WebSocket (Android) | Since A117 there is no limit on open WebSockets (one thread each): a JS leak uses threads and file descriptors with no cap | fixed on Android 2026-11-29 |
 | A127 | 2026-11-29 | Maven (Android) | An app on the Maven runtime never had BuildConfig.DEBUG in its debug build | fixed on Android 2026-11-29 |
 | A128 | 2026-11-29 | Release | The release dry run doesn't check that every artifact has both AARs | fixed on the Mac 2026-11-29; passed in the release dry run the same day |
-| A129 | 2026-11-29 | Text input (Android) | A hardware Enter on the last field still wraps | open; go (Pavan 2026-11-29: follow RN) |
+| A129 | 2026-11-29 | Text input (Android) | A hardware Enter on the last field still wraps | fixed on Android 2026-11-29 |
 | A130 | 2026-11-29 | Motion (shared JS) | format() with a prefix puts the minus before the prefix | open |
 | A131 | 2026-11-29 | Activity (Android) | After a rotation one old Activity stays while a screen is open | open, check |
 | A132 | 2026-11-29 | Touch (Android) | A turned TextField takes no taps near its drawn near edge after A114 | open; go (Pavan 2026-11-29: follow RN) |
@@ -151,8 +151,8 @@ Each entry says:
 | A135 | 2026-11-29 | zn new (Android) | An app made by `bunx @zeronative/cli new`: its Android template still names a checkout | fixed on Android 2026-11-29; the published test passes on the emulator |
 | A136 | 2026-11-29 | Gestures (shared) | A release whose spring is cut short (snapTo, a finger) still sends settle with the anchor it never got to: in the cards lab, ♥ tapped while a flicked card flies out left counts a skip and drops the like | open, Pavan to decide; go (Pavan 2026-11-29: follow RN) |
 | A137 | 2026-11-29 | Text links (Android) | A link span that wraps takes taps on the row's words around it | open; touches ZeroBill code, waits for Pavan |
-| A138 | 2026-11-29 | TextField (Android) | A growing composer low in a Scroll or List: its bottom edge and Send end up under the keyboard | open; touches ZeroBill code, waits for Pavan |
-| A139 | 2026-11-29 | Sheet (Android) | A Sheet doesn't rise with the keyboard: a field in it is covered | open; touches ZeroBill code, waits for Pavan |
+| A138 | 2026-11-29 | TextField (Android) | A growing composer low in a Scroll or List: its bottom edge and Send end up under the keyboard | fixed on Android 2026-11-29 |
+| A139 | 2026-11-29 | Sheet (Android) | A Sheet doesn't rise with the keyboard: a field in it is covered | fixed on Android 2026-11-29 |
 
 ---
 
@@ -1334,7 +1334,7 @@ Each entry says:
 - **Fix:** after the count, check each folder has `-debug.aar`, `-release.aar` and a `.module` with the debug variant.
 
 ## A129. A hardware Enter on the last field still wraps to the first field (found on Android)
-- **Status:** Pavan 2026-11-29, follow React Native: go: a hardware Enter on a single-line field does what its keyboard action does (RN, Flutter and Compose do). open (2026-11-29, found while checking A118 on the API 33 emulator).
+- **Status:** fixed on Android 2026-11-29 (052f983, Pavan's go): a hardware Enter (a keyboard, a D-pad) takes Android out of touch mode, and there it gives focus straight back to the first focusable view when none has it, so A118's cleared focus jumped to another field with the keyboard up. Out of touch mode the focus now stays on the end stop. Checked on the API 33 emulator: Enter on the checks lab's s4 leaves no field focused and the keyboard closed; Tab then moves into a field as normal. *(Earlier: Pavan 2026-11-29, follow React Native: go: a hardware Enter on a single-line field does what its keyboard action does (RN, Flutter and Compose do). open (2026-11-29, found while checking A118 on the API 33 emulator).)*
 - **Problem:** A118 makes the soft keyboard's Next on the last field close the keyboard. A hardware Enter (a Bluetooth
   keyboard, a Chromebook, `adb input keyevent 66`) takes another path: on the checks lab's last field (s4) it moved
   focus to the max4 field at the top, with the keyboard still up (2 of 2 tries).
@@ -1425,7 +1425,7 @@ Each entry says:
 - **Check:** links-wip's TouchFixLab case 9, `fx-wrap-row`: "Returns" and "the rest." should give "wrap row".
 
 ## A138. A growing composer low in a Scroll or List: its bottom edge and Send end up under the keyboard (found on Android)
-- **Status:** open; touches ZeroBill code, waits for Pavan (found 2026-11-29 on the API 33 emulator, checking the Mac's chat box fix with ComposerLab).
+- **Status:** fixed on Android 2026-11-29 (868c1f1, Pavan's go; new ZnFieldInView.kt): while a field is focused, the keyboard is fully open and the cursor is at the end of the text, the box's bottom part (up to 120 dp) and 8 dp under it are brought into view, when the keyboard has opened and each time it grows (as iOS). Checked on the API 33 emulator: ComposerLab scroll, tall, end and list now give field bottom 1467 and Send 1375-1501 with the keyboard top at 1517, the same as pinned, modal and inverted; the cursor mid-text is left as Compose leaves it. ZnTextField's baseline-profile rules still match. *(Earlier: open; touches ZeroBill code, waits for Pavan (found 2026-11-29 on the API 33 emulator, checking the Mac's chat box fix with ComposerLab).)*
 - **Problem:** ComposerLab (`/dev/composer`), 7 lines typed (24 in `tall`): in modes `scroll`, `tall`, `end` and
   `list` the line being typed stays in view (Compose brings the cursor into view), but the field's bottom edge and the
   lower 34 px of Send (`cl-send`) are under the keyboard. Modes `pinned` (ZeroBill's chat screen), `modal` (ZeroBill's
@@ -1435,7 +1435,7 @@ Each entry says:
 - **Check:** ComposerLab `?mode=scroll`, tap the field, type 7 lines: the field's bottom and Send above the keyboard.
 
 ## A139. A Sheet doesn't rise with the keyboard: a field in it is covered (found on Android)
-- **Status:** open; touches ZeroBill code, waits for Pavan (found 2026-11-29 on the API 33 emulator, ComposerLab `?mode=sheet`).
+- **Status:** fixed on Android 2026-11-29 (b33318f, Pavan's go): the sheet is drawn higher by the keyboard's height above the navigation bar (read where it is placed, so it follows the keyboard frame by frame), never above the status bar; its room, rests and scrim don't change. Checked on the API 33 emulator: ComposerLab sheet field and Send above the keyboard after the tap and after 7 lines, no scrim flash, back down when the keyboard closes; an autoFocus field (ZeroBill's referral sheet case) too. Not checked: a full sheet with a field (it can't go higher), ZeroBill itself. *(Earlier: open; touches ZeroBill code, waits for Pavan (found 2026-11-29 on the API 33 emulator, ComposerLab `?mode=sheet`).)*
 - **Problem:** with the composer in a Sheet (content detent), a tap on the field opens the keyboard over the whole
   sheet: right after the tap the field is at y 2175-2301 behind the keyboard (top 1517) and only the scrim shows.
   ZnSheet.kt has no keyboard (IME) handling. ZeroBill's ReferralApplySheet has an editable, autoFocus TextField in a

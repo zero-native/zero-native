@@ -15,6 +15,15 @@ the Android libraries (`io.github.zero-native:*`) and the Swift packages.
 - **A gesture's `onSettle` comes only when its spring got to the anchor** (A136, as React Native Animated's
   `finished: false`). A ♥ tapped while a flicked card flies out no longer counts a skip.
 - **Android: a rotated `TextField` takes taps across its own box** (A132). The part drawn past its box still doesn't.
+- **Android: a `<Sheet>` moves up with the keyboard** (A139), so a field in it stays above the keyboard; it slides back
+  down when the keyboard closes. A full-height sheet can't go higher, so its bottom part can still sit under the keyboard.
+- **Android: a growing field keeps its whole box above the keyboard** (A138), as on iOS: typing at the end of a
+  composer low in a `<Scroll>` or a `List` keeps its bottom edge and the Send button beside it in view, not only the line
+  being typed.
+- **Android: a hardware Enter on a form's last field closes the keyboard** (A129), as the on-screen Next key does,
+  instead of jumping back to an earlier field.
+- **Android: a new app in dark mode shows no light frame as it starts** (A107): the template's host colour behind the
+  first screen follows the phone.
 
 ## 0.1.0 (2026-11-29)
 
