@@ -3,6 +3,19 @@
 What changes for app authors in each release. One version covers everything: the npm packages (`@zeronative/*`),
 the Android libraries (`io.github.zero-native:*`) and the Swift packages.
 
+## 0.1.1 (unreleased)
+
+### Changed
+- **A new app follows the phone's light or dark setting**, as a new React Native app does (A107). `zn new` makes the
+  Android window theme with a night variant, leaves `UIUserInterfaceStyle` out of the iOS `Info.plist`, and the
+  template's screens draw their colours and status bar icons with `scheme()`. Existing apps don't change. An app with
+  light screens only: keep `UIUserInterfaceStyle` Light on iOS and a light AppTheme on Android.
+
+### Fixed
+- **A gesture's `onSettle` comes only when its spring got to the anchor** (A136, as React Native Animated's
+  `finished: false`). A ♥ tapped while a flicked card flies out no longer counts a skip.
+- **Android: a rotated `TextField` takes taps across its own box** (A132). The part drawn past its box still doesn't.
+
 ## 0.1.0 (2026-11-29)
 
 The first release. Pre-1.0: APIs can still change.
