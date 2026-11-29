@@ -1218,7 +1218,9 @@ no checkout: `@zeronative/core`, `ui` and `cli` at exactly that version (the scr
 Xcode project's Swift package by `https://github.com/zero-native/zero-native.git` at that exact version, and (once
 the Android template has its `zn:npm` blocks, see **Know** below) the runtime from Maven Central. The CLI carries the templates (`tools/pack.ts` packs the files git has in `templates/`).
 One template serves both kinds of app: lines between `<!-- zn:checkout -->` and `<!-- /zn:checkout -->` are for a
-checkout app, lines between `<!-- zn:npm -->` and `<!-- /zn:npm -->` for a published one (`tools/zn-new.ts`). A
+checkout app, lines between `<!-- zn:npm -->` and `<!-- /zn:npm -->` for a published one (`tools/zn-new.ts`). Each
+marker is a line of its own; in a Gradle or properties file it sits in a comment (`// <!-- zn:npm -->`,
+`# <!-- zn:npm -->`) so the template stays a valid file, and `zn new` drops the whole line. A
 published app has the Xcode project on the Swift package only: the CMake host compiles a checkout's sources.
 **Do** keep every zero-native version in the app the same, and exact: `bun add --exact`. **Why:** the JS, the Swift
 package and the Maven runtime only work together at one version; `zn build` stops and lists the places that differ.

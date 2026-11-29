@@ -88,21 +88,34 @@ export interface NewApp {
   notReady: string[]
 }
 
+// A block marker line: spaces or tabs, then maybe a `//` or `#` comment start. A block's body never holds a marker of
+// its own kind, so a close with a typo (or a stray one) leaves the block in place for newApp's leftover check, instead
+// of the block running on to the next close and taking the blocks between with it.
+const MARK = String.raw`^[ \t]*(?:(?:\/\/|#)[ \t]*)?`
+const block = (kind: string, names: string) =>
+  new RegExp(String.raw`${MARK}<!-- ${kind}:(${names}) -->\r?\n((?:(?!<!-- \/?${kind}:)[\s\S])*?)${MARK}<!-- \/${kind}:\1 -->\r?\n`, "gm")
+const IOS_BLOCK = block("ios", "cmake|packages")
+const FROM_BLOCK = block("zn", "checkout|npm")
+
 /**
- * Keeps the `<!-- ios:<host> -->` blocks of [host] (without the markers) and drops the other host's. Line ends may be
- * "\n" or "\r\n" (a Windows checkout with git's autocrlf).
+ * Keeps the `<!-- ios:<host> -->` blocks of [host] (without the markers) and drops the other host's. The markers follow
+ * the same line rules as keepFromBlocks' (a line of their own, maybe in a `//` or `#` comment). Line ends may be "\n" or
+ * "\r\n" (a Windows checkout with git's autocrlf).
  */
 export function keepIosBlocks(text: string, host: IosHost): string {
-  return text.replace(/<!-- ios:(cmake|packages) -->\r?\n([\s\S]*?)<!-- \/ios:\1 -->\r?\n/g, (_m, h: string, body: string) => (h === host ? body : ""))
+  return text.replace(IOS_BLOCK, (_m, h: string, body: string) => (h === host ? body : ""))
 }
+
 
 /**
  * Keeps the `<!-- zn:<from> -->` blocks of [from] (without the markers) and drops the other kind's. Each marker is a
  * line of its own, and spaces or tabs may come before it (a block can sit indented in a pbxproj or a Gradle file).
+ * The marker may sit in a `//` or `#` line comment (`// <!-- zn:npm -->` in a .kts file, `# <!-- zn:npm -->` in a
+ * .properties file), so the template file stays valid for anyone who opens it; the whole marker line goes.
  * Line ends may be "\n" or "\r\n".
  */
 export function keepFromBlocks(text: string, from: From): string {
-  return text.replace(/^[ \t]*<!-- zn:(checkout|npm) -->\r?\n([\s\S]*?)^[ \t]*<!-- \/zn:\1 -->\r?\n/gm, (_m, f: string, body: string) => (f === from ? body : ""))
+  return text.replace(FROM_BLOCK, (_m, f: string, body: string) => (f === from ? body : ""))
 }
 
 const NAME = /^[a-z][a-z0-9-]{0,63}$/

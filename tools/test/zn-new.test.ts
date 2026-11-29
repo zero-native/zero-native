@@ -282,3 +282,38 @@ test("keepFromBlocks keeps one mode's blocks without their markers, indented one
   expect(keepIosBlocks(keepFromBlocks(both, "npm"), "packages")).toBe("P\n")
   expect(keepIosBlocks(keepFromBlocks(both, "checkout"), "packages")).toBe("")
 })
+
+test("keepFromBlocks takes a marker inside a // or # line comment and drops its whole line", () => {
+  // A .kts file: the markers are Kotlin comments, so the template stays valid Kotlin.
+  const kts = 'a\n    // <!-- zn:checkout -->\n    includeBuild(dir)\n    // <!-- /zn:checkout -->\n    //<!-- zn:npm -->\n    implementation("x:1")\n    //\t<!-- /zn:npm -->\nb\n'
+  expect(keepFromBlocks(kts, "checkout")).toBe("a\n    includeBuild(dir)\nb\n")
+  expect(keepFromBlocks(kts, "npm")).toBe('a\n    implementation("x:1")\nb\n')
+  // A .properties file, CRLF, and one bare marker closing a # one.
+  const props = "# <!-- zn:checkout -->\r\nzeroNativeDir=..\r\n<!-- /zn:checkout -->\r\nk=v\r\n"
+  expect(keepFromBlocks(props, "npm")).toBe("k=v\r\n")
+  expect(keepFromBlocks(props, "checkout")).toBe("zeroNativeDir=..\r\nk=v\r\n")
+  // Only a comment start may come before the marker: other text keeps the line (and newApp then refuses it).
+  const other = "x = 1 // <!-- zn:npm -->\nN\n// <!-- /zn:npm -->\n"
+  expect(keepFromBlocks(other, "checkout")).toBe(other)
+  // Nothing may come after the marker.
+  const after = "// <!-- zn:npm --> note\nN\n// <!-- /zn:npm -->\n"
+  expect(keepFromBlocks(after, "checkout")).toBe(after)
+})
+
+test("a zn or ios block with a typo in its close stays whole: it doesn't run on to the next close", () => {
+  const typo = "<!-- zn:checkout -->\nC\n<!-- /zn:checkuot -->\n<!-- zn:npm -->\nN\n<!-- /zn:npm -->\n<!-- zn:checkout -->\nC2\n<!-- /zn:checkout -->\n"
+  // The broken first block is left (with its markers, for newApp's leftover check); the good blocks still work.
+  expect(keepFromBlocks(typo, "npm")).toBe("<!-- zn:checkout -->\nC\n<!-- /zn:checkuot -->\nN\n")
+  const ios = "<!-- ios:cmake -->\nX\n<!-- /ios:cmak -->\n<!-- ios:packages -->\nP\n<!-- /ios:packages -->\n"
+  expect(keepIosBlocks(ios, "packages")).toBe("<!-- ios:cmake -->\nX\n<!-- /ios:cmak -->\nP\n")
+})
+
+test("ios markers in a comment drop their whole line too; indented # and doubled comment starts", () => {
+  expect(keepIosBlocks("// <!-- ios:cmake -->\nX\n// <!-- /ios:cmake -->\nb\n", "cmake")).toBe("X\nb\n")
+  expect(keepIosBlocks("// <!-- ios:cmake -->\nX\n// <!-- /ios:cmake -->\nb\n", "packages")).toBe("b\n")
+  expect(keepFromBlocks("\t# <!-- zn:npm -->\n\tN\n\t# <!-- /zn:npm -->\n", "npm")).toBe("\tN\n")
+  // `///` and `##` aren't comment starts the rules take: the lines stay, for newApp's leftover check.
+  for (const t of ["/// <!-- zn:npm -->\nN\n/// <!-- /zn:npm -->\n", "## <!-- zn:npm -->\nN\n## <!-- /zn:npm -->\n"]) {
+    expect(keepFromBlocks(t, "checkout")).toBe(t)
+  }
+})
