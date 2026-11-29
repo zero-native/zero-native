@@ -77,5 +77,28 @@ check("distance inside", ZnTouchRules.distance(CGPoint(x: 5, y: 5), to: CGRect(x
 check("distance right", ZnTouchRules.distance(CGPoint(x: 13, y: 5), to: CGRect(x: 0, y: 0, width: 10, height: 10)), 3)
 check("distance corner", ZnTouchRules.distance(CGPoint(x: 13, y: 14), to: CGRect(x: 0, y: 0, width: 10, height: 10)), 5)
 
+// A focused field kept in view as it grows (ZnFieldFocus.reveal): the whole box when it fits; else the cursor's line
+// and the box under it; else the cursor's line alone.
+let tallBox = CGRect(x: 0, y: 0, width: 300, height: 450)
+check("box fits", ZnFieldRules.partToShow(box: CGRect(x: 0, y: 0, width: 300, height: 120), caret: CGRect(x: 10, y: 90, width: 2, height: 18), room: 400),
+      CGRect(x: 0, y: 0, width: 300, height: 120))
+check("tall box, typing at the end", ZnFieldRules.partToShow(box: tallBox, caret: CGRect(x: 10, y: 421, width: 2, height: 18), room: 400),
+      CGRect(x: 0, y: 421, width: 300, height: 29))
+check("tall box, cursor near the top: its line alone", ZnFieldRules.partToShow(box: tallBox, caret: CGRect(x: 10, y: 11, width: 2, height: 18), room: 400),
+      CGRect(x: 10, y: 11, width: 2, height: 18))
+check("tall box, no cursor", ZnFieldRules.partToShow(box: tallBox, caret: nil, room: 400), tallBox)
+check("tall box, empty cursor", ZnFieldRules.partToShow(box: tallBox, caret: .zero, room: 400), tallBox)
+
+// What shows of a scroll view with the keyboard: its bottom cut off (iOS 17's ScrollView has no keyboard inset), the
+// top in a flipped List, nothing more when the insets already leave it out (iOS 26).
+let seen = CGRect(x: 0, y: 100, width: 393, height: 707)
+check("no keyboard", ZnFieldRules.seenAbove(seen, keyboard: .zero), seen)
+check("keyboard over the bottom", ZnFieldRules.seenAbove(seen, keyboard: CGRect(x: 0, y: 571, width: 393, height: 336)),
+      CGRect(x: 0, y: 100, width: 393, height: 471))
+check("keyboard over the top (flipped)", ZnFieldRules.seenAbove(seen, keyboard: CGRect(x: 0, y: -100, width: 393, height: 336)),
+      CGRect(x: 0, y: 236, width: 393, height: 571))
+check("keyboard below what shows (an inset leaves it out)", ZnFieldRules.seenAbove(seen, keyboard: CGRect(x: 0, y: 807, width: 393, height: 336)), seen)
+check("keyboard over all of it", ZnFieldRules.seenAbove(seen, keyboard: CGRect(x: 0, y: 0, width: 393, height: 900)), seen)
+
 print(failures == 0 ? "ios ui rules: \(count) checks passed" : "ios ui rules: \(failures) of \(count) checks failed")
 exit(failures == 0 ? 0 : 1)

@@ -1,6 +1,6 @@
 // Small rules of the UI props that need only Foundation, so ios/tests/uirules checks them on the Mac against
 // Android's: a Carousel's page width, a Text's line limit and auto-fit scale, a TextField's capitalization and
-// autocorrect.
+// autocorrect, the part of a focused field kept above the keyboard.
 import Foundation
 
 /// A Carousel page's width (ZnRenderer.kt ZnCarousel pageSize): a percent of the width inside the padding (the gap
@@ -46,6 +46,32 @@ enum ZnFieldRules {
 
     /// Autocorrect (and spell checking) on: autoCorrect isn't false and the field isn't secure, as Android.
     static func autocorrect(_ autoCorrect: Bool, secure: Bool) -> Bool { autoCorrect && !secure }
+
+    /// The part of a focused field's [box] (its own space) to keep in view when [room] points of height show: the
+    /// whole box when it fits; else the cursor's line ([caret], same space) and the rest of the box under it, when they
+    /// fit; else the cursor's line alone, as Compose keeps the cursor in view. A multiline field with no maxHeight grows
+    /// past what shows as the user types: its top, as before, put the line being typed off the screen.
+    static func partToShow(box: CGRect, caret: CGRect?, room: CGFloat) -> CGRect {
+        guard box.height > room, let caret, caret.height > 0 else { return box }
+        let under = CGRect(x: box.minX, y: caret.minY, width: box.width, height: box.maxY - caret.minY)
+        return under.height <= room ? under : caret
+    }
+
+    /// What shows of a scroll view ([seen]: inside its insets) with the [keyboard] (the same space) cut off the side it
+    /// covers: the bottom, or the top in a flipped (inverted) List. SwiftUI's ScrollView on iOS 17 takes no keyboard
+    /// inset (seen 2026-11-29: its frame and insets stayed as with no keyboard; iOS 26 adds the keyboard to its bottom
+    /// inset, so this cuts nothing more there).
+    static func seenAbove(_ seen: CGRect, keyboard: CGRect) -> CGRect {
+        guard keyboard.height > 0 else { return seen }
+        if keyboard.minY > seen.minY && keyboard.minY < seen.maxY {
+            return CGRect(x: seen.minX, y: seen.minY, width: seen.width, height: keyboard.minY - seen.minY)
+        }
+        if keyboard.maxY > seen.minY && keyboard.maxY < seen.maxY {
+            return CGRect(x: seen.minX, y: keyboard.maxY, width: seen.width, height: seen.maxY - keyboard.maxY)
+        }
+        // All of it under the keyboard (or none): left as it is, the offset rules then do what they can.
+        return seen
+    }
 }
 
 /// How far a Pressable's touch area reaches past it on each side (top, start, bottom, end).

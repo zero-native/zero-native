@@ -180,8 +180,10 @@ private func znApplyInputTraits(_ v: UIView, _ s: ZnNodeSpec, textColor: UIColor
 /// the whole box is the field. The native view is one line tall at the top of the box; without this a tap below it
 /// did nothing (found 2026-11-08 on the sample's 64 pt note box). Taps on the native view itself go to it as before.
 //
-// The focused field is scrolled into view, as Compose keeps a focused text field in view: when it gets focus, and
-// while the keyboard opens and the screen above it shrinks (keyboard: "resize"). The whole box shows, not just the
+// The focused field is scrolled into view, as Compose keeps a focused text field in view: when it gets focus, while
+// the keyboard opens and the screen above it shrinks (keyboard: "resize"), and each time its box grows (a multiline
+// field's new line: ZnFieldBoxView). What shows of a scroll view ends at the keyboard's top also where SwiftUI gives
+// the scroll view no keyboard inset (iOS 17). The whole box shows, not just the
 // one-line native view, so its padding and the rest of a tall box show too. A plain UIView behind the box
 // (ZnFieldBoxMarker) gives the box's frame in UIKit terms; every scroll view around it (a <Scroll>'s, a list's)
 // scrolls the least it can to show it, innermost first.
@@ -369,11 +371,26 @@ enum ZnFieldFocus {
     /// Called again when it has arrived, for SwiftUI's last frames.
     static func followKeyboard(duration: Double) {
         // SwiftUI's own motion ends a little after the keyboard's.
-        followUntil = CACurrentMediaTime() + max(duration, 0.25) + 0.2
+        follow(for: max(duration, 0.25) + 0.2)
+    }
+
+    /// Keeps the focused field in view on every frame for [seconds] (or longer, when it already follows longer).
+    private static func follow(for seconds: Double) {
+        followUntil = max(followUntil, CACurrentMediaTime() + seconds)
         guard link == nil else { return }
         let l = CADisplayLink(target: ticker, selector: #selector(Ticker.tick(_:)))
         l.add(to: .main, forMode: .common)
         link = l
+    }
+
+    /// The box with [key] grew (ZnFieldBoxView): a multiline field got a line taller as the user typed (a chat
+    /// composer). When it is the focused field, it is put back in view, as on focus, so its new last line (the cursor's)
+    /// and its bottom don't slide under the keyboard: a Scroll or a List keeps its offset while what is in it grows
+    /// down. Compose keeps the cursor in view as the text changes. For a few frames: the scroll view's content size
+    /// follows the box in the same layout pass or the next one.
+    static func boxGrew(_ key: String) {
+        guard let v = views[key]?.view, v.isFirstResponder else { return }
+        follow(for: 0.15)
     }
 
     private static var followedFrames = 0
@@ -381,7 +398,7 @@ enum ZnFieldFocus {
     private static func stopFollowing() {
         link?.invalidate()
         link = nil
-        if followedFrames > 0 { print("zn t=\(ZnDebug.ms()) keyboard: kept the focused field in view over \(followedFrames) frames") }
+        if followedFrames > 0 { print("zn t=\(ZnDebug.ms()) field: kept the focused field in view over \(followedFrames) frames") }
         followedFrames = 0
     }
 
@@ -389,15 +406,21 @@ enum ZnFieldFocus {
         guard let (key, field) = views.first(where: { $0.value.view?.isFirstResponder == true }),
               let field = field.view else { return }
         let target = boxes[key]?.view ?? field
+        // The cursor's line in the box's space (upright also in an inverted List: its rows are flipped back).
+        let caret = (field as? UITextInput).flatMap { t in
+            t.selectedTextRange.map { field.convert(t.caretRect(for: $0.end), to: target) }
+        }
         var v = target.superview
         while let sv = v {
             if let scroll = sv as? UIScrollView, scroll.isScrollEnabled {
-                let rect = target.convert(target.bounds, to: scroll)
-                let seen = scroll.bounds.inset(by: scroll.adjustedContentInset)
+                let seen = seenPart(of: scroll)
+                // A box taller than what shows: the cursor's line and the rest of the box under it (ZnUIRules.swift).
+                let part = ZnFieldRules.partToShow(box: target.bounds, caret: caret, room: seen.height)
+                let rect = target.convert(part, to: scroll)
                 if !seen.insetBy(dx: -1, dy: -1).contains(rect) {  // a point of slack: frames are fractional
                     if animated {
                         print("zn t=\(ZnDebug.ms()) keyboard: scroll the focused field into view (y \(Int(rect.minY))–\(Int(rect.maxY)), seen \(Int(seen.minY))–\(Int(seen.maxY)))")
-                        scroll.scrollRectToVisible(rect, animated: true)
+                        scroll.setContentOffset(offsetShowing(rect, in: scroll, seen: seen), animated: true)
                     } else {
                         scroll.setContentOffset(offsetShowing(rect, in: scroll, seen: seen), animated: false)
                         followedFrames += 1
@@ -406,6 +429,19 @@ enum ZnFieldFocus {
             }
             v = sv.superview
         }
+    }
+
+    /// What of [scroll] shows, in its own space: inside its insets and above the keyboard. SwiftUI's ScrollView on iOS
+    /// 17 takes no keyboard inset (its frame and insets stayed as with no keyboard, seen 2026-11-29 on the iOS 17.5
+    /// simulator; on iOS 26 its bottom inset grows by the keyboard), so a field there was "in view" under the keyboard
+    /// and never scrolled up, on focus or as it grew (ZnFieldRules.seenAbove).
+    private static func seenPart(of scroll: UIScrollView) -> CGRect {
+        let seen = scroll.bounds.inset(by: scroll.adjustedContentInset)
+        let covered = ZnSystemEvents.shared.keyboardHeight
+        guard covered > 0, let window = scroll.window else { return seen }
+        let kb = scroll.convert(CGRect(x: window.bounds.minX, y: window.bounds.maxY - covered, width: window.bounds.width,
+                                       height: covered), from: window)
+        return ZnFieldRules.seenAbove(seen, keyboard: kb)
     }
 
     /// The content offset that shows [rect] with the least movement (its top when it is taller than what shows),
@@ -459,8 +495,9 @@ struct ZnFieldBoxMarker: UIViewRepresentable {
     let key: String
     var off = false
 
-    func makeUIView(context: Context) -> UIView {
-        let v = UIView()
+    func makeUIView(context: Context) -> ZnFieldBoxView {
+        let v = ZnFieldBoxView()
+        v.key = key
         v.isUserInteractionEnabled = false
         // Only a place: not in the accessibility tree, where it lay over the field (a UI test's isHittable was false
         // for a multiline field under its box).
@@ -469,10 +506,26 @@ struct ZnFieldBoxMarker: UIViewRepresentable {
         return v
     }
 
-    func updateUIView(_ v: UIView, context: Context) {
+    func updateUIView(_ v: ZnFieldBoxView, context: Context) {
+        v.key = key
         let hidden = off || context.environment.znInHiddenTab
         if v.isHidden != hidden { v.isHidden = hidden }  // hidden boxes are left out of ZnFieldFocus.boxes(at:)
         ZnFieldFocus.registerBox(v, key, ancestors: context.environment.znPressAncestors)
+    }
+}
+
+/// A field's box (ZnFieldBoxMarker). It tells ZnFieldFocus when it grows taller (a multiline field's new line), so the
+/// focused field is kept in view as it grows, not only on focus and while the keyboard moves.
+final class ZnFieldBoxView: UIView {
+    var key = ""
+    private var height: CGFloat?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // UIKit lays a view out again when its size changes (a scroll moves it, but its size stays).
+        let h = bounds.height
+        defer { height = h }
+        if let height, h > height + 0.5 { ZnFieldFocus.boxGrew(key) }
     }
 }
 
