@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's window theme. It follows the phone: this light one by day, values-night/styles.xml at night, as React
+         Native's and Flutter's templates do (A107). Your screens draw their own colours; the theme is what shows
+         before the first screen. useColorScheme() reports the phone's setting either way. For a light-only app, make
+         the night one light too. -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar" />
+</resources>
