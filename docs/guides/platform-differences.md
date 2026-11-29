@@ -194,6 +194,10 @@ marked **gap**.
     than about 70 pt away (as UIKit's buttons; 66 pt past the area did); Android cancels once it leaves the area.
   - A Pressable moved, turned or scaled by `transform` takes taps where it is drawn on both platforms, and its ripple
     moves with it. A Pressable inside it wins taps by its size as drawn.
+  - Android: a node turned in 3D (`rotateX` / `rotateY`) takes no taps on the part drawn **outside its own box**: with
+    perspective its near edge sticks out past the box (a TextField 220 dp wide at `rotateY` 20: about 15 dp), and
+    Compose drops a tap outside a node's box before anything in it sees it (A132). Inside its box it takes taps where
+    it is drawn. iOS takes them on the whole drawn shape. Leave room around a turned field, or turn it less.
   - In a see-through screen, touches go to Pressables, Scrolls and Lists, fields, tappable Text, enabled Switch /
     Checkbox, plugin UIKit views (including plain UIViews with gesture recognizers) and the error screen; anywhere
     else they reach the screen below (as on Android). SwiftUI-only taps (a plugin's SwiftUI Button, Pressables under
