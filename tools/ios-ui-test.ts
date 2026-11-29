@@ -13,6 +13,10 @@
 //   TEST_RUNNER_ZN_APP_<NAME>=v bun run tools/ios-ui-test.ts   the app gets <NAME>=v in its environment (ZnUITestCase)
 //   ZN_BUILD_LOCK=<file> bun run tools/ios-ui-test.ts      the build runs under `lockf -k <file>`, the tests don't (several
 //                                                          jobs sharing one Mac: builds one at a time, tests side by side)
+//   bun run tools/ios-ui-test.ts --phone <id> --team <team>   on a connected iPhone instead (xcodebuild's id, from
+//                                                             `xcrun xctrace list devices`; the team is ZN_TEAM's Apple
+//                                                             team id): signed by Xcode's automatic signing, nothing
+//                                                             booted or shut down; build folder ios/build/ui-test-phone
 import { existsSync, rmSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 
@@ -49,6 +53,14 @@ export function testLine(line: string): string | undefined {
   return m ? `${m[3].padEnd(7)} ${m[1]}/${m[2]}  ${m[4]} s` : undefined
 }
 
+// What xcodebuild needs for a connected iPhone: its id as the destination and the team to sign with (automatic
+// signing, which may make or update the profiles: -allowProvisioningUpdates). A simulator build is unsigned instead.
+export function phoneArgs(id: string, team: string): { destination: string; settings: string[]; flags: string[] } {
+  if (!/^[0-9A-Fa-f-]+$/.test(id)) throw new Error(`--phone takes the iPhone's id (xcrun xctrace list devices), not "${id}"`)
+  if (!/^[A-Z0-9]{10}$/.test(team)) throw new Error(`--team takes a 10-character Apple team id, not "${team}"`)
+  return { destination: `id=${id}`, settings: [`DEVELOPMENT_TEAM=${team}`], flags: ["-allowProvisioningUpdates"] }
+}
+
 function opt(name: string): string | undefined {
   const i = process.argv.indexOf(name)
   return i >= 0 ? process.argv[i + 1] : undefined
@@ -67,7 +79,7 @@ async function main() {
   if (process.platform !== "darwin") throw new Error("iOS UI tests need a Mac with Xcode")
   const buildOnly = process.argv.includes("--build-only")
   const testOnly = process.argv.includes("--test-only")
-  const derived = resolve(root, opt("--derived-data") ?? "ios/build/ui-test")
+  const derived = resolve(root, opt("--derived-data") ?? (process.argv.includes("--phone") ? "ios/build/ui-test-phone" : "ios/build/ui-test"))
   const packages = opt("--packages")
   // --repeat takes a count (a missing one would take the next flag as it).
   const repeat = opt("--repeat")
@@ -79,11 +91,20 @@ async function main() {
   if (!existsSync(join(root, "android/sample/src/main/assets/main.hbc"))) {
     throw new Error("no JS bundle (android/sample/src/main/assets/main.hbc). Run: bun run sample:js")
   }
-  const list = sh(["xcrun", "simctl", "list", "devices", "available", "-j"])
-  if (!list.ok) throw new Error(`simctl list failed:\n${list.out}`)
-  const want = opt("--device") ?? process.env.ZN_UI_TEST_DEVICE
-  const device = pickDevice(simDevices(list.out), want)
-  if (!device) throw new Error(want ? `no simulator "${want}" (xcrun simctl list devices)` : "no iPhone simulator")
+  const phoneId = opt("--phone")
+  if (process.argv.includes("--phone") && !phoneId) throw new Error("--phone takes the iPhone's id (xcrun xctrace list devices)")
+  let device: SimDevice | undefined
+  let phone: ReturnType<typeof phoneArgs> | undefined
+  if (phoneId) {
+    phone = phoneArgs(phoneId, opt("--team") ?? process.env.ZN_TEAM ?? "")
+  } else {
+    const list = sh(["xcrun", "simctl", "list", "devices", "available", "-j"])
+    if (!list.ok) throw new Error(`simctl list failed:\n${list.out}`)
+    const want = opt("--device") ?? process.env.ZN_UI_TEST_DEVICE
+    device = pickDevice(simDevices(list.out), want)
+    if (!device) throw new Error(want ? `no simulator "${want}" (xcrun simctl list devices)` : "no iPhone simulator")
+  }
+  const where = device ? `${device.name} (${device.runtime})` : `the iPhone ${phoneId}`
 
   // The same arguments for both steps, so test-without-building finds what build-for-testing made.
   const common = [
@@ -91,18 +112,20 @@ async function main() {
     "-scheme", "ZnSamplePackage",
     "-configuration", "Debug",
     // This Mac's arch only (a simulator offers arm64 and x86_64 on Apple silicon).
-    "-destination", `id=${device.udid},arch=${process.arch === "arm64" ? "arm64" : "x86_64"}`,
+    "-destination", phone ? phone.destination : `id=${device!.udid},arch=${process.arch === "arm64" ? "arm64" : "x86_64"}`,
     "-derivedDataPath", derived,
     // The package versions in Package.resolved only, as CI's and the release's builds of this project.
     "-onlyUsePackageVersionsFromResolvedFile",
     ...(packages ? ["-clonedSourcePackagesDirPath", resolve(root, packages)] : []),
+    ...(phone?.flags ?? []),
   ]
   // Simulator builds need no signing identity (as CI's builds). So no entitlements are embedded: a test of a
   // Keychain screen (SecureStore) would get -34018 and needs an ad hoc signed build (CODE_SIGN_IDENTITY=-).
-  const settings = ["CODE_SIGNING_ALLOWED=NO"]
+  // A phone build is signed with the team (phoneArgs).
+  const settings = phone ? phone.settings : ["CODE_SIGNING_ALLOWED=NO"]
 
   if (!testOnly) {
-    console.log(`ui-test: building for ${device.name} (${device.runtime}) into ${derived}`)
+    console.log(`ui-test: building for ${where} into ${derived}`)
     const t0 = Date.now()
     // Only the build takes the lock: each job's tests run on its own simulator from its own build folder.
     const lock = process.env.ZN_BUILD_LOCK ? ["/usr/bin/lockf", "-k", process.env.ZN_BUILD_LOCK] : []
@@ -114,8 +137,8 @@ async function main() {
   }
   if (buildOnly) return
 
-  const booted = device.state === "Booted"
-  if (!booted) {
+  const booted = !device || device.state === "Booted"
+  if (!booted && device) {
     console.log(`ui-test: booting ${device.name}`)
     const boot = sh(["xcrun", "simctl", "bootstatus", device.udid, "-b"])
     if (!boot.ok) throw new Error(`couldn't boot ${device.name}:\n${boot.out}`)
@@ -168,7 +191,7 @@ async function main() {
     code = await p.exited
   } finally {
     writeFileSync(log, text)
-    if (!booted && !process.argv.includes("--keep-booted")) sh(["xcrun", "simctl", "shutdown", device.udid])
+    if (!booted && device && !process.argv.includes("--keep-booted")) sh(["xcrun", "simctl", "shutdown", device.udid])
   }
   console.log(`ui-test: ${code === 0 ? "passed" : "FAILED"}; full log ${log}, results ${result}`)
   process.exit(code)

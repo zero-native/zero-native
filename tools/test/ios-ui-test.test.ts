@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { pickDevice, simDevices, testLine } from "../ios-ui-test"
+import { phoneArgs, pickDevice, simDevices, testLine } from "../ios-ui-test"
 
 const root = join(import.meta.dir, "../..")
 
@@ -32,6 +32,16 @@ test("the simulator: a UDID, else a name on the newest iOS, else the newest iOS'
   expect(pickDevice(all, "A")?.udid).toBe("A")
   expect(pickDevice(all, "iPhone 15")).toBeUndefined()
   expect(pickDevice(all, "Watch")).toBeUndefined()
+})
+
+test("an iPhone: its id as the destination, signed with the team, profiles made as needed", () => {
+  expect(phoneArgs("00008030-0011223344556677", "ABCDE12345")).toEqual({
+    destination: "id=00008030-0011223344556677",
+    settings: ["DEVELOPMENT_TEAM=ABCDE12345"],
+    flags: ["-allowProvisioningUpdates"],
+  })
+  expect(() => phoneArgs("--team", "ABCDE12345")).toThrow(/--phone takes/)
+  expect(() => phoneArgs("00008030-0011223344556677", "")).toThrow(/--team takes/)
 })
 
 test("one line per finished test", () => {
