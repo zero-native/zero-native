@@ -17,11 +17,11 @@ const { values } = parseArgs({
 const dry = values["dry-run"] ?? false
 const out = resolve(values.out ?? join(root, "build/npm"))
 
-function run(cmd: string[], quiet = false): { code: number; out: string } {
+function run(cmd: string[], quiet = false): { code: number; out: string; stdout: string } {
   const p = Bun.spawnSync(cmd, { cwd: root, stdout: "pipe", stderr: "pipe" })
   const text = p.stdout.toString() + p.stderr.toString()
   if (!quiet) process.stdout.write(text)
-  return { code: p.exitCode ?? 1, out: text }
+  return { code: p.exitCode ?? 1, out: text, stdout: p.stdout.toString() }
 }
 
 const packed = run(["bun", "run", "tools/pack.ts", "--out", out])
@@ -30,9 +30,10 @@ if (packed.code !== 0) process.exit(1)
 let failed = false
 for (const p of publishable()) {
   const tgz = join(out, `${p.name.replace(/^@/, "").replace("/", "-")}-${p.version}.tgz`)
-  // npm view answers the version when it is published, nothing (and exit 1, E404) when it isn't.
+  // npm view answers the version when it is published, nothing (and exit 1, E404) when it isn't. Its stdout only:
+  // npm 11 warns on stderr (setup-node's "always-auth"), which made a published version look new (2026-11-29).
   const seen = run(["npm", "view", `${p.name}@${p.version}`, "version"], true)
-  if (seen.code === 0 && seen.out.trim() === p.version) {
+  if (seen.code === 0 && seen.stdout.trim() === p.version) {
     console.log(`= ${p.name}@${p.version} is on npm already: skipped`)
     continue
   }
