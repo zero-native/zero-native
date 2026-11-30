@@ -1,0 +1,78 @@
+# The docs website (website/): built from docs/ and the other pages listed in website/pages.ts.
+# - build: on every PR and push to main that touches a page or the site. Runs the repo's markdown link check
+#   (`bun run check:links`), builds the site, and checks the links of the built site (website/scripts/check-site-links.ts).
+# - deploy: puts the built site on GitHub Pages (https://zero-native.github.io/zero-native/). Off until the
+#   repository variable DOCS_DEPLOY is "true" and Settings → Pages → Source is "GitHub Actions".
+# Bun is the same exact version as in ci.yml: change them together.
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "website/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "ARCHITECTURE.md"
+      - "story.md"
+      - "plugins/*/README.md"
+      - "plugins/*/package.json"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "website/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "ARCHITECTURE.md"
+      - "story.md"
+      - "plugins/*/README.md"
+      - "plugins/*/package.json"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # each page's "last updated" date is its source file's last commit
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - run: bun run check:links
+      - run: bun install --frozen-lockfile
+        working-directory: website
+      - run: bun run build
+        working-directory: website
+      - run: bun run check:links
+        working-directory: website
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DOCS_DEPLOY == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

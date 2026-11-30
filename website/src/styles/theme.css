@@ -1,0 +1,56 @@
+/* zero-native colours: ink, white, and the icon's two dots (Swift orange, Compose green). */
+:root {
+  --zn-ink: #0e1116;
+  --zn-swift: #f05138;
+  --zn-compose: #3ddc84;
+}
+:root[data-theme="dark"] {
+  --sl-color-accent-low: #3a1710;
+  --sl-color-accent: #f05138;
+  --sl-color-accent-high: #ff8f73;
+  --sl-color-black: #0e1116;
+  --sl-color-gray-6: #161b22;
+  --sl-color-gray-5: #262c35;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #fde2db;
+  --sl-color-accent: #c23a1f;
+  --sl-color-accent-high: #5c1608;
+}
+
+/* Header: a little more weight on the name */
+.site-title { font-weight: 700; letter-spacing: -0.02em; color: var(--sl-color-white); }
+
+/* Platform badges and page actions under the title */
+.zn-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; margin-top: 0.75rem; }
+.zn-badges { display: flex; gap: 0.4rem; }
+.zn-badge { font-size: var(--sl-text-xs); font-weight: 600; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid; }
+.zn-badge-android { color: #137a45; background: #e3f9ee; border-color: #a7ecc6; }
+.zn-badge-ios { color: #b3301a; background: #fde8e3; border-color: #f8bfb2; }
+:root[data-theme="dark"] .zn-badge-android { color: #7ff0b3; background: #0f2a1c; border-color: #1f5c3a; }
+:root[data-theme="dark"] .zn-badge-ios { color: #ffb09f; background: #34140d; border-color: #6e2a1b; }
+.zn-actions { display: flex; gap: 0.75rem; align-items: center; margin-left: auto; font-size: var(--sl-text-sm); }
+.zn-actions a { color: var(--sl-color-gray-3); text-decoration: none; }
+.zn-actions a:hover { color: var(--sl-color-white); }
+.zn-copy {
+  font: inherit; cursor: pointer; color: var(--sl-color-white); background: transparent;
+  border: 1px solid var(--sl-color-gray-5); border-radius: 0.4rem; padding: 0.2rem 0.7rem;
+}
+.zn-copy:hover { border-color: var(--sl-color-gray-3); }
+
+/* Tabs (public/zn-tabs.js) */
+zn-tabs { display: block; margin-top: 1.25rem; }
+zn-tabs:not(:defined) > div + div { display: none; }
+.zn-tabs-bar { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--sl-color-gray-5); margin-bottom: 1rem; }
+.zn-tabs-bar button {
+  font: inherit; font-weight: 600; cursor: pointer; background: none; border: 0; color: var(--sl-color-gray-3);
+  padding: 0.5rem 0.9rem; border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.zn-tabs-bar button[aria-selected="true"] { color: var(--sl-color-white); border-bottom-color: var(--sl-color-accent); }
+zn-tabs > div[data-tab] > :first-child { margin-top: 0; }
+
+/* Home page */
+.zn-install { font-size: 1.05rem; }
+.hero .tagline { max-width: 36rem; }
+.hero > img { max-width: 17rem; justify-self: center; }
+@media (max-width: 50rem) { .hero > img { max-width: 9rem; } }

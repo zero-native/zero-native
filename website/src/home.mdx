@@ -1,0 +1,83 @@
+---
+title: zero-native
+description: TSX screens, drawn natively by Jetpack Compose on Android and SwiftUI on iOS. Signals, Hermes, and OTA updates you can trust.
+template: splash
+editUrl: false
+hero:
+  title: Write TSX. Ship truly native apps.
+  tagline: zero-native compiles your screens to native Jetpack Compose on Android and SwiftUI on iOS. Signals update only what changed, logic runs on Hermes, and over-the-air updates are part of the design.
+  image:
+    light: ../../assets/mark-light.svg
+    dark: ../../assets/mark-dark.svg
+  actions:
+    - text: Get started
+      link: /zero-native/get-started/
+      icon: right-arrow
+    - text: Coming from React Native
+      link: /zero-native/coming-from/react-native/
+      variant: minimal
+    - text: GitHub
+      link: https://github.com/zero-native/zero-native
+      icon: external
+      variant: minimal
+---
+
+{/* Hand-written: the one page of the site that isn't in docs/. scripts/sync-docs.ts copies it to src/content/docs/index.mdx. */}
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components"
+
+<div class="zn-install">
+
+```bash title="Create an app"
+bunx @zeronative/cli new my-app
+```
+
+</div>
+
+<CardGrid>
+  <Card title="Native UI, not a web view" icon="laptop">
+    Screens compile to a binary template, drawn before JS starts, by Jetpack Compose and SwiftUI / UIKit. No virtual
+    DOM, no diffing, no bridge per frame.
+  </Card>
+  <Card title="Signals" icon="rocket">
+    A component runs once. When a signal changes, only the text or prop that uses it updates.
+  </Card>
+  <Card title="OTA updates you can trust" icon="approve-check">
+    Signed bundles that say which native code they need, staged rollouts, rollback, bsdiff patches, and a
+    self-hosted update server.
+  </Card>
+  <Card title="React Native names" icon="puzzle">
+    `View`, `Text`, `Pressable`, `FlatList`, `style`, `fetch`. Unsupported style keys fail the build instead of
+    being ignored.
+  </Card>
+</CardGrid>
+
+## A screen
+
+```tsx title="app/src/HomeScreen.tsx"
+import { signal } from "@zeronative/core"
+import { Column, Text, Pressable } from "@zeronative/ui"
+
+export function HomeScreen() {
+  const count = signal(0)
+  return (
+    <Column style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 16 }}>
+      <Text style={{ fontSize: 22, fontWeight: 700 }}>Tapped {count()} times</Text>
+      <Pressable onPress={() => count.set(count() + 1)}>
+        <Text>Tap</Text>
+      </Pressable>
+    </Column>
+  )
+}
+```
+
+`HomeScreen` runs once. Tapping updates one `<Text>` on the UI thread.
+
+## Read next
+
+<CardGrid>
+  <LinkCard title="Installation" description="From zero to an app on an Android phone and the iOS simulator." href="/zero-native/get-started/" />
+  <LinkCard title="Core concepts" description="Signals, once-run components, control flow and lifetimes." href="/zero-native/get-started/core-concepts/" />
+  <LinkCard title="Coming from React Native" description="The four mental shifts, and a cheat sheet." href="/zero-native/coming-from/react-native/" />
+  <LinkCard title="Plugins" description="Camera, location, WebView, PDF, Firebase and more, or write your own." href="/zero-native/guides/plugins/" />
+</CardGrid>

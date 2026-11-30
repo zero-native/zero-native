@@ -1,0 +1,33 @@
+---
+// Starlight's title, plus platform badges (plugins) and "Copy page" (the page as Markdown, for AI tools).
+import Default from "@astrojs/starlight/components/PageTitle.astro"
+const { entry, id } = Astro.locals.starlightRoute
+const platforms = (entry.data as { platforms?: string[] }).platforms
+const md = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${id || "index"}.md`
+const names: Record<string, string> = { android: "Android", ios: "iOS" }
+---
+
+<Default />
+<div class="zn-meta">
+  {platforms && (
+    <div class="zn-badges" aria-label="Platforms">
+      {platforms.map((p) => <span class={`zn-badge zn-badge-${p}`}>{names[p] ?? p}</span>)}
+    </div>
+  )}
+  <div class="zn-actions">
+    <button type="button" class="zn-copy" data-md={md}>Copy page</button>
+    <a href={md}>View as Markdown</a>
+  </div>
+</div>
+
+<script>
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".zn-copy")) {
+    b.addEventListener("click", async () => {
+      const text = await (await fetch(b.dataset.md!)).text()
+      await navigator.clipboard.writeText(text)
+      const old = b.textContent
+      b.textContent = "Copied"
+      setTimeout(() => (b.textContent = old), 1500)
+    })
+  }
+</script>

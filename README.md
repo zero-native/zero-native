@@ -91,10 +91,10 @@ bun run test
 `sample:js` builds the sample app's JS (on a fresh clone it also creates `test-kit/offers-data.json` from the example,
 which the type check needs). `bun run test` runs the tests and the type check, as CI does.
 
-To start your own app outside this repo: `bun run tools/zn.ts new ../my-app`, then follow
-[docs/guides/getting-started.md](docs/guides/getting-started.md). The app builds against this checkout. Once 0.1.0 is
-published, `bunx @zeronative/cli@0.1.0 new my-app` will make one on the published packages instead, with no checkout
-([getting started §3](docs/guides/getting-started.md#after-the-first-release-no-checkout)).
+To start an app: `bunx @zeronative/cli new my-app`, then follow
+[docs/guides/getting-started.md](docs/guides/getting-started.md). To make one that builds against this checkout
+instead: `bun run tools/zn.ts new ../my-app`
+([getting started §6](docs/guides/getting-started.md#6-building-on-a-zero-native-checkout)).
 
 ### Android
 
