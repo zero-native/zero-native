@@ -668,7 +668,8 @@ export const EventKind = {
   onScrollEvent: 27,
   /**
    * <List> (registry 25): the start is near (the first rows; on an inverted List, the newest ones at the bottom), as
-   * RN's onStartReached. Once per row count, as onEndReached; again after the user leaves the start and comes back.
+   * RN's onStartReached. Once per row count while near the start; again each time the user leaves the start and comes
+   * back, also at the same row count (a chat with a fixed window of rows).
    */
   onStartReached: 28,
   // 16-29: Claude (milestone 3). 30-39: Gemini (milestone 3 brief).

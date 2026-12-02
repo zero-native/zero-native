@@ -1021,7 +1021,8 @@ export declare function List<T>(props: {
   /**
    * As React Native's onStartReached (registry 25): the first rows are near, so load newer ones (a chat that keeps
    * only a window of rows pages back down). On an inverted list that is the bottom, the newest messages. Once per row
-   * count, as onEndReached, and again after the user leaves the start and comes back. Not sent when the list opens.
+   * count while the list stays near the start, and again each time the user leaves the start and comes back (also at
+   * the same row count). Not sent when the list opens.
    */
   onStartReached?: () => void
   style?: StyleInput

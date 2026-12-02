@@ -70,11 +70,14 @@ JS → native (normal batch ops, `core/include/zn/batch.h`):
 Native → JS (asynchronous events, never waited for):
 - `onRange` (payload `"first,last"`), sent when the visible range changes (at most once per frame). JS mounts rows from
   8 above to 12 below it (and the first 16 + 12 before any range arrives) and removes rows outside twice that band.
-- `onEndReached`, once per row count, when the last visible row is within 5 of the end.
+- `onEndReached`, when the last visible row is within 5 of the end: once per row count while the list stays there, and
+  again after each time it leaves that band and comes back, also at the same count (since 0.1.1, G0: a chat that
+  keeps a fixed window of rows, a page in and a page out, never changes its count and got stuck).
 - `onStartReached` (registry 25, RN's name), when the first visible row is within 5 of the start: on an inverted chat,
-  the newest messages. Not sent when the list opens; it is armed once the list leaves that band, then sent once per
-  row count. Rows the app adds at the start stay anchored, which moves the list out of the band and arms it again. For
-  a chat that keeps only a window of rows (older ones dropped), page newer rows back in here.
+  the newest messages. Not sent when the list opens; it is armed once the list leaves that band, then sent on coming
+  back: once per row count while the list stays in the band, and again after each time it leaves, even at the same
+  count (a chat that keeps a fixed window of rows). Rows the app adds at the start stay anchored, which moves the list
+  out of the band and arms it again. For a chat that keeps only a window of rows, page newer rows back in here.
 
 Rules:
 - **The UI thread never calls into JS and never waits for row data.** v0 considered a synchronous JSI pull from

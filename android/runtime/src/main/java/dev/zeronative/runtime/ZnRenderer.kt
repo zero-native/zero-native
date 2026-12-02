@@ -1060,6 +1060,9 @@ private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, nod
             }.distinctUntilChanged().collect { (a, b) ->
                 if (s.onRange != 0) ZnRuntime.dispatchEvent(inst.id, s.onRange, "$a,$b")
                 val count = rows.size
+                // G0 (the rn-vs-exact-chat port): leaving the end band re-arms it, also at the same row count. A chat
+                // that keeps a fixed window (600 rows: a page in, a page out) never changes its count, so it got stuck.
+                if (b < count - END_REACHED_ROWS) endSentAt = -1
                 if (s.onEndReached != 0 && count > 0 && b >= count - END_REACHED_ROWS && endSentAt != count) {
                     endSentAt = count
                     ZnRuntime.dispatchEvent(inst.id, s.onEndReached)
