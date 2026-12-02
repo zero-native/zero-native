@@ -120,7 +120,7 @@ Each entry says:
 | A104 | 2026-11-24 | Layout (Android) | A rounded Pressable clips all its children, which React Native doesn't (iOS now matches Android) | documented 2026-11-29 |
 | A105 | 2026-11-24 | Text (Android) | numberOfLines={0} probably throws (BasicText maxLines must be at least 1) | fixed on Android 2026-11-28 (780d8d6); API 33 emulator: pass |
 | A106 | 2026-11-24 | TextField (Android) | returnKeyType: Done keeps focus; Next may land on a read-only field or wrap | held until after the ZeroBill release; part 2 fixed on Android 2026-11-29; Done is Pavan's call; after ZeroBill: follow RN (Pavan 2026-11-29) |
-| A107 | 2026-11-24 | Theme (Android) | colorScheme() reports the phone's night mode while the Light theme keeps windows and dialogs light | open, Pavan to decide; go (Pavan 2026-11-29: follow RN) |
+| A107 | 2026-11-24 | Theme (Android) | colorScheme() reports the phone's night mode while the Light theme keeps windows and dialogs light | fixed 2026-11-29 (templates: 3c06998, b340b6a, b37005a); Android checked on the API 33 and API 28 emulators |
 | A108 | 2026-11-24 | Navigation and touch (Android) | Check: the iOS polish round's labs (nav race, edge swipe over a rail, touch) | fixed on Android 2026-11-29 (scroll part) |
 | A109 | 2026-11-24 | Lists (Android) | A reorderable inverted (or RTL horizontal) List likely picks and moves the wrong row | fixed on Android 2026-11-28 (5bb6eb6); API 33 emulator: pass |
 | A110 | 2026-11-24 | TextField (Android) | Check: returnKeyType next in an inverted List (iOS goes down the screen; Android likely by row order) | checked on Android 2026-11-28 (API 33 emulator): pass (side finding A118) |
@@ -145,11 +145,11 @@ Each entry says:
 | A129 | 2026-11-29 | Text input (Android) | A hardware Enter on the last field still wraps | fixed on Android 2026-11-29 |
 | A130 | 2026-11-29 | Motion (shared JS) | format() with a prefix puts the minus before the prefix | open |
 | A131 | 2026-11-29 | Activity (Android) | After a rotation one old Activity stays while a screen is open | open, check |
-| A132 | 2026-11-29 | Touch (Android) | A turned TextField takes no taps near its drawn near edge after A114 | open; go (Pavan 2026-11-29: follow RN) |
+| A132 | 2026-11-29 | Touch (Android) | A turned TextField takes no taps near its drawn near edge after A114 | fixed in part on Android 2026-11-29 (bee743e); the strip drawn past the box is a known limit (3478626, platform-differences) |
 | A133 | 2026-11-29 | Layout (Android) | A Stack's non-absolute child gets no height from flex: 1 | held until after the ZeroBill release; open, Pavan to decide; after ZeroBill: follow RN (Pavan 2026-11-29) |
 | A134 | 2026-11-29 | Lists (Android) | After Newest, an inverted List's header is left partly cut | open; after ZeroBill: follow RN (Pavan 2026-11-29) |
 | A135 | 2026-11-29 | zn new (Android) | An app made by `bunx @zeronative/cli new`: its Android template still names a checkout | fixed on Android 2026-11-29; the published test passes on the emulator |
-| A136 | 2026-11-29 | Gestures (shared) | A release whose spring is cut short (snapTo, a finger) still sends settle with the anchor it never got to: in the cards lab, ♥ tapped while a flicked card flies out left counts a skip and drops the like | open, Pavan to decide; go (Pavan 2026-11-29: follow RN) |
+| A136 | 2026-11-29 | Gestures (shared) | A release whose spring is cut short (snapTo, a finger) still sends settle with the anchor it never got to: in the cards lab, ♥ tapped while a flicked card flies out left counts a skip and drops the like | fixed on both 2026-11-29 (00344a5) |
 | A137 | 2026-11-29 | Text links (Android) | A link span that wraps takes taps on the row's words around it | open; touches ZeroBill code, waits for Pavan |
 | A138 | 2026-11-29 | TextField (Android) | A growing composer low in a Scroll or List: its bottom edge and Send end up under the keyboard | fixed on Android 2026-11-29 |
 | A139 | 2026-11-29 | Sheet (Android) | A Sheet doesn't rise with the keyboard: a field in it is covered | fixed on Android 2026-11-29 |
@@ -1117,7 +1117,9 @@ Each entry says:
   note), and Next on the last field.
 
 ## A107. colorScheme() reports the phone's night mode while the Light theme keeps windows and dialogs light (from iOS work, polish round)
-- **Status:** Pavan 2026-11-29, follow React Native: go, option (a): the new-app templates follow the phone's light/dark setting on both platforms (a values-night theme on Android, no UIUserInterfaceStyle Light on iOS), as a new RN app; templates only. open, Pavan to decide (rec: keep and document; iOS's Light template says "light", as React Native iOS).
+- **Status:** fixed 2026-11-29 in the templates (3c06998 Android theme, b340b6a screens and iOS Info.plist, b37005a
+  Android host background); Android checked on the API 33 and API 28 emulators, dark and light, also switched while the
+  app runs. *(Earlier:* Pavan 2026-11-29, follow React Native: go, option (a): the new-app templates follow the phone's light/dark setting on both platforms (a values-night theme on Android, no UIUserInterfaceStyle Light on iOS), as a new RN app; templates only. open, Pavan to decide (rec: keep and document; iOS's Light template says "light", as React Native iOS).*
   Found on the Mac 2026-11-24.
 - **Problem:** `ZnActivity.kt` ~83-84 reports the phone's night mode, while the template's
   Theme.Material.Light.NoActionBar keeps the window and AlertDialogs light, so an app that themes by colorScheme() draws
@@ -1353,7 +1355,9 @@ Each entry says:
 - **Check:** rotate on any screen, force a GC, count Activities (dumpsys meminfo or a heap dump); expect 1.
 
 ## A132. A turned TextField takes no taps near its drawn near edge after A114 (found on Android)
-- **Status:** Pavan 2026-11-29, follow React Native: go: a turned field takes taps where it is drawn (RN, Flutter and Android Views do). open (2026-11-29, found while checking A114 on the API 33 emulator).
+- **Status:** fixed in part on Android 2026-11-29 (bee743e): the field takes taps anywhere inside its own box. The
+  strip drawn past its box still takes none; Pavan agreed to document that as a known limit (3478626,
+  docs/guides/platform-differences.md). *(Earlier: Pavan 2026-11-29, follow React Native: go: a turned field takes taps where it is drawn (RN, Flutter and Android Views do). open (2026-11-29, found while checking A114 on the API 33 emulator).)*
 - **Problem:** with A114's clip, taps outside the turned field no longer focus it (right). But taps on a strip about
   52 px wide inside its drawn near edge (checks lab b, rotateY 20) don't focus it either. Before A114 they did. The
   turned card in the same lab takes taps right up to its drawn edge, so the gap is in the TextField's own hit test,
@@ -1388,7 +1392,8 @@ Each entry says:
   `bun run tools/test-published-new.ts --android --no-ios`, then `bun run dev` reaches the app's debug build.
 
 ## A136. A release whose spring is cut short still sends settle, with the anchor it never got to (found in review, iOS; Android the same by the code)
-- **Status:** Pavan 2026-11-29, follow React Native: go, option (a): settle only when the spring arrives; what cut it short sends its own settle (as RN Animated finished:false, RNGH Swipeable, Flutter Dismissible, Compose AnchoredDraggable). open, Pavan to decide (2026-11-29, from the review of A120's iOS check; iOS not changed).
+- **Status:** fixed on both 2026-11-29 (00344a5; Android checked, iOS gesture tests 1250 and 1260 updated). *(Earlier:*
+  Pavan 2026-11-29, follow React Native: go, option (a): settle only when the spring arrives; what cut it short sends its own settle (as RN Animated finished:false, RNGH Swipeable, Flutter Dismissible, Compose AnchoredDraggable). open, Pavan to decide (2026-11-29, from the review of A120's iOS check; iOS not changed).*
 - **Problem:** after a finger's release (also the TalkBack / VoiceOver anchor action and an after-edge release) the
   pan springs to an anchor, and when the spring ends, "settle" goes to JS with that anchor. It goes also when something
   cut the spring short: snapTo (it interrupts the values), a finger that grabs the node, a JS command that interrupts.
