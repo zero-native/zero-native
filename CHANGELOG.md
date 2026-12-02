@@ -5,6 +5,13 @@ the Android libraries (`io.github.zero-native:*`) and the Swift packages.
 
 ## 0.1.1 (unreleased)
 
+### Added
+- **More React Native style keys and List events**, from porting an RN chat app (registry 25):
+  `borderTopColor` and `borderBottomColor`; on `<Text>`, `textShadowColor`, `textShadowOffset`, `textShadowRadius` and
+  `fontVariant` (`"tabular-nums"` and others); `onStartReached` on `<List>`, to page newer rows back into a chat that
+  keeps a window of rows. A bundle that uses them needs an app built with 0.1.1; an older app keeps its own bundle.
+  Android done; iOS to follow before the release.
+
 ### Changed
 - **A new app follows the phone's light or dark setting**, as a new React Native app does (A107). `zn new` makes the
   Android window theme with a night variant, leaves `UIUserInterfaceStyle` out of the iOS `Info.plist`, and the
@@ -12,6 +19,12 @@ the Android libraries (`io.github.zero-native:*`) and the Swift packages.
   light screens only: keep `UIUserInterfaceStyle` Light on iOS and a light AppTheme on Android.
 
 ### Fixed
+- **`const s = StyleSheet.create({...})` at the top of a file no longer crashes the screen at start**
+  (`ReferenceError: Property 'StyleSheet' doesn't exist`), the form the styling guide shows (G1).
+- **A style value imported from a `.tsx` file now fails the build with a clear message**: it names the import and
+  says to move it to a `.ts` file, which the compiler reads at build time (G2).
+- **Android: `keyboardDismissMode="interactive"` does no keyboard work on a drag when no field has focus** (G6).
+  Before, every drag asked the keyboard to show and hide.
 - **A gesture's `onSettle` comes only when its spring got to the anchor** (A136, as React Native Animated's
   `finished: false`). A ♥ tapped while a flicked card flies out no longer counts a skip.
 - **Android: a rotated `TextField` takes taps across its own box** (A132). The part drawn past its box still doesn't.

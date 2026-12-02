@@ -58,7 +58,7 @@ margin → size → transform → shadow → background → border → clip → 
 
 ### Drawing & Effects
 - **Background:** `backgroundColor` (`#hex`, `rgb()`, `rgba()`, `"transparent"`, CSS named colors, or motion color), `backgroundImage` (`"linear-gradient(...)"`, build-time)
-- **Borders:** `borderWidth`, `borderTopWidth`, `borderBottomWidth`, `borderColor`, `borderStyle` (`"solid"` | `"dashed"` | `"dotted"`), `borderRadius`, and per-corner radii (`borderTopStartRadius`, `borderTopLeftRadius`, etc.)
+- **Borders:** `borderWidth`, `borderTopWidth`, `borderBottomWidth`, `borderColor`, `borderTopColor` and `borderBottomColor` (the top / bottom line's own colour; default `borderColor`), `borderStyle` (`"solid"` | `"dashed"` | `"dotted"`), `borderRadius`, and per-corner radii (`borderTopStartRadius`, `borderTopLeftRadius`, etc.)
 - **Shadows:** `elevation` and `shadowColor` draw shadows on both platforms (`shadowOffset`, `shadowOpacity`, and `shadowRadius` are accepted for RN compatibility and ignored on both platforms).
 - **Visual:** `opacity`, `overflow` (`"visible"` | `"hidden"`), `blurRadius` (Android 12+, every iOS version), `cameraDistance`
 - **Transforms:** `transform: [{ scale, scaleX, scaleY, translateX, translateY, rotate, rotateX, rotateY }]`, `transformOrigin` (keywords or percents like `"top left"`, `"50% 100%"`)
@@ -68,6 +68,9 @@ margin → size → transform → shadow → background → border → clip → 
 - `lineHeight`, `letterSpacing`, `textAlign` (`"start"` | `"center"` | `"end"` | `"left"` | `"right"` | `"auto"`), `numberOfLines`
 - `textDecorationLine` (`"none"` | `"underline"` | `"line-through"`), `textDecorationStyle` (`"solid"` | `"dashed"` | `"dotted"`)
 - `textTransform` (`"none"` | `"uppercase"` | `"lowercase"` | `"capitalize"`), `includeFontPadding` (default `false`), `maxFontScale`
+- `textShadowColor`, `textShadowOffset` (`{ width, height }`), `textShadowRadius`: a shadow under the letters, as in React Native (white text on a photo)
+- `fontVariant`: `["tabular-nums"]` gives every digit the same width, so a time or an amount doesn't shift as it changes; also `"small-caps"`, `"oldstyle-nums"`, `"lining-nums"`, `"proportional-nums"` (the font must have the feature)
+- Trailing spaces: Android leaves plain spaces at the end of a line out of the text's width. To keep room at the end of a chat bubble's text (for the time and ticks), use no-break spaces (`"\u00A0"`), which count.
 
 ---
 

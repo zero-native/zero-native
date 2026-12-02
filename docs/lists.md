@@ -24,6 +24,7 @@ The compiler warns when a `<For>` is fed an array that is not obviously small, a
     f.kind === "header" ? <Text style={s.header}>{f.title}</Text>
     : <MerchantRow m={f} />}          // a component from any file is fine
   onEndReached={() => loadMore()}      // network pagination; once per row count
+  onStartReached={() => loadNewer()}   // optional: the first rows are near again (a windowed chat)
 />
 ```
 - **Row kinds:** each JSX leaf of `row` is its own row template. The compiler also emits `type(item)`, which picks the
@@ -70,6 +71,10 @@ Native → JS (asynchronous events, never waited for):
 - `onRange` (payload `"first,last"`), sent when the visible range changes (at most once per frame). JS mounts rows from
   8 above to 12 below it (and the first 16 + 12 before any range arrives) and removes rows outside twice that band.
 - `onEndReached`, once per row count, when the last visible row is within 5 of the end.
+- `onStartReached` (registry 25, RN's name), when the first visible row is within 5 of the start: on an inverted chat,
+  the newest messages. Not sent when the list opens; it is armed once the list leaves that band, then sent once per
+  row count. Rows the app adds at the start stay anchored, which moves the list out of the band and arms it again. For
+  a chat that keeps only a window of rows (older ones dropped), page newer rows back in here.
 
 Rules:
 - **The UI thread never calls into JS and never waits for row data.** v0 considered a synchronous JSI pull from

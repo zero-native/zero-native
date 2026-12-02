@@ -3106,3 +3106,21 @@ since 2026-11-09; every other module call (Os, SecureStore, Updates, NetInfo, al
   the Lava with ZeroBill's AABs); now about 1.5 s.
 - **Don't** set `returnCheckDelayMs` to 0 without a reason: the second right after a return is when the screen settles
   and a quick trip to the UPI app comes back.
+
+## 96. Porting React Native screens: StyleSheet, shared styles, border and text keys, onStartReached (2026-12-03)
+From the rn-vs-exact-chat port (an RN chat app rebuilt on zn).
+- **Do** keep `const s = StyleSheet.create({...})` at module level, as in RN. **Why:** the styles fold into the
+  templates, and since 0.1.1 the file also gets a small `StyleSheet` at runtime, so the statement no longer throws
+  `ReferenceError: Property 'StyleSheet' doesn't exist` at start (G1).
+- **Do** put shared colours and styles in a `.ts` file (`theme.ts`), not in a component's `.tsx` file. **Why:** only
+  `.ts` files are read at build time; a `style={C.bar}` with `C` from a `.tsx` file is a build error, which now names
+  the import and says to move it (G2).
+- **Do** use `borderBottomWidth` + `borderBottomColor` for a header's hairline, and `textShadow*` / `fontVariant:
+  ["tabular-nums"]` for text, as in RN (registry 25: an app on an older runtime refuses a bundle that uses them, so it
+  keeps its own).
+- **Do** use `onStartReached` on a `<List>` that keeps only a window of rows (a long chat), to page newer rows back in
+  when the user scrolls back towards the start. It isn't sent when the list opens.
+- **Know:** an absolute child of a padded `<Stack>` is placed from inside the padding, not from the border as in RN
+  (G3, unchanged for now). Put the padding on an inner element instead.
+- **Know:** Android leaves plain trailing spaces out of a text's width: use no-break spaces (`\u00A0`) to keep room at
+  the end of a bubble's text.

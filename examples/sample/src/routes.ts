@@ -81,6 +81,7 @@ import { TouchFixLabScreen } from "./TouchFixLab"
 import { ChecksLabScreen, ChecksSnapLabScreen } from "./ChecksLab"
 import { ScrollWinsLabScreen, ScrollWinsLongLabScreen, ScrollWinsSheetLabScreen } from "./ScrollWinsLab"
 import { ComposerLabScreen } from "./ComposerLab"
+import { PortGapsLabScreen } from "./PortGapsLab"
 import { ModalDragLabScreen, ModalDragPageScreen, ModalDragSeeThroughScreen } from "./ModalDragLab"
 
 export const routes = defineRoutes({
@@ -246,6 +247,9 @@ export const routes = defineRoutes({
   // A multiline field that grows while you type stays above the keyboard: in a Scroll, a List, an inverted List, a Sheet,
   // a Modal and pinned under a List (ComposerLab.tsx; UI test ComposerTests). Last, as above.
   composerLab: { path: "/dev/composer", screen: ComposerLabScreen, deepLink: true },
+  // The rn-vs-exact-chat port's gaps (G1, G4, G5, G6, G7): StyleSheet at module level, per-side border colours, text
+  // shadow, tabular numbers, onStartReached, interactive keyboard dismiss (PortGapsLab.tsx). Last, as above.
+  portGapsLab: { path: "/dev/port-gaps", screen: PortGapsLabScreen, deepLink: true },
 })
 
 // Typed navigation: nav.push("amount", { merchantId }) is checked against these routes.
