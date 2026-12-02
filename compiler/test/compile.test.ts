@@ -37,6 +37,44 @@ describe("templates", () => {
     expect(code).toContain('import * as __zn from "@zeronative/core"')
   })
 
+  test("StyleSheet imported from ui still exists at runtime, so a module-level StyleSheet.create runs (G1)", () => {
+    const { templates, code } = compile(`
+      import { StyleSheet, Column, type Style } from "@zeronative/ui"
+      const s = StyleSheet.create({ card: { padding: 16, borderWidth: StyleSheet.hairlineWidth }, fill: StyleSheet.absoluteFill })
+      const both = StyleSheet.flatten([s.card, false, { padding: 4 }])
+      export function Card() {
+        return <Column style={s.card} />
+      }`)
+    expect((templates[0].props as any).padding).toBe(16)
+    const line = code.split("\n").find((l) => l.includes("const StyleSheet = "))!
+    expect(line).toBeDefined()
+    expect(code).not.toContain("@zeronative/ui")
+    // The emitted StyleSheet behaves as packages/ui's: run it with the module's own style lines.
+    const run = new Function(`${line}\nconst s = StyleSheet.create({ card: { padding: 16, borderWidth: StyleSheet.hairlineWidth }, fill: StyleSheet.absoluteFill })\nreturn [s, StyleSheet.flatten([s.card, false, { padding: 4 }])]`)
+    const [s, both] = run()
+    expect(s.card).toEqual({ padding: 16, borderWidth: 0.4 })
+    expect(s.fill).toEqual({ position: "absolute", top: 0, start: 0, end: 0, bottom: 0 })
+    expect(both).toEqual({ padding: 4, borderWidth: 0.4 })
+  })
+
+  test("a style constant from a .tsx file: the error says where it came from and where to move it (G2)", () => {
+    expect(() => compile(`
+      import { C } from "./Row"
+      export function A() { return <Column style={C.bar} /> }`)).toThrow(/"C" comes from "\.\/Row", which isn't read at build time.*\.ts file \(not \.tsx\)/)
+    expect(() => compile(`
+      import { C } from "./Row"
+      export function A() { return <Column style={[{ padding: 4 }, C.bar]} /> }`)).toThrow(/"C" comes from "\.\/Row"/)
+    // A value that isn't an import keeps the plain message.
+    expect(() => compile(`export function A(p: { s: object }) { return <Column style={p.s} /> }`)).toThrow(/style must be an object, an array, or a constant$/)
+  })
+
+  test("a file without StyleSheet gets no StyleSheet code (apps that don't use it build the same)", () => {
+    const { code } = compile(`
+      import { Column } from "@zeronative/ui"
+      export function A() { return <Column /> }`)
+    expect(code).not.toContain("StyleSheet")
+  })
+
   test("runtime expressions become slots; text mixes literals and expressions", () => {
     const { templates, code } = compile(`
       export function Counter() {

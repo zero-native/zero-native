@@ -34,7 +34,7 @@ import {
   slot as slotRef,
   templateIds,
 } from "@zeronative/template"
-import { declaredIn, fold, NOT_STATIC, type FoldScope } from "./fold"
+import { ABSOLUTE_FILL, declaredIn, fold, HAIRLINE_WIDTH, NOT_STATIC, type FoldScope } from "./fold"
 import { NATIVE_NAME } from "./routes"
 import { assemble, type LineMap, markCopied } from "./sourcemap"
 import { type CompiledSvg, compileSvgFile, compileSvgTree } from "./svg"
@@ -116,6 +116,21 @@ const RUNTIME = "__zn"
 /** What a nested <Text> span can change (ZnTemplate.kt parseSpans; core text-spans.ts for spans at runtime). */
 const SPAN_STYLE_KEYS = ["color", "fontSize", "fontWeight", "fontStyle", "fontFamily", "textDecorationLine", "letterSpacing", "backgroundColor"]
 const UI_MODULE = "@zeronative/ui"
+
+/**
+ * G1 (rn-vs-exact-chat port, 2026-12-03): the @zeronative/ui import is removed, but `const s = StyleSheet.create({...})`
+ * stays in the JS (its styles are folded into the templates, the statement still runs), so the screen threw
+ * ReferenceError at start. A file that imports StyleSheet gets this small one in the import's place: the same values
+ * as packages/ui's StyleSheet.
+ */
+function styleSheetAtRuntime(local: string): string {
+  const fill = JSON.stringify(ABSOLUTE_FILL)
+  return (
+    `const ${local} = { create: (s) => s, absoluteFill: ${fill}, absoluteFillObject: ${fill}, ` +
+    `hairlineWidth: ${HAIRLINE_WIDTH}, flatten: (s) => { const o = {}; const m = (x) => { if (Array.isArray(x)) x.forEach(m); ` +
+    `else if (x) Object.assign(o, x) }; m(s); return o } };`
+  )
+}
 type JsxNode = ts.JsxElement | ts.JsxSelfClosingElement | ts.JsxFragment
 
 
@@ -353,6 +368,21 @@ export function compileModule(
   let flexDirectionOk = false
   /** The style objects whose start / end keys came from RN's left / right (so a written start / end beats them). */
   const rnAliased = new WeakMap<object, Set<string>>()
+  /** Names imported from relative files, with the path as written: a style error says where a value came from (G2). */
+  const relativeImports = new Map<string, string>()
+  /**
+   * G2: a style value imported from a .tsx file (or a .ts file that imports one) isn't read at build time, and the
+   * plain "must be a constant" error didn't say why. The extra words name the import and where to move it.
+   */
+  const buildTimeHint = (expr: ts.Expression): string => {
+    let e: ts.Expression = unwrap(expr)
+    while (ts.isPropertyAccessExpression(e) || ts.isElementAccessExpression(e)) e = unwrap(e.expression)
+    if (!ts.isIdentifier(e) || scope.staticImports.has(e.text)) return ""
+    const spec = relativeImports.get(e.text)
+    if (!spec) return ""
+    return `. "${e.text}" comes from "${spec}", which isn't read at build time: values used in a style must come from ` +
+      `a .ts file (not .tsx) that imports no .tsx file. Move it to one, e.g. "./theme.ts"`
+  }
   // ---- Module scan --------------------------------------------------------------------------------------------
   for (const stmt of sf.statements) {
     if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
@@ -365,8 +395,11 @@ export function compileModule(
         clause.namedBindings.elements.every((e) => svgImports.has(e.name.text))
       if (stmt.moduleSpecifier.text === UI_MODULE) {
         // Intrinsic components are only imported for types; the compiler handles them.
-        edits.push({ start: stmt.getStart(sf), end: stmt.getEnd(), text: "" })
         const named = clause?.namedBindings
+        const sheet = named && ts.isNamedImports(named) && !clause!.isTypeOnly
+          ? named.elements.find((e) => !e.isTypeOnly && (e.propertyName ?? e.name).text === "StyleSheet")
+          : undefined
+        edits.push({ start: stmt.getStart(sf), end: stmt.getEnd(), text: sheet ? styleSheetAtRuntime(sheet.name.text) : "" })
         if (named && ts.isNamedImports(named)) for (const e of named.elements) {
           // ui holds components (compiled into templates) and types. A lower-case value name is a runtime function,
           // and the import is removed, so it would throw ReferenceError when it runs (2026-11-08, B2).
@@ -388,6 +421,10 @@ export function compileModule(
         const named = stmt.importClause?.namedBindings
         if (named && ts.isNamedImports(named)) {
           for (const el of named.elements) if (isCapitalized(el.name.text)) userComponents.add(el.name.text)
+        }
+        if (stmt.moduleSpecifier.text.startsWith(".")) {
+          if (named && ts.isNamedImports(named)) for (const el of named.elements) relativeImports.set(el.name.text, stmt.moduleSpecifier.text)
+          if (stmt.importClause?.name) relativeImports.set(stmt.importClause.name.text, stmt.moduleSpecifier.text)
         }
         if (stmt.importClause?.name && isCapitalized(stmt.importClause.name.text)) {
           userComponents.add(stmt.importClause.name.text)
@@ -3665,7 +3702,7 @@ export function compileModule(
       for (const p of o.properties) {
         if (ts.isSpreadAssignment(p)) {
           const v = fold(p.expression, scope)
-          if (v === NOT_STATIC) fail(p, "spreads in a style object must be constants")
+          if (v === NOT_STATIC) fail(p, "spreads in a style object must be constants" + buildTimeHint(p.expression))
           merge(v, p)
         } else if (ts.isPropertyAssignment(p)) {
           const key = p.name.getText(sf).replace(/^["']|["']$/g, "")
@@ -3717,11 +3754,11 @@ export function compileModule(
         const v = fold(item, scope)
         if (v !== NOT_STATIC) merge(v, item)
         else if (ts.isObjectLiteralExpression(unwrap(item))) objectEntry(unwrap(item) as ts.ObjectLiteralExpression)
-        else fail(item, "a style array entry must be a constant or an object; for conditions use a ternary inside the object, e.g. { color: on ? a : b }")
+        else fail(item, "a style array entry must be a constant or an object; for conditions use a ternary inside the object, e.g. { color: on ? a : b }" + buildTimeHint(item))
       }
       return
     }
-    fail(expr, "style must be an object, an array, or a constant")
+    fail(expr, "style must be an object, an array, or a constant" + buildTimeHint(expr))
   }
 
   /** <Text> content: literal text and {expressions}. All constant → static text; otherwise one text slot. */

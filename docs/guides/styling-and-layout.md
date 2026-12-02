@@ -28,6 +28,7 @@ const s = StyleSheet.create({
 ```
 
 - `StyleSheet.create`, `StyleSheet.absoluteFill`, `StyleSheet.absoluteFillObject`, `StyleSheet.hairlineWidth` (`0.4`), and `StyleSheet.flatten` all work.
+- **Shared styles and colours go in a `.ts` file** (for example `theme.ts`), not a `.tsx` file. The compiler reads `.ts` files at build time, so their values fold into the templates; a value imported from a `.tsx` file (or from a `.ts` file that imports one) isn't known until the app runs, and a `style={C.bar}` written with it is a build error that says so.
 - **Conditional style arrays** like `[s.a, active() && s.b]` are a **build error** — use a ternary inside a style object (`{ backgroundColor: active() ? "#000" : "#FFF" }`) for dynamic keys so the compiler knows the exact slot.
 - **Units:** All lengths are in `dp` (Android) / `pt` (iOS). Text sizes respect the user's system font-scale setting (Android's font size, iOS Dynamic Type; cap with `maxFontScale` or disable with `allowFontScaling={false}`).
 
