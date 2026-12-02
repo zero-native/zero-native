@@ -34,7 +34,11 @@ import androidx.compose.ui.unit.Velocity
 @Composable
 internal fun Modifier.znKeyboardDismiss(mode: String?, vertical: Boolean): Modifier {
     if (mode != "on-drag" && mode != "interactive") return this
-    if (mode == "interactive" && vertical && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return this.imeNestedScroll()
+    if (mode == "interactive" && vertical && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        // G6: only while a field has focus. With none, the keyboard is closed and can't come back, so there is
+        // nothing to follow; imeNestedScroll still asked it to show and hide on every drag.
+        return if (ZnKeyboard.fieldFocused.value) this.imeNestedScroll() else this
+    }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     val ime = WindowInsets.ime

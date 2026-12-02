@@ -8,7 +8,7 @@
 // `bun run gen:registry` checks these rules against registry.lock.json before writing anything. Step by step:
 // docs/adding-components.md.
 
-export const REGISTRY_VERSION = 24 // 2: Anchor. 3: transforms, shadow, absolute position, press repeat, text styles.
+export const REGISTRY_VERSION = 25 // 2: Anchor. 3: transforms, shadow, absolute position, press repeat, text styles.
 // 4: per-edge padding can change at runtime (read in the layout phase; for headers padded by insets()).
 // 5: feeds (milestone 2 step 2.4): List, onRange, onEndReached (more of 2.4 lands in v5 before it ships).
 // 6: Fragment, text spans, TextField (milestone 3 steps 3.2-3.3).
@@ -55,6 +55,8 @@ export const REGISTRY_VERSION = 24 // 2: Anchor. 3: transforms, shadow, absolute
 //     Scroll / List keyboardDismissMode (RN's "on-drag" and "interactive", for chats).
 //     RN gaps pack: fontFamily (app fonts from assets/fonts); flexWrap, alignContent and crossGap (a wrapped Row);
 //     List numColumns and columnWrapper (RN FlatList grids).
+// 25: from the rn-vs-exact-chat port (G4, G5, G7; 2026-12-03): borderTopColor, borderBottomColor; Text textShadowColor,
+//     textShadowDx / Dy (RN textShadowOffset), textShadowRadius, fontFeatures (RN fontVariant); List onStartReached.
 
 export const Component = {
   Column: 1,
@@ -524,6 +526,24 @@ export const Prop = {
    * alignItems and padding, as "g<gap>;j<justify>;a<align>;p<start>,<top>,<end>,<bottom>" (-1: unset).
    */
   columnWrapper: { id: 219, type: "string" },
+  // Registry 25, the rn-vs-exact-chat port's gaps (G4, G7; 2026-12-03).
+  /** RN borderTopColor: the colour of the borderTopWidth line. Absent: borderColor. */
+  borderTopColor: { id: 220, type: "color" },
+  /** RN borderBottomColor: the colour of the borderBottomWidth line. Absent: borderColor. */
+  borderBottomColor: { id: 221, type: "color" },
+  /** RN textShadowColor: a shadow under a Text's letters (with the offset and radius below). */
+  textShadowColor: { id: 222, type: "color" },
+  /** RN textShadowOffset.width (dp), written by the compiler. */
+  textShadowDx: { id: 223, type: "number" },
+  /** RN textShadowOffset.height (dp), written by the compiler. */
+  textShadowDy: { id: 224, type: "number" },
+  /** RN textShadowRadius (dp): the blur of the text shadow. */
+  textShadowRadius: { id: 225, type: "number" },
+  /**
+   * RN fontVariant, written by the compiler as OpenType feature tags, e.g. "tnum" for "tabular-nums" (equal-width
+   * digits for amounts and times) or "smcp,tnum".
+   */
+  fontFeatures: { id: 226, type: "string" },
 } as const satisfies Record<string, { id: number; type: PropType }>
 export type PropName = keyof typeof Prop
 
@@ -646,6 +666,11 @@ export const EventKind = {
    * nativeEvent.
    */
   onScrollEvent: 27,
+  /**
+   * <List> (registry 25): the start is near (the first rows; on an inverted List, the newest ones at the bottom), as
+   * RN's onStartReached. Once per row count, as onEndReached; again after the user leaves the start and comes back.
+   */
+  onStartReached: 28,
   // 16-29: Claude (milestone 3). 30-39: Gemini (milestone 3 brief).
   onValueChange: 30,
 } as const
@@ -806,6 +831,8 @@ export const Added: {
     gesture: 24, rotateX: 24, rotateY: 24, cameraDistance: 24, blurRadius: 24, motion: 24, animateLayout: 24,
     itemAnimation: 24, sharedTag: 24, reorderable: 24, keyboardDismissMode: 24, snap: 24, scrollEvents: 24,
     fontFamily: 24, flexWrap: 24, alignContent: 24, crossGap: 24, numColumns: 24, columnWrapper: 24,
+    borderTopColor: 25, borderBottomColor: 25, textShadowColor: 25, textShadowDx: 25, textShadowDy: 25,
+    textShadowRadius: 25, fontFeatures: 25,
   },
   dynamic: {
     viewProps: 9, selected: 11, refreshing: 12, fill: 13, stroke: 13, trimStart: 13, trimEnd: 13, trimOffset: 13,
@@ -845,7 +872,7 @@ export const Added: {
     ),
   },
   event: { onNativeEvent: 9, ref: 10, onRefresh: 12, onLoad: 15, onError: 15, onLoadEnd: 15, onLayout: 15,
-    onRequestClose: 15, onShow: 15, onSpanPress: 16, onFilled: 18, onReorder: 24, onScrollEvent: 24 },
+    onRequestClose: 15, onShow: 15, onSpanPress: 16, onFilled: 18, onReorder: 24, onScrollEvent: 24, onStartReached: 25 },
   format: { "timing.motion": 13, "svg.nonScaling": 13, "svg.effects": 13, "timing.tap": 13, "transition.depth": 24 },
 }
 

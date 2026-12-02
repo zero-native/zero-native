@@ -19,6 +19,7 @@ test("the common elements are listed, and every style key is a registry prop or 
   expect(BASE_PROPS.has("onLayout")).toBe(true)
   // RN names the compiler renames (rnStyleKey), reads itself (transform) or drops (iOS shadows) have no registry prop.
   const renamed = new Set(["marginLeft", "marginRight", "paddingLeft", "paddingRight", "left", "right", "flexGrow",
-    "flexShrink", "flexBasis", "rowGap", "columnGap", "flexDirection", "transform", "shadowOffset", "shadowOpacity", "shadowRadius"])
+    "flexShrink", "flexBasis", "rowGap", "columnGap", "flexDirection", "transform", "shadowOffset", "shadowOpacity", "shadowRadius",
+    "textShadowOffset", "fontVariant"])
   for (const k of STYLE_KEYS) expect(k in Prop || renamed.has(k)).toBe(true)
 })

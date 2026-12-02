@@ -177,6 +177,9 @@ class ZnNodeSpec internal constructor(
     val borderTopWidth = num(Registry.Prop.BORDER_TOP_WIDTH) ?: 0f
     val borderBottomWidth = num(Registry.Prop.BORDER_BOTTOM_WIDTH) ?: 0f
     val borderColor: Color = color(Registry.Prop.BORDER_COLOR) ?: Color.Black
+    /** RN borderTopColor / borderBottomColor (registry 25, G4): the line's own colour; null = borderColor. */
+    val borderTopColor: Color? = color(Registry.Prop.BORDER_TOP_COLOR)
+    val borderBottomColor: Color? = color(Registry.Prop.BORDER_BOTTOM_COLOR)
     /** RN borderStyle (registry 16): dashed or dotted borders and top / bottom lines; solid otherwise. */
     val borderDashed = enum(Registry.Prop.BORDER_STYLE).let { it == Registry.BorderStyle.DASHED || it == Registry.BorderStyle.DOTTED }
     val borderStyle = enum(Registry.Prop.BORDER_STYLE)
@@ -268,6 +271,9 @@ class ZnNodeSpec internal constructor(
         },
         lineHeight = num(Registry.Prop.LINE_HEIGHT)?.sp ?: TextStyle.Default.lineHeight,
         letterSpacing = num(Registry.Prop.LETTER_SPACING)?.sp ?: TextStyle.Default.letterSpacing,
+        // RN textShadow* and fontVariant (registry 25, G7): built in ZnTextExtras.kt.
+        shadow = znTextShadow(p),
+        fontFeatureSettings = p[Registry.Prop.FONT_FEATURES] as String?,
     )
     /** Nested <Text> spans: one style per span; the text holds the spans' texts joined by U+001F. */
     val spans: List<SpanStyle>? = (p[Registry.Prop.SPANS] as String?)?.let { parseSpans(it, fonts) }
@@ -677,6 +683,8 @@ class ZnNodeSpec internal constructor(
     val onReorder = eventFor(raw, Registry.Event.ON_REORDER)
     val onScrollEvent = eventFor(raw, Registry.Event.ON_SCROLL_EVENT)
     val onEndReached = eventFor(raw, Registry.Event.ON_END_REACHED)
+    /** RN onStartReached (registry 25, G5): the first rows are near (ZnStartReached.kt). */
+    val onStartReached = eventFor(raw, Registry.Event.ON_START_REACHED)
     val onPressIn = eventFor(raw, Registry.Event.ON_PRESS_IN)
     val onPressOut = eventFor(raw, Registry.Event.ON_PRESS_OUT)
     val onLongPress = eventFor(raw, Registry.Event.ON_LONG_PRESS)
@@ -864,7 +872,11 @@ class ZnNodeSpec internal constructor(
             m = m.znDashedBorder(this, border?.width ?: { static }, border?.color ?: { staticColor })
         } else if (border != null) m = m.znBorder(this, border)
         else if (borderWidth > 0f) m = m.border(borderWidth.dp, borderColor, effShape)
-        if (borderTopWidth > 0f || borderBottomWidth > 0f) {
+        // A top / bottom line with its own colour (registry 25) is drawn in ZnTextExtras.kt; the lambda below stays as
+        // it was, so its name in the baseline profile still matches.
+        if ((borderTopWidth > 0f || borderBottomWidth > 0f) && (borderTopColor != null || borderBottomColor != null)) {
+            m = m.znEdgeLines(this)
+        } else if (borderTopWidth > 0f || borderBottomWidth > 0f) {
             val c = borderColor
             val topW = borderTopWidth
             val bottomW = borderBottomWidth

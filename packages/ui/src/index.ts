@@ -112,6 +112,10 @@ export interface StyleProps {
   borderColor?: Color
   borderTopWidth?: number
   borderBottomWidth?: number
+  /** The colour of the borderTopWidth line (registry 25). Absent: borderColor. Fixed at build time. */
+  borderTopColor?: Color
+  /** The colour of the borderBottomWidth line (registry 25), e.g. a header's hairline. Absent: borderColor. */
+  borderBottomColor?: Color
   /** As in React Native (registry 16): the border and the top / bottom lines drawn dashed or dotted. */
   borderStyle?: "solid" | "dashed" | "dotted"
   elevation?: number
@@ -218,6 +222,18 @@ export interface TextStyleProps {
   textTransform?: "none" | "uppercase" | "lowercase" | "capitalize"
   /** Cap the font scale factor (size * min(fontScale, maxFontScale)) for this text node. */
   maxFontScale?: number
+  /** A shadow under the letters (registry 25), as RN: with textShadowOffset and textShadowRadius. Fixed at build time. */
+  textShadowColor?: Color
+  /** Where the text shadow falls, in dp (default 0, 0). */
+  textShadowOffset?: { width: number; height: number }
+  /** How soft the text shadow is (its blur, dp). */
+  textShadowRadius?: number
+  /**
+   * RN fontVariant (registry 25): "tabular-nums" (all digits the same width: amounts and times don't shift as they
+   * change), "small-caps", "oldstyle-nums", "lining-nums", "proportional-nums". The font must have the feature.
+   * Fixed at build time.
+   */
+  fontVariant?: Array<"tabular-nums" | "small-caps" | "oldstyle-nums" | "lining-nums" | "proportional-nums">
 }
 
 type Style = StyleProps & TextStyleProps
@@ -1002,6 +1018,12 @@ export declare const OtpInput: Intrinsic<{
 export declare function List<T>(props: {
   data: readonly T[] | null | undefined
   onEndReached?: () => void
+  /**
+   * As React Native's onStartReached (registry 25): the first rows are near, so load newer ones (a chat that keeps
+   * only a window of rows pages back down). On an inverted list that is the bottom, the newest messages. Once per row
+   * count, as onEndReached, and again after the user leaves the start and comes back. Not sent when the list opens.
+   */
+  onStartReached?: () => void
   style?: StyleInput
   gap?: number
   testID?: string

@@ -1,5 +1,5 @@
 {
-  "version": 24,
+  "version": 25,
   "base": 8,
   "entries": {
     "component:Column": {"id":1,"since":8},
@@ -235,6 +235,13 @@
     "prop:crossGap": {"id":217,"type":"number","since":24},
     "prop:numColumns": {"id":218,"type":"number","since":24},
     "prop:columnWrapper": {"id":219,"type":"string","since":24},
+    "prop:borderTopColor": {"id":220,"type":"color","since":25},
+    "prop:borderBottomColor": {"id":221,"type":"color","since":25},
+    "prop:textShadowColor": {"id":222,"type":"color","since":25},
+    "prop:textShadowDx": {"id":223,"type":"number","since":25},
+    "prop:textShadowDy": {"id":224,"type":"number","since":25},
+    "prop:textShadowRadius": {"id":225,"type":"number","since":25},
+    "prop:fontFeatures": {"id":226,"type":"string","since":25},
     "dynamic:text": {"since":8},
     "dynamic:color": {"since":8},
     "dynamic:backgroundColor": {"since":8},
@@ -467,6 +474,7 @@
     "event:onFilled": {"id":24,"since":18},
     "event:onReorder": {"id":26,"since":24},
     "event:onScrollEvent": {"id":27,"since":24},
+    "event:onStartReached": {"id":28,"since":25},
     "event:onValueChange": {"id":30,"since":8},
     "format:timing.motion": {"since":13},
     "format:svg.nonScaling": {"since":13},

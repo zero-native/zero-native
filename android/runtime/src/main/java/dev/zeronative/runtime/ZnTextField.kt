@@ -137,6 +137,7 @@ internal fun ZnTextField(s: ZnNodeSpec, inst: ZnInstance, n: Int, mod: Modifier)
     val focusMod = hinted.focusRequester(focus).onFocusChanged {
         if (it.isFocused == wasFocused[0]) return@onFocusChanged
         wasFocused[0] = it.isFocused
+        ZnKeyboard.fieldFocused.value = it.isFocused // G6: keyboardDismissMode "interactive" works only then
         if (refField != null) {
             refField.focused = it.isFocused
             ZnRuntime.dispatchEvent(inst.id, s.ref, it.isFocused)

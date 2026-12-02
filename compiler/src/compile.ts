@@ -142,6 +142,10 @@ const REFRESH_PROPS = ["refreshing", "onRefresh", "refreshColor", "refreshBackgr
 // iOS shadow keys: React Native on Android ignores them (its shadows come from elevation and shadowColor), so zn
 // accepts and drops them too, and a shared style ports as it is (RN props pack 2).
 const IGNORED_STYLE_KEYS = new Set(["shadowOffset", "shadowOpacity", "shadowRadius"])
+/** RN fontVariant names → OpenType feature tags (registry 25 fontFeatures, G7). */
+const FONT_VARIANT_TAGS: Record<string, string> = {
+  "tabular-nums": "tnum", "proportional-nums": "pnum", "oldstyle-nums": "onum", "lining-nums": "lnum", "small-caps": "smcp",
+}
 
 /**
  * RN / CSS transformOrigin → "x y" as fractions of the element's size (registry 20). One to three values, as a string
@@ -1946,6 +1950,28 @@ export function compileModule(
       case "flexWrap":
         if (value() === "wrap-reverse") return fail(at, `flexWrap "wrap-reverse" isn't supported: use "wrap" and reverse the children`)
         return k
+      case "textShadowOffset": {
+        // RN's { width, height } → two numbers (registry 25, G7).
+        const v = known() as { width?: unknown; height?: unknown } | null
+        if (!v || typeof v !== "object" || typeof (v.width ?? 0) !== "number" || typeof (v.height ?? 0) !== "number") {
+          return fail(at, "textShadowOffset needs { width: number, height: number } (dp)")
+        }
+        props.textShadowDx = v.width ?? 0
+        props.textShadowDy = v.height ?? 0
+        return null
+      }
+      case "fontVariant": {
+        // RN's names → OpenType feature tags (registry 25, G7): "tabular-nums" → "tnum".
+        const v = known()
+        const list = Array.isArray(v) ? v : [v]
+        const tags = list.map((name) => {
+          const tag = FONT_VARIANT_TAGS[name as string]
+          if (!tag) fail(at, `fontVariant "${String(name)}" isn't supported (use ${Object.keys(FONT_VARIANT_TAGS).join(", ")})`)
+          return tag
+        })
+        if (tags.length > 0) props.fontFeatures = tags.join(",")
+        return null
+      }
     }
     return k
   }
@@ -2949,6 +2975,10 @@ export function compileModule(
         if (!expr) fail(a, "onRefresh needs a function")
         bindEvent(props, b, "onRefresh", expr!)
         hasRefresh = true
+      } else if (name === "onStartReached") {
+        // RN's onStartReached (registry 25, G5): bound as its own event, so a List without it builds as before.
+        if (!expr) fail(a, "onStartReached needs a function: onStartReached={() => loadNewer()}")
+        bindEvent(props, b, "onStartReached", expr!)
       } else if (name === "onReorder") {
         // Registry 24 (List reorderable): native sends "from,to"; the handler gets two numbers.
         if (!expr) fail(a, "onReorder needs a function: onReorder={(from, to) => ...}")
@@ -2988,7 +3018,7 @@ export function compileModule(
         else if (expr) setProp(props, b, name as PropName, expr, a)
         else fail(a, `unsupported value for "${name}"`)
       } else {
-        fail(a, `unknown prop "${name}" on <List> (use data, key, row, onEndReached, style, contentContainerStyle, gap, refreshing, onRefresh, stickyHeaderIndices, inverted, horizontal, ListHeaderComponent, ListFooterComponent, ListEmptyComponent, ref, controller, motion, itemAnimation, reorderable, onReorder, keyboardDismissMode, numColumns, columnWrapperStyle; or FlatList's renderItem, keyExtractor)`)
+        fail(a, `unknown prop "${name}" on <List> (use data, key, row, onEndReached, onStartReached, style, contentContainerStyle, gap, refreshing, onRefresh, stickyHeaderIndices, inverted, horizontal, ListHeaderComponent, ListFooterComponent, ListEmptyComponent, ref, controller, motion, itemAnimation, reorderable, onReorder, keyboardDismissMode, numColumns, columnWrapperStyle; or FlatList's renderItem, keyExtractor)`)
       }
     }
     rnFinish("List", null, props, b, rnLater, node)

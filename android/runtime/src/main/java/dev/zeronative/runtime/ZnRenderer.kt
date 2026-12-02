@@ -1067,6 +1067,8 @@ private fun ZnLazyList(f: List<ZnTemplate>, s: ZnNodeSpec, inst: ZnInstance, nod
             }
         }
     }
+    // RN onStartReached (registry 25, G5): its own file, so the lambdas above keep their profile names.
+    if (s.onStartReached != 0) ZnStartReached(state, inst, s, rows, if (hasHeader) 1 else 0, cols)
 }
 
 /** <List numColumns> (registry 24): the number of columns now (1: a plain list). */

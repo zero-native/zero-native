@@ -68,6 +68,38 @@ describe("templates", () => {
     expect(() => compile(`export function A(p: { s: object }) { return <Column style={p.s} /> }`)).toThrow(/style must be an object, an array, or a constant$/)
   })
 
+  test("per-side border colours, text shadow and fontVariant go into the template (G4, G7)", () => {
+    const { templates } = compile(`
+      export function A() {
+        return (
+          <Column style={{ borderBottomWidth: 1, borderBottomColor: "#E5E7EB", borderTopWidth: 2, borderTopColor: "red" }}>
+            <Text style={{ textShadowColor: "rgba(0,0,0,0.5)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2, fontVariant: ["tabular-nums"] }}>12:05</Text>
+          </Column>
+        )
+      }`)
+    const root = templates[0] as any
+    expect(root.props.borderBottomColor).toBeDefined()
+    expect(root.props.borderTopColor).toBeDefined()
+    const t = root.children[0].props
+    expect(t.textShadowColor).toBeDefined()
+    expect(t).toMatchObject({ textShadowDx: 0, textShadowDy: 1, textShadowRadius: 2, fontFeatures: "tnum" })
+    expect(() => compile(`export function A() { return <Text style={{ fontVariant: ["slashed-zero"] }}>0</Text> }`)).toThrow(/fontVariant "slashed-zero" isn't supported/)
+  })
+
+  test("List onStartReached is its own event; a List without it gets no new event (G5)", () => {
+    const withIt = compile(`
+      export function A(p: { items: string[] }) {
+        return <List data={p.items} key={(s) => s} row={(s) => <Text>{s}</Text>} onStartReached={() => console.log("newer")} />
+      }`)
+    expect(JSON.stringify(withIt.templates)).toContain("onStartReached")
+    expect(withIt.code).toContain('console.log("newer")')
+    const without = compile(`
+      export function A(p: { items: string[] }) {
+        return <List data={p.items} key={(s) => s} row={(s) => <Text>{s}</Text>} />
+      }`)
+    expect(JSON.stringify(without.templates)).not.toContain("onStartReached")
+  })
+
   test("a file without StyleSheet gets no StyleSheet code (apps that don't use it build the same)", () => {
     const { code } = compile(`
       import { Column } from "@zeronative/ui"

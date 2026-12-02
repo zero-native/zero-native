@@ -2,6 +2,7 @@ package dev.zeronative.runtime
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 
@@ -22,6 +23,14 @@ internal object ZnKeyboard : ZnModuleBase("Keyboard", version = 2) {
 
     /** Set when that Next move landed on a [ZnImeNextStop]: there was no next field. Main thread only. */
     var imeNextLanded = false
+
+    /**
+     * True while a TextField has focus (set by its onFocusChanged; one field has focus at a time, and the one losing it
+     * is told first). keyboardDismissMode "interactive" lets the keyboard follow a drag only then (G6, the
+     * rn-vs-exact-chat port): with no field focused, Compose's imeNestedScroll still asked the keyboard to show and hide
+     * on every drag (ImeTracker in logcat), work for nothing.
+     */
+    val fieldFocused = mutableStateOf(false)
 
     /** A `<TextField ref>` on screen. [focused] follows its focus. */
     class Field(val focus: FocusRequester, val state: TextFieldState) {
