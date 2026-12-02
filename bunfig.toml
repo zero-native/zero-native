@@ -1,0 +1,4 @@
+# `bun test` from the repo root (bun run test, CI) loads this first. It gives the run its own temp folder and removes
+# it at the end, so tests that make temp folders leave nothing in the system's temp folder (tools/test/temp-folder.ts).
+[test]
+preload = ["./tools/test/temp-folder.ts"]

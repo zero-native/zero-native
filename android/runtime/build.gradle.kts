@@ -111,6 +111,18 @@ dependencies {
     baselineProfile(project(":baselineprofile"))
 }
 
+// JVM unit tests make their temp folders (zn-ota-patch…, zn-bundles…) here instead of the system temp folder, where
+// they were never removed (thousands of folders on Windows, 2026-12-02). Each run starts with an empty folder, and
+// `gradlew clean` removes it. Tests only: what the library builds doesn't change.
+tasks.withType<Test>().configureEach {
+    val temp = layout.buildDirectory.dir("tmp/unit-test-temp").get().asFile
+    systemProperty("java.io.tmpdir", temp.absolutePath)
+    doFirst {
+        temp.deleteRecursively()
+        temp.mkdirs()
+    }
+}
+
 baselineProfile {
     filter {
         include("dev.zeronative.runtime.**")

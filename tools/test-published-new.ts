@@ -25,7 +25,7 @@
 // - Bun's install cache and temp folder in the work folder. Bun keys its cache and bunx's installs by name and
 //   version, not by registry: with the real ones, a later real `bunx @zeronative/cli@0.1.0` could get these test
 //   packages. The end checks that none got into the real ones (cached()).
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
@@ -54,6 +54,17 @@ if (ios && !values.device) {
 const device = values.device!
 const lock = process.env.ZN_BUILD_LOCK ? ["/usr/bin/lockf", "-k", process.env.ZN_BUILD_LOCK] : []
 
+// A failed (or --keep) run keeps its work folder for a look, 1.7 GB with Android. The next run removes the ones older
+// runs kept, once they are 3 hours old (so a run going on at the same time keeps its own).
+for (const old of readdirSync(tmpdir())) {
+  if (!old.startsWith("zn-published-")) continue
+  const dir = join(tmpdir(), old)
+  try {
+    if (Date.now() - statSync(dir).birthtimeMs > 3 * 60 * 60 * 1000) rmSync(dir, { recursive: true, force: true })
+  } catch {
+    // In use or already gone: leave it.
+  }
+}
 const work = mkdtempSync(join(tmpdir(), "zn-published-"))
 const src = join(work, "src")
 const npmDir = join(work, "npm")
