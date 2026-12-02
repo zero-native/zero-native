@@ -83,7 +83,9 @@ function runSuite(suite: string): boolean {
     const args = existsSync(argsFile)
       ? lines(argsFile).map((a) => (a.startsWith("-") ? a : a.includes("$WORK") ? a.replaceAll("$WORK", work) : join(root, a)))
       : []
-    return run([exe, ...args])
+    // The suite's own temp files (FileManager.temporaryDirectory, NSTemporaryDirectory: ota's zn-bundles-<pid>,
+    // media's zn-media-test) go under this run's work folder, removed below, not the system's temp folder.
+    return Bun.spawnSync([exe, ...args], { cwd: root, stdout: "inherit", stderr: "inherit", env: { ...process.env, TMPDIR: `${work}/` } }).exitCode === 0
   } finally {
     rmSync(work, { recursive: true, force: true })
   }
