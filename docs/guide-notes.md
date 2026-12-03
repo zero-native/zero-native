@@ -3140,7 +3140,7 @@ From the rn-vs-exact-chat port (an RN chat app rebuilt on zn).
 - **Know:** Android leaves plain trailing spaces out of a text's width: use no-break spaces (`\u00A0`) to keep room at
   the end of a bubble's text.
 
-## 97. Charts: `@zeronative/charts` LineChart, with react-native-chart-kit's props (2026-12-03)
+## 97. Charts: `@zeronative/charts` LineChart and BarChart, with react-native-chart-kit's props (2026-12-03)
 JS only, on `<Canvas>` (plugins/charts; private until its first release).
 - **Do** port a chart-kit `LineChart` by changing the import first: `data`, `bezier`, `fromZero`, `yAxisLabel`,
   `formatYLabel`, `getDotColor` and most of `chartConfig` work as they are. Drop `style`; put margins on a `<Box>`.
@@ -3154,3 +3154,5 @@ JS only, on `<Canvas>` (plugins/charts; private until its first release).
   default, and the drag would take the page swipe.
 - **Know:** with `chartConfig.decimalPlaces`, the y steps are ones the labels show exactly (0 decimals: whole numbers
   only).
+- **Do** port a chart-kit `BarChart` the same way. **Know:** bars start from 0 by default, a negative value hangs under
+  the 0 line, and a bar is at most 48 dp wide.

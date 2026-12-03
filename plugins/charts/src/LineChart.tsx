@@ -2,11 +2,12 @@
 // Without `width` it fills its parent's width: it measures itself (onLayout) and draws one frame later.
 // A tap or a sideways drag picks the nearest label: a line, rings on its points and a bubble with the values.
 // The first draw animates: the lines draw themselves, then the fill and dots fade in.
-import { Gesture, Os, computed, effect, signal, untrack, useMotion, usePan, useTap } from "@zeronative/core"
-import { Box, Canvas, Stack, Text } from "@zeronative/ui"
+import { computed, effect, signal, untrack, useMotion } from "@zeronative/core"
+import { Box, Canvas, Row, Stack, Text } from "@zeronative/ui"
 import type { ChartColor } from "./config"
-import { describeLine, lineCommands, lineLayout, nearestIndex, pointsAt, type LineChartSpec, type LineLayout, type LinePoint } from "./line"
+import { describeLine, lineCommands, lineLayout, pointsAt, type LineChartSpec, type LineLayout, type LinePoint } from "./line"
 import { formatIndian } from "./scale"
+import { bubblePlace, useSlotTouch } from "./touch"
 
 /** What onDataPointClick gets (react-native-chart-kit's shape). */
 export interface DataPointClick {
@@ -43,9 +44,6 @@ export interface LineChartProps extends LineChartSpec {
   accessibilityLabel?: string
 }
 
-const TIP_W = 200
-const TIP_H = 28
-
 function colorText(c: ChartColor | undefined, opacity = 1): string {
   if (typeof c === "function") return c(opacity)
   return c ?? "#2563EB"
@@ -60,8 +58,6 @@ function defaultTip(p: LineChartProps, label: string, pts: readonly LinePoint[],
 
 export function LineChart(p: LineChartProps) {
   const measured = signal(0)
-  const selected = signal<number | null>(null)
-  const scrubbing = signal(false)
   const width = computed(() => (typeof p.width === "number" && p.width > 0 ? p.width : measured()))
   const height = computed(() => (typeof p.height === "number" && p.height > 0 ? p.height : 220))
   const layout = computed<LineLayout | null>(() => (width() > 0 ? lineLayout(p, width(), height()) : null))
@@ -76,27 +72,12 @@ export function LineChart(p: LineChartProps) {
     if (untrack(() => p.animate) !== false) void grow.to(1, { duration: 750, easing: "ease-out" })
   })
 
-  const commands = computed(() => {
-    const l = layout()
-    return l ? lineCommands(p, l, selected(), { line: grow, fade }) : []
-  })
-
-  const pick = (index: number | null) => {
-    if (index === selected.peek()) return
-    selected.set(index)
-    if (index !== null && scrubbing.peek()) void Os.haptic("light")
-    p.onSelectionChange?.(index)
-  }
-
-  const tap = useTap({
-    onEnd: (e) => {
+  const { selected, gesture } = useSlotTouch({
+    xs: () => layout()?.xs ?? null,
+    onChange: (i) => p.onSelectionChange?.(i),
+    onTap: (index, e) => {
       const l = untrack(layout)
-      if (!l || e.cancelled || typeof e.x !== "number") return
-      const index = nearestIndex(l, e.x)
-      // A second tap on the picked label puts the chart back.
-      if (index === selected.peek()) return pick(null)
-      pick(index)
-      if (index === null || !p.onDataPointClick) return
+      if (!l || !p.onDataPointClick) return
       const pts = pointsAt(l, index)
       if (pts.length === 0) return
       const y = typeof e.y === "number" ? e.y : 0
@@ -112,21 +93,13 @@ export function LineChart(p: LineChartProps) {
       })
     },
   })
-  const pan = usePan({
-    axis: "x",
-    onStart: () => scrubbing.set(true),
-    onFinalize: () => scrubbing.set(false),
-  })
-  const gesture = Gesture.simultaneous(tap, pan)
-  // While dragging, the picked label follows the finger (touchX is read only then).
-  effect(() => {
-    if (!scrubbing()) return
-    const x = pan.touchX()
-    const l = untrack(layout)
-    if (l) pick(nearestIndex(l, x))
+
+  const commands = computed(() => {
+    const l = layout()
+    return l ? lineCommands(p, l, selected(), { line: grow, fade }) : []
   })
 
-  // The bubble: centred over the picked label, kept inside the chart, above its highest point (below when no room).
+  // The bubble: as wide as its text, centred over the picked label inside the chart, above its highest point.
   const tip = computed(() => {
     const l = layout()
     const i = selected()
@@ -138,12 +111,9 @@ export function LineChart(p: LineChartProps) {
     const text = p.formatTooltip
       ? p.formatTooltip(label, pts.map((pt) => ({ value: pt.value, dataset: pt.dataset })))
       : defaultTip(p, label, pts, decimals)
-    const x = l.xs[i]
     const top = Math.min(...pts.map((pt) => pt.y))
     const bottom = Math.max(...pts.map((pt) => pt.y))
-    const y = top - TIP_H - 12 >= 0 ? top - TIP_H - 12 : Math.min(l.height - TIP_H, bottom + 12)
-    const start = Math.max(0, Math.min(l.width - TIP_W, x - TIP_W / 2))
-    return { text, y, start }
+    return { text, ...bubblePlace(text, l.xs[i], top, bottom, l.width, l.height) }
   })
 
   const label = computed(() => p.accessibilityLabel ?? describeLine(p))
@@ -166,14 +136,15 @@ export function LineChart(p: LineChartProps) {
           onLayout={(e) => measured.set(Math.floor(e.nativeEvent.layout.width))}
         />
       )}
-      <Box
+      <Row
         pointerEvents="none"
         style={{
           position: "absolute",
           top: tip()?.y ?? 0,
-          start: tip()?.start ?? 0,
-          width: TIP_W,
-          alignItems: "center",
+          start: 0,
+          end: 0,
+          paddingStart: tip()?.start ?? 0,
+          alignItems: "flex-start",
           display: tip() ? "flex" : "none",
         }}
       >
@@ -182,7 +153,7 @@ export function LineChart(p: LineChartProps) {
             {tip()?.text ?? ""}
           </Text>
         </Box>
-      </Box>
+      </Row>
     </Stack>
   )
 }

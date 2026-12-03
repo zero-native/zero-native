@@ -114,6 +114,8 @@ function yDecimals(spec: LineChartSpec, scale: NiceScale): number {
 export function yLabel(spec: LineChartSpec, value: number, decimals: number): string {
   const text = value.toFixed(decimals)
   const body = spec.formatYLabel ? spec.formatYLabel(text) : text
+  // The minus goes before the prefix: -₹2k, not ₹-2k.
+  if (spec.yAxisLabel && body.startsWith("-")) return `-${spec.yAxisLabel}${body.slice(1)}${spec.yAxisSuffix ?? ""}`
   return `${spec.yAxisLabel ?? ""}${body}${spec.yAxisSuffix ?? ""}`
 }
 

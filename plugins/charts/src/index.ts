@@ -1,6 +1,9 @@
-// @zeronative/charts: charts with react-native-chart-kit's props, drawn on <Canvas>. JS only (no native code, ships
-// with OTA like app code).
+// @zeronative/charts: line and bar charts with react-native-chart-kit's props, drawn on <Canvas>. JS only (no native
+// code, ships with OTA like app code).
 export { LineChart, type DataPointClick, type LineChartProps } from "./LineChart"
+export { BarChart, type BarChartProps, type BarClick } from "./BarChart"
+export { barCommands, barLayout, describeBars, type Bar, type BarChartData, type BarChartSpec, type BarDataset, type BarLayout, type BarMotion } from "./bar"
+export { bubblePlace, nearestSlot, useSlotTouch, type SlotTouch } from "./touch"
 export {
   describeLine,
   lineCommands,

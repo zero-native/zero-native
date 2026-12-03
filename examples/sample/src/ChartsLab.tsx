@@ -5,8 +5,10 @@
 // 3. Ratings: a fixed width, no touch (interactive={false}), dots with a white middle.
 // 4. 31 days: x labels thin out; a gap (null) in the line; straight lines (no bezier).
 // 5. Live data: the button changes the values; the chart redraws with no new animation.
+// 6. Bars: a week of sales, values on top, the best day in green (custom colours). Tap or drag a bar.
+// 7. Bars with a loss: a negative value hangs under the 0 line; a missing day (null) has no bar.
 import { signal } from "@zeronative/core"
-import { LineChart, compactIndian } from "@zeronative/charts"
+import { BarChart, LineChart, compactIndian } from "@zeronative/charts"
 import { Column, Pressable, Row, Scroll, Text, type Children } from "@zeronative/ui"
 import { c } from "./tokens"
 
@@ -17,6 +19,10 @@ const SALES = [42000, 51000, 38000, 61000, 72000]
 const PROJECTED = 90000
 const VISITS = [120, 164, 141, 188, 205]
 const RATINGS = [4.1, 4.2, 4.2, 4.4, 4.5, 4.6]
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+const WEEK = [12400, 18200, 9100, 22300, 30500, 41800, 27600]
+const BEST = WEEK.indexOf(Math.max(...WEEK))
 
 const blue = (o = 1) => `rgba(37, 99, 235, ${o})`
 const sky = (o = 1) => `rgba(14, 165, 233, ${o * 0.9})`
@@ -141,6 +147,30 @@ export function ChartsLabScreen() {
               <Text style={{ color: "#FFFFFF", fontWeight: 700 }}>New values</Text>
             </Pressable>
           </Row>
+        </ChartCard>
+
+        <ChartCard title="Bars: this week" note="Values on top, the best day green; tap or drag a bar">
+          <BarChart
+            data={{ labels: DAYS, datasets: [{ data: WEEK, colors: WEEK.map((_, i) => (i === BEST ? "#16A34A" : "#3B82F6")) }] }}
+            height={220}
+            yAxisLabel="₹"
+            formatYLabel={(v) => compactIndian(Number(v))}
+            showValuesOnTopOfBars
+            withCustomBarColorFromData
+            chartConfig={{ labelColor: slate, propsForBackgroundLines: grid, barPercentage: 0.62 }}
+            onDataPointClick={(b) => log(`bar click index=${b.index} value=${b.value}`)}
+            onSelectionChange={(i) => log(`bar selection ${i}`)}
+          />
+        </ChartCard>
+
+        <ChartCard title="Bars: profit" note="A loss hangs under 0; Thursday has no data">
+          <BarChart
+            data={{ labels: ["Mon", "Tue", "Wed", "Thu", "Fri"], datasets: [{ data: [3200, -1800, 2400, null, 4100], color: "#7C3AED" }] }}
+            height={190}
+            yAxisLabel="₹"
+            formatYLabel={(v) => compactIndian(Number(v))}
+            chartConfig={{ labelColor: slate, propsForBackgroundLines: grid, fillShadowGradientFrom: "#7C3AED", fillShadowGradientToOpacity: 0.55 }}
+          />
         </ChartCard>
       </Column>
     </Scroll>
