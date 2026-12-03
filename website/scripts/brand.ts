@@ -1,4 +1,5 @@
-// Makes the PNG and ICO files of the zero-native icon from the SVGs in public/brand/.
+// Makes the PNG and ICO files of the zero-native icon from the SVGs in public/brand/, and the README cover
+// (scripts/readme-cover.ts writes its SVGs).
 //
 //   bun run brand      (in website/) writes public/brand/*.png, public/favicon.ico, public/favicon.svg
 //
@@ -7,6 +8,7 @@
 import { Resvg } from "@resvg/resvg-js"
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import "./readme-cover" // writes the README cover's SVGs first
 
 const pub = join(import.meta.dir, "..", "public")
 const brand = join(pub, "brand")
@@ -20,6 +22,8 @@ const out: Record<string, Buffer> = {}
 for (const size of [16, 32, 48, 180, 192, 512, 1024]) out[`icon-${size}.png`] = png("icon.svg", size)
 out["avatar-500.png"] = png("icon-square.svg", 500) // GitHub org avatar, npm: they round the corners themselves
 out["social-card.png"] = png("social-card.svg", 1200)
+out["readme-cover-light.png"] = png("readme-cover-light.svg", 1600)
+out["readme-cover-dark.png"] = png("readme-cover-dark.svg", 1600)
 for (const [name, data] of Object.entries(out)) writeFileSync(join(brand, name), data)
 
 // favicon.ico with PNG images inside (every browser since 2010 reads them).

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 470" width="1600" height="470">
+<rect width="1600" height="470" rx="28" fill="#0E1116"/>
+<g transform="translate(80 82) scale(0.2619047619047619) translate(-88 -88)"><g fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round"><path d="M384 233.4 A130 130 0 0 1 233.4 384"/><path d="M128 278.6 A130 130 0 0 1 278.6 128"/></g><circle cx="347.9" cy="164.1" r="36" fill="#F05138"/><circle cx="164.1" cy="347.9" r="36" fill="#3DDC84"/></g>
+<text x="190" y="150" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="78" font-weight="700" letter-spacing="-2" fill="#FFFFFF">zero-native</text>
+<text x="82" y="230" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="30" fill="#FFFFFF">Native Android and iOS apps from TSX.</text>
+<text x="82" y="270" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="23" fill="#A9B1BC">Drawn by Jetpack Compose and SwiftUI. No React at runtime.</text>
+<g><rect x="82" y="322" width="234.89999999999998" height="48" rx="24" fill="#171B22" stroke="#262C36" stroke-width="2"/><circle cx="110" cy="346" r="7" fill="#3DDC84"/><text x="128" y="354" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="600" fill="#FFFFFF">Half the app size</text></g><g><rect x="330.9" y="322" width="225.2" height="48" rx="24" fill="#171B22" stroke="#262C36" stroke-width="2"/><circle cx="358.9" cy="346" r="7" fill="#F05138"/><text x="376.9" y="354" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="600" fill="#FFFFFF">Fast cold starts</text></g><g><rect x="570.0999999999999" y="322" width="186.39999999999998" height="48" rx="24" fill="#171B22" stroke="#262C36" stroke-width="2"/><circle cx="598.0999999999999" cy="346" r="7" fill="#2563EB"/><text x="616.0999999999999" y="354" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="600" fill="#FFFFFF">OTA built in</text></g>
+<g>
+  <rect x="822" y="70" width="360" height="300" rx="18" fill="#171B22" stroke="#262C36" stroke-width="2"/>
+  <circle cx="848" cy="98" r="6" fill="#3A414D"/><circle cx="868" cy="98" r="6" fill="#3A414D"/><circle cx="888" cy="98" r="6" fill="#3A414D"/>
+  <text x="1158" y="104" text-anchor="end" font-family="Cascadia Mono, Consolas, Menlo, monospace" font-size="15" fill="#7D8693">Home.tsx</text>
+  <text x="848" y="154" font-family="Cascadia Mono, Consolas, Menlo, monospace" font-size="17" fill="#E6E9EE" xml:space="preserve"><tspan fill="#7AA2F7">const</tspan> count = <tspan fill="#E0AF68">signal</tspan>(0)</text>
+  <text x="848" y="180" font-family="Cascadia Mono, Consolas, Menlo, monospace" font-size="17" fill="#E6E9EE" xml:space="preserve"></text>
+  <text x="848" y="206" font-family="Cascadia Mono, Consolas, Menlo, monospace" font-size="17" fill="#E6E9EE" xml:space="preserve"><tspan fill="#F7768E">&lt;Column</tspan> <tspan fill="#E0AF68">gap</tspan>={12}<tspan fill="#F7768E">&gt;</tspan></text>
+  <text x="848" y="232" font-family="Cascadia Mono, Consolas, Menlo, monospace" font-size="17" fill="#E6E9EE" xml:space="preserve">  <tspan fill="#F7768E">&lt;Text&gt;</tspan>{count()}<tspan fill="#F7768E">&lt;/Text&gt;</tspan></text>
+  <text x="848" y="258" font-family="Cascadia Mono, Consolas, Menlo, monospace" font-size="17" fill="#E6E9EE" xml:space="preserve">  <tspan fill="#F7768E">&lt;Pressable</tspan> <tspan fill="#E0AF68">onPress</tspan>={inc}<tspan fill="#F7768E">&gt;</tspan></text>
+  <text x="848" y="284" font-family="Cascadia Mono, Consolas, Menlo, monospace" font-size="17" fill="#E6E9EE" xml:space="preserve">    <tspan fill="#F7768E">&lt;Text&gt;</tspan><tspan fill="#9ECE6A">Tap me</tspan><tspan fill="#F7768E">&lt;/Text&gt;</tspan></text>
+  <text x="848" y="310" font-family="Cascadia Mono, Consolas, Menlo, monospace" font-size="17" fill="#E6E9EE" xml:space="preserve">  <tspan fill="#F7768E">&lt;/Pressable&gt;</tspan></text>
+  <text x="848" y="336" font-family="Cascadia Mono, Consolas, Menlo, monospace" font-size="17" fill="#E6E9EE" xml:space="preserve"><tspan fill="#F7768E">&lt;/Column&gt;</tspan></text>
+</g>
+<g fill="none" stroke="#A9B1BC" stroke-width="2.5" stroke-linecap="round" opacity="0.55">
+  <path d="M1194 220 L 1212 220"/>
+  <path d="M1204 213 L 1212 220 L 1204 227"/>
+</g>
+<g>
+  <rect x="1226" y="56" width="150" height="300" rx="24" fill="#2A303A"/>
+  <rect x="1233" y="63" width="136" height="286" rx="18" fill="#F5F6F8"/>
+  <circle cx="1301" cy="76" r="5" fill="#0E1116"/>
+  <rect x="1248" y="96" width="64" height="8" rx="4" fill="#C9CED6"/>
+  <text x="1248" y="148" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="38" font-weight="700" fill="#0E1116">12</text>
+  <text x="1248" y="170" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="15" fill="#5B6472">taps</text>
+  <rect x="1248" y="188" width="106" height="36" rx="18" fill="#2563EB"/>
+  <text x="1301" y="212" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="600" fill="#FFFFFF">Tap me</text>
+  <rect x="1248" y="242" width="106" height="30" rx="10" fill="#E6E9EE"/>
+  <rect x="1248" y="280" width="106" height="30" rx="10" fill="#E6E9EE"/>
+  <circle cx="1258" cy="386" r="7" fill="#3DDC84"/>
+  <text x="1272" y="393" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="19" font-weight="600" fill="#FFFFFF">Compose</text>
+</g>
+<g>
+  <rect x="1394" y="56" width="150" height="300" rx="32" fill="#2A303A"/>
+  <rect x="1401" y="63" width="136" height="286" rx="26" fill="#F5F6F8"/>
+  <rect x="1447" y="71" width="44" height="12" rx="6" fill="#0E1116"/>
+  <rect x="1416" y="96" width="64" height="8" rx="4" fill="#C9CED6"/>
+  <text x="1416" y="148" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="38" font-weight="700" fill="#0E1116">12</text>
+  <text x="1416" y="170" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="15" fill="#5B6472">taps</text>
+  <rect x="1416" y="188" width="106" height="36" rx="18" fill="#2563EB"/>
+  <text x="1469" y="212" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="600" fill="#FFFFFF">Tap me</text>
+  <rect x="1416" y="242" width="106" height="30" rx="10" fill="#E6E9EE"/>
+  <rect x="1416" y="280" width="106" height="30" rx="10" fill="#E6E9EE"/>
+  <circle cx="1426" cy="386" r="7" fill="#F05138"/>
+  <text x="1440" y="393" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="19" font-weight="600" fill="#FFFFFF">SwiftUI</text>
+</g>
+</svg>

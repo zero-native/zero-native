@@ -1,4 +1,16 @@
-# zero-native
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="website/public/brand/readme-cover-dark.png">
+    <img alt="zero-native: native Android and iOS apps from TSX, drawn by Jetpack Compose and SwiftUI" src="website/public/brand/readme-cover-light.png">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0E1116"></a>
+  <a href="https://www.npmjs.com/package/@zeronative/core"><img alt="npm" src="https://img.shields.io/npm/v/@zeronative/core?label=npm&color=2563EB"></a>
+  <a href="https://central.sonatype.com/namespace/io.github.zero-native"><img alt="Maven Central" src="https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Frepo1.maven.org%2Fmaven2%2Fio%2Fgithub%2Fzero-native%2Fruntime%2Fmaven-metadata.xml&label=maven%20central&color=3DDC84"></a>
+  <img alt="Android 7.0+ and iOS 17+" src="https://img.shields.io/badge/platforms-Android%207%2B%20%C2%B7%20iOS%2017%2B-F05138">
+</p>
 
 <p align="center">
   <a href="docs/guides/getting-started.md"><b>Get started</b></a> ·
@@ -12,7 +24,7 @@
 
 - 📐 **The OS does the layout.** Your screens are drawn by Jetpack Compose on Android and SwiftUI / UIKit on iOS. No
   Yoga, no web view, no layout engine of our own.
-- 🪶 **Small apps.** About half the size of the same app in React Native: 16.9 MB against 34.7 MB for a chat app, and
+- 📦 **Small apps.** About half the size of the same app in React Native: 16.9 MB against 34.7 MB for a chat app, and
   a 4.9 MB App Store download for the sample.
 - ⚡ **Fast starts.** Each screen is compiled to a native template that is drawn before JS has started; logic runs as
   Hermes bytecode. Messages on screen in 457 ms against React Native's 656 ms, on a mid-range Android phone.
@@ -26,13 +38,16 @@ import { signal } from "@zeronative/core"
 import { Pressable, Text, View } from "@zeronative/ui"
 
 export function HomeScreen() {
-  // Runs once. When count changes, only the text that reads it is drawn again: no virtual DOM, no diffing.
+  // Runs once. When count changes, only the text that reads it is drawn again.
   const count = signal(0)
 
   return (
     <View style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12 }}>
       <Text style={{ fontSize: 28, fontWeight: 700 }}>{count()} taps</Text>
-      <Pressable onPress={() => count.set(count() + 1)} style={{ padding: 14, borderRadius: 12, backgroundColor: "#2563EB" }}>
+      <Pressable
+        onPress={() => count.set(count() + 1)}
+        style={{ padding: 14, borderRadius: 12, backgroundColor: "#2563EB" }}
+      >
         <Text style={{ color: "#FFFFFF", fontWeight: 600 }}>Tap me</Text>
       </Pressable>
     </View>
@@ -87,13 +102,7 @@ Google Play and the App Store. Android is the reference; what still differs on i
 - [Architecture](ARCHITECTURE.md): how the compiler, the templates and the native renderers work.
 - [All docs](docs/README.md): guides, reference and the project's history.
 - [Contributing](docs/guides/contributing.md): build the framework and its sample app from this repository.
-
-## How it was made
-
-zero-native was built by one engineer working with AI models, in about three weeks. The idea came from a question to
-**Gemini 4 Argon**. **Gemini 3.8 Flash** ran the first experiments and later parity batches. **Claude Opus 5.5** wrote
-the spec and most of the code, on Windows for Android and on a Mac for iOS. **Claude Fable** reviewed the design. Each
-commit names the models that worked on it. The full story is in [story.md](story.md).
+- [The story](story.md): why zero-native exists and how it was built.
 
 ## License
 
