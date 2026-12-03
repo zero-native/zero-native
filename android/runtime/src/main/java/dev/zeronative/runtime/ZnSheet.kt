@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -141,7 +142,9 @@ internal fun ZnSheet(f: List<ZnTemplate>, t: ZnTemplate, s: ZnNodeSpec, inst: Zn
     ) {
         val view = LocalView.current
         val window = (view.parent as? DialogWindowProvider)?.window
-        val lightSheet = (s.background ?: Color.White).luminance() > 0.5f
+        // The sheet's colour: a fixed backgroundColor, or one from a slot (`scheme(light, dark)`, a signal), else white.
+        val surface = sheetSurface(s, inst)
+        val lightSheet = surface().luminance() > 0.5f
         // The status bar icons the sheet's window has when it opens (it draws the scrim under the status bar).
         val openStatusIcons = remember { window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars } }
         SideEffect {
@@ -186,6 +189,7 @@ private fun SheetBody(
     animateInNow: () -> Boolean, onGone: () -> Unit, bars: (closing: Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val surface = sheetSurface(s, inst)
     // The user asked to close (scrim, Back, drag) and native is waiting for JS's answer (KEEP_OPEN_MS).
     var dismissing by remember { mutableStateOf(false) }
     // Closing: the screen below takes the next tap at once, not after the slide down (ZeroBill payment pass: the
@@ -388,7 +392,9 @@ private fun SheetBody(
                 .znAboveKeyboard(keyboard, sheetTop, topInset)
                 .shadow(16.dp, shape)
                 .clip(shape)
-                .background(s.background ?: Color.White)
+                // The whole surface, the handle's row and the room under the content included, takes the sheet's
+                // colour. A colour from a slot was painted on the content only, so a dark sheet had a white top strip.
+                .drawBehind { drawRect(surface()) }
                 .draggable(
                     state = rememberDraggableState { dy -> dragBy(dy) },
                     orientation = Orientation.Vertical,
@@ -427,6 +433,15 @@ private fun SheetBody(
             }
         }
     }
+}
+
+/** The sheet's colour, read where it is drawn: its slot's value when backgroundColor changes at runtime. */
+@Composable
+private fun sheetSurface(s: ZnNodeSpec, inst: ZnInstance): () -> Color {
+    val fixed = s.background ?: Color.White
+    if (s.backgroundSlot < 0) return { fixed }
+    val cell = inst.slot(s.backgroundSlot)
+    return remember(cell) { { toColor(cell.value) ?: fixed } }
 }
 
 /**

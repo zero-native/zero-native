@@ -27,6 +27,9 @@ the Android libraries (`io.github.zero-native:*`) and the Swift packages.
   from inside the padding, so it landed 5 dp inside. A Stack with no padding doesn't change.
 - **`insets().bottom` is 0 while a docked keyboard is up**, so a composer or bottom bar padded with it sits on the
   keyboard (as React Native's KeyboardStickyView), instead of the navigation bar's or home indicator's height above it.
+- **Android: a `<Sheet>` whose `backgroundColor` changes at runtime (`scheme(light, dark)`, a signal) takes that
+  colour edge to edge.** Before, only the content did: the handle's row and the room under the content stayed white,
+  a white strip on top of every dark-mode sheet. iOS to follow.
 - **`const s = StyleSheet.create({...})` at the top of a file no longer crashes the screen at start**
   (`ReferenceError: Property 'StyleSheet' doesn't exist`), the form the styling guide shows (G1).
 - **A style value imported from a `.tsx` file now fails the build with a clear message**: it names the import and
