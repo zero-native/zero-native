@@ -23,10 +23,13 @@ const root = resolve(import.meta.dir, "..")
 
 /** GitHub's id for a heading: lower case, punctuation dropped, spaces to dashes. */
 export function headingId(heading: string): string {
+  // HTML tags drop out, but not inside a code span: `<Sheet>` is text there, so GitHub's id keeps "sheet".
   return heading
+    .split(/(`[^`]*`)/)
+    .map((part) => (part.startsWith("`") ? part.slice(1, -1) : part.replace(/<[^>]+>/g, "")))
+    .join("")
     .replace(/`/g, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, "")
     .trim()
     .toLowerCase()
     .replace(/[^\p{L}\p{N} _-]/gu, "")

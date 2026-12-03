@@ -14,6 +14,9 @@ const problem = (target: string, from = "docs/b.md") => linkProblem(from, target
 test("heading ids follow GitHub: lower case, punctuation dropped, spaces to dashes, repeats numbered", () => {
   expect(headingId("3. Navigation (stack)")).toBe("3-navigation-stack")
   expect(headingId("`useTabs` and [links](x.md)")).toBe("usetabs-and-links")
+  // A tag inside a code span is text on GitHub; one outside drops out.
+  expect(headingId("12. Bottom sheets: `<Sheet>` (built, step 2.5)")).toBe("12-bottom-sheets-sheet-built-step-25")
+  expect(headingId("Badges <img src=\"x.svg\"> here")).toBe("badges--here")
   expect([...headingIds(repo["docs/a.md"])]).toEqual(["title", "3-navigation-stack", "notes", "notes-1"])
 })
 
