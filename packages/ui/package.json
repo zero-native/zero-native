@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/ui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "zero-native's components, with React Native's names (View, Text, Pressable, FlatList...)",
   "license": "Apache-2.0",
   "repository": {

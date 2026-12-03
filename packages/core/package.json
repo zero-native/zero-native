@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "zero-native's JS runtime: signals, navigation, storage, fetch and the native calls",
   "license": "Apache-2.0",
   "repository": {

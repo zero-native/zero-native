@@ -12,7 +12,7 @@
     },
     "compiler": {
       "name": "@zeronative/compiler",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@zeronative/core": "workspace:*",
         "@zeronative/template": "workspace:*",
@@ -52,43 +52,43 @@
     },
     "packages/core": {
       "name": "@zeronative/core",
-      "version": "0.1.0",
+      "version": "0.1.1",
     },
     "packages/template": {
       "name": "@zeronative/template",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "packages/ui": {
       "name": "@zeronative/ui",
-      "version": "0.1.0",
+      "version": "0.1.1",
     },
     "plugins/android-ad-id": {
       "name": "@zeronative/android-ad-id",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/android-play-auth": {
       "name": "@zeronative/android-play-auth",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/app-updates": {
       "name": "@zeronative/app-updates",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/device-info": {
       "name": "@zeronative/device-info",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
@@ -102,35 +102,35 @@
     },
     "plugins/document-scanner": {
       "name": "@zeronative/document-scanner",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/firebase-analytics": {
       "name": "@zeronative/firebase-analytics",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/firebase-app": {
       "name": "@zeronative/firebase-app",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/firebase-crashlytics": {
       "name": "@zeronative/firebase-crashlytics",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/firebase-messaging": {
       "name": "@zeronative/firebase-messaging",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@zeronative/notifications": "workspace:*",
       },
@@ -140,21 +140,21 @@
     },
     "plugins/firebase-perf": {
       "name": "@zeronative/firebase-perf",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/firebase-remote-config": {
       "name": "@zeronative/firebase-remote-config",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/image-viewer": {
       "name": "@zeronative/image-viewer",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
         "@zeronative/ui": "workspace:*",
@@ -162,14 +162,14 @@
     },
     "plugins/location": {
       "name": "@zeronative/location",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/lottie": {
       "name": "@zeronative/lottie",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
         "@zeronative/ui": "workspace:*",
@@ -177,7 +177,7 @@
     },
     "plugins/markdown": {
       "name": "@zeronative/markdown",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
         "@zeronative/ui": "workspace:*",
@@ -185,21 +185,21 @@
     },
     "plugins/media": {
       "name": "@zeronative/media",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/notifications": {
       "name": "@zeronative/notifications",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
       },
     },
     "plugins/pdf": {
       "name": "@zeronative/pdf",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
         "@zeronative/ui": "workspace:*",
@@ -207,7 +207,7 @@
     },
     "plugins/scanner": {
       "name": "@zeronative/scanner",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
         "@zeronative/ui": "workspace:*",
@@ -215,7 +215,7 @@
     },
     "plugins/webview": {
       "name": "@zeronative/webview",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
         "@zeronative/ui": "workspace:*",
@@ -238,7 +238,7 @@
     },
     "tools": {
       "name": "@zeronative/cli",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "bin": {
         "zn": "zn.ts",
       },

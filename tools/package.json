@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The zn command: start a zero-native app, build its JS bundle, live reload, and OTA releases (runs on Bun)",
   "license": "Apache-2.0",
   "repository": {

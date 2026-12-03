@@ -3,7 +3,7 @@
 What changes for app authors in each release. One version covers everything: the npm packages (`@zeronative/*`),
 the Android libraries (`io.github.zero-native:*`) and the Swift packages.
 
-## 0.1.1 (unreleased)
+## 0.1.1 (2026-12-03)
 
 ### Added
 - **More React Native style keys and List events**, from porting an RN chat app (registry 25):

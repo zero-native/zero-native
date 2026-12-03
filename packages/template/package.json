@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/template",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "zero-native's component registry: the templates the compiler writes and the runtime reads",
   "license": "Apache-2.0",
   "repository": {

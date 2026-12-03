@@ -1,6 +1,6 @@
 {
   "name": "@zeronative/compiler",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The zero-native compiler: TSX screens to templates and a Hermes-ready bundle (runs on Bun)",
   "license": "Apache-2.0",
   "repository": {
