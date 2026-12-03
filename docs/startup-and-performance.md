@@ -14,8 +14,9 @@ measurement methods and every number measured so far.
    "Loading…" placeholder screen.
 5. **Bytecode is loaded without copying** where the platform allows (Hermes can run from a memory-mapped buffer); not
    read into a Java byte array and copied. [check the best Hermes API for this]
-6. **Baseline Profiles on by default.** The framework ships profiles for Compose and the zn runtime; apps generate
-   their own for their screens. (v0 exp 2: 191 ms without vs 158 ms with ahead-of-time compilation.)
+6. **Baseline Profiles on by default.** The framework ships profiles for Compose and the zn runtime, and every app's
+   build merges them by itself: an app needs to do nothing. An app's own profile is optional, only for its own Kotlin
+   code ([releasing your app §5](guides/releasing-your-app.md#5-startup-speed-the-baseline-profile)). (v0 exp 2: 191 ms without vs 158 ms with ahead-of-time compilation.)
    The runtime's profile is `android/runtime/src/main/generated/baselineProfiles/baseline-prof.txt` (committed;
    every app's build merges it). It is recorded by driving the sample on an emulator, never on the Lava:
    `bun run tools/baseline-profile.ts`. The journey: start, Home's list flings, a merchant → amount screen → keypad

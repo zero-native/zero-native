@@ -39,6 +39,29 @@ When a phone checks for updates (`POST /v1/check`), it sends the native capabili
   - `normal` (default) — downloads in the background and runs from the **next cold start** (call `Updates.applyNow()` from JS to apply sooner).
   - `high` — may fetch and apply during the cold-start splash launch gate (bounded by a ~4 s cap), or on next start / `Updates.applyNow()`.
   - `critical` — gets a longer launch-gate cap (~5.8 s) to apply at cold start; otherwise runs from the next start or when your app calls `Updates.applyNow()` at a safe moment.
+- **What the user sees, per priority** (Android and iOS):
+
+  | Priority | Use it for | At a cold start or a fresh start | Later in the visit |
+  |---|---|---|---|
+  | `normal` | Everyday releases | Nothing: the app opens at once. The update downloads in the background | Nothing. It runs from the next start, or when your app calls `Updates.applyNow()` |
+  | `high` | A fix users should get today | If the check answers within `launchDecisionMs`: the update screen ("Updating for a better experience", a progress bar), then the app opens on the new bundle. If the download can't end within 4 s of the tap, the app opens on the old bundle | As `normal` |
+  | `critical` | An urgent fix (a crash, a broken payment). The kill switch is always critical | As `high`, with 5.8 s | As `normal`: your app's own gates decide (see below) |
+
+- **Why don't I see the update screen?** Check these, in order:
+  1. The priority is `normal`. It never shows the update screen.
+  2. It wasn't a start with UI. The gate runs at a **cold start** (no process) or a **fresh start** (the user closed
+     the app from Recents and opened it again). Coming back from the background (Home, then the app) is neither.
+  3. The check didn't answer within `launchDecisionMs` (800 ms from the tap, in `ZnOta.Config`). The app opens on the
+     old bundle and the update downloads in the background. On a slow network, or on a debug build, this is common.
+  4. The phone already had the update downloaded. Then it runs from this start with no screen: there is nothing to wait
+     for.
+  5. JS holds updates (`Updates.holdApply()`) or a payment app's answer is pending: the swap is refused, payments first.
+  6. `launchDecisionMs = 0` turns the gate off.
+- **Your app's gates apply any waiting update, whatever its priority.** When your JS calls `Updates.applyNow()` at a
+  calm moment (back on the home screen, after a payment), it swaps to the downloaded update even if it was published
+  as `normal`. The app reopens the same screens on the new bundle, with no update screen. Check
+  `Updates.status().pendingRestart` (an update is waiting) and `nextPriority` (0 normal, 1 high, 2 critical) to decide.
+  More detail: [ota-patches.md §7–8](../ota-patches.md#8-the-launch-gate-and-the-update-screen-android-znotagatekt).
 - **Silent push triggers:** When configured with `zn app --push '{"fcmProject":"<project-id>"}'`, the server automatically sends an FCM/APNs "check now" push after a publish, rollout, or kill — handled natively (without waking JS) to trigger a background download. *(On iOS, silent pushes are not delivered if the user swiped the app away.)*
 - **Payment / critical flow protection (`Updates.holdApply()`):**
   ```ts
@@ -129,7 +152,8 @@ zn keygen --name main      # private key saved in ~/.zero-native/keys
 zn keygen --name backup    # move backup private key offline
 zn app --keys <main.pub>,<backup.pub> --name "My App"
 
-# 2. Register a Play / App Store build (reserves serial & uploads base for patches)
+# 2. Register a Play / App Store build (takes its serial & uploads the base for patches); the full order, and the
+#    Gradle check that stops a wrong upload: releasing-your-app.md
 zn store-build --os android --channel production --label "play AAB" --version-code 10 --version-name 1.0.0
 
 # 3. Build and upload a new OTA bundle (never publishes automatically)
@@ -151,6 +175,9 @@ zn maps                                                   # uploads any local so
 
 - **Symbolicating stack traces:** With `zn-updates`, the server symbolicates crash traces using uploaded maps. For the older local OTA store, run `zn ota symbolicate [file] [--bundle <id|sha>]`.
 - Other commands: `zn rule` (store-update rules), `zn title`, `zn builtin`, `zn base`, `zn patches`, `zn push`.
+- **Every command's flags:** `zn <command> --help` (or `zn help <command>`), e.g. `zn store-build --help`.
+- **Releasing to Play / the App Store:** [Releasing your app](releasing-your-app.md): the order of the steps, crash
+  symbols, the baseline profile, and native fixes on older store builds.
 
 ---
 

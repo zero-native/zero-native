@@ -153,8 +153,10 @@ Notice there's no `useState`, no dependency arrays, and no re-rendering. `HomeSc
 | `zn dev [appDir]` | Watch & live-reload JS/templates to Android debug builds |
 | `zn build <appDir> --assets <dir> --name <app>` | Compile TSX + bytecode into a bundle |
 | `zn release` / `zn publish` / `zn rollout` | Release & manage OTA updates via `zn-updates` |
+| `zn store-build --os android\|ios --channel production --version-code <n> --version-name <x.y.z>` | Build the JS for a Play / App Store build, before the AAB / IPA ([Releasing your app](releasing-your-app.md)) |
 | `zn server [--demo]` | Run a local `zn-updates` server |
 | `zn where` | Print the `zero-native` checkout path |
+| `zn <command> --help` | Every flag of one command (also `zn help <command>`) |
 
 ---
 

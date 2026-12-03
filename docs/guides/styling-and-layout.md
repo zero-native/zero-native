@@ -88,6 +88,10 @@ margin → size → transform → shadow → background → border → clip → 
 5. **Dynamic vs. build-time style keys:** Any style key not supported as a dynamic slot (`DynamicProps`) with a runtime value is a **build error** — that includes structural keys (`alignItems`, `justifyContent`, `alignSelf`, `position`, `flexDirection`, `flexWrap`, `backgroundImage`, `fontFamily`, `transformOrigin`) as well as `fontWeight`, `textAlign`, `overflow`, `zIndex`, `elevation`, `shadowColor`, and `borderStyle`.
    - Colors, opacity, transforms, `borderWidth`, `borderColor`, padding, and margin update dynamically on **both** platforms.
    - Runtime `width`, `height`, `min`/`max`, `flex`, `gap`, `aspectRatio`, corner radii, `top`/`bottom`/`start`/`end`, `fontSize`, `lineHeight`, `letterSpacing`, and `display` update dynamically on **both** platforms too (see [Platform Differences](platform-differences.md)).
+   - A size from the window, the safe areas and the font size together, read in the JSX so it follows each change:
+     `style={{ maxHeight: useWindowDimensions().height - insets().top - insets().bottom - 200 * useWindowDimensions().fontScale }}`.
+     A full example (a list in a bottom sheet with a button under it):
+     [components.md](components.md#a-list-and-a-button-that-must-stay-in-view).
 
 ---
 

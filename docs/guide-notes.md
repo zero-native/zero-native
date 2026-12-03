@@ -6,6 +6,10 @@ React Native or Flutter developer) understands. Code here must match what is bui
 
 Last updated: 2026-11-05.
 
+**Dates and versions.** A note that says "since <date>" means the change is in the first release after that date:
+everything dated up to 2026-11-29 is in **0.1.0**; later changes are in **0.1.1** until it is released
+([CHANGELOG](../CHANGELOG.md) lists them per version). New notes name the version ("since 0.1.1") instead of a date.
+
 ---
 
 ## 1. The mental model (say this first in the docs)
@@ -324,7 +328,8 @@ const pickerOpen = signal(false)
   first, the user can drag between them; `onDetentChange` tells you). `dismissible={false}` for sheets the user must
   answer.
 - **Do** let a `"content"` sheet change its content while open ("View all", an error line): it grows (up to full
-  height, then a `Scroll` inside should take the rest) and shrinks with a spring. **Don't** give a list a fixed height
+  height, then a `Scroll` inside should take the rest: give it a `maxHeight`, as in the copy-paste pattern in
+  [components.md §6](guides/components.md#a-list-and-a-button-that-must-stay-in-view)) and shrinks with a spring. **Don't** give a list a fixed height
   just to keep the sheet still. **Why:** both Android and iOS follow the content (Android since 2026-11-12; before, it
   kept its first height and the bottom was cut).
 - Style the sheet's content with `style` (padding, gap); its background is white unless you set `backgroundColor`.

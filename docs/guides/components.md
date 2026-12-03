@@ -160,6 +160,46 @@ Native draggable bottom sheet with velocity, rubber-banding, and spring settling
 - **Controlled:** `onDismiss` asks you to set `visible` to `false`; if you keep it `true`, the sheet springs back.
 - `detents`: comma-separated `"content"`, `"half"`, `"full"` (first is initial).
 - `dismissible?: boolean`, `animateIn?: boolean` (set `false` when restoring a sheet immediately after process death), `onDetentChange`.
+- **A `"content"` sheet follows its content:** when rows are added or removed while it is open, it grows or shrinks
+  with a spring, up to its tallest. Past that, the bottom of the content is cut off, so a long list needs a `Scroll`
+  with a `maxHeight` (below).
+- **How tall it can be.** The sheet adds a handle on top (Android 20 dp, iOS 20 pt with the grabber) and keeps clear
+  of the navigation bar / home indicator. Its tallest is the window minus the status bar (iOS: minus the top and
+  bottom safe areas and 10 pt). So the room for your content is about
+  `window height − insets().top − insets().bottom − 30` on both.
+
+#### A list and a button that must stay in view
+Give the list a `maxHeight` of the room left after everything else, and put the button outside the list:
+
+```tsx
+import { insets, signal, useWindowDimensions } from "@zeronative/core"
+import { Pressable, Scroll, Sheet, Text } from "@zeronative/ui"
+
+// The room for the list: the sheet's room (see above), minus what sits around the list. TITLE and FOOTER are your
+// own heights in dp (title, button, padding and gaps); text grows with the user's font size, so scale them.
+const TITLE = 56, FOOTER = 96
+function listMax() {
+  const w = useWindowDimensions()
+  const room = w.height - insets().top - insets().bottom - 30
+  return Math.max(160, room - (TITLE + FOOTER) * Math.max(1, w.fontScale))
+}
+
+<Sheet visible={open()} onDismiss={() => open.set(false)} style={{ paddingHorizontal: 20, paddingBottom: 16, gap: 12 }}>
+  <Text style={s.title}>All offers</Text>
+  <Scroll style={{ maxHeight: listMax() }}>
+    {offers().map((o) => <OfferRow key={`${o.kind}:${o.id}`} offer={o} />)}
+  </Scroll>
+  <Pressable style={s.button} onPress={apply}>
+    <Text style={s.buttonText}>Apply</Text>
+  </Pressable>
+</Sheet>
+```
+
+- Read `listMax()` **in the JSX** (as above), not into a variable at the top of the component: then it follows
+  rotation, split screen and the font size setting.
+- A short list stays as tall as its rows (the sheet is short); a long one scrolls, and the button stays under it.
+- A `Scroll` inside a sheet scrolls first; at its top, pulling down moves the sheet.
+- More: [guide notes §12](../guide-notes.md#12-bottom-sheets-sheet-built-step-25).
 
 ### `<Modal>`
 Full-screen overlay matching React Native's `<Modal>`:

@@ -123,6 +123,18 @@ For small lists (up to ~100 items) inside a `Column`, `Row`, or `Scroll`:
 ```
 
 - Every `.map` row **must** have a unique, stable `key`.
+- **A repeated key drops the row.** When two items give the same key, `.map` shows only the first and logs
+  `list: duplicate key <key>; the second row is skipped` (an error line in logcat / the Xcode console, nothing on screen).
+  `<List>` is different: it keeps both rows (it makes the second key `key#index`).
+- **Ids from a server can repeat** (two kinds of rows that share an id space, a row sent twice). Key such rows by kind
+  and id, or by index and id when the order is fixed:
+
+  ```tsx
+  {offers().map((o, i) => <OfferRow key={`${o.kind}:${o.id}`} offer={o} />)}  // or key={`${i}:${o.id}`}
+  ```
+
+  An index in the key mounts a row again when the rows before it change, so use it only for short lists that don't
+  move.
 - For long or infinite lists (hundreds or thousands of rows), always use the virtualized `<List>` component (see [Components](components.md#5-virtualized-lists)).
 
 ### Fragments & Children
