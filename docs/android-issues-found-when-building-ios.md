@@ -1467,3 +1467,27 @@ Each entry says:
   content; only reached through a wrong type like this one.
 - **Check:** compiler test "a row component that returns another component takes its template id"; the chat app at
   rest at the bottom: memory no longer climbs ~2 MB a second; fast flings show blank rows, never the header.
+
+## A141. An absolute child of a padded Stack is placed from inside the padding, not from the padding box as in RN (shared; G3 from the chat port)
+- **Status:** fixed on iOS 2026-12-03 (Pavan's call: "like RN"); **Android to do.**
+- **Problem:** RN (Yoga) measures an absolute child's insets from its parent's padding box (inside the border). zn
+  measured them from the content box on both platforms, so `end: -6` in a Stack with `paddingHorizontal: 11` sat 5 dp
+  inside it (the chat port's bubble tails), and `start: 0, end: 0` was as wide as the content, not the padding box.
+- **Fix (iOS):** `ZnStackLayout` gets the Stack's padding; on an axis with an inset, the child is placed and sized in
+  the padding box; on an axis with none it stays where a normal child would be (Yoga's static position).
+- **Android:** the same in ZnRenderer.kt's STACK (absoluteChild / absoluteInsets).
+- **Check:** LayoutLab case 53 (`c53a`–`c53e`, RN's frames): iOS `layout-conformance 129/129 pass`. ZeroBill has no
+  padded Stack (0 of 810 templates), so nothing there moves.
+
+## A142. insets().bottom stays at the home indicator / navigation bar while the keyboard is up: a bottom bar floats 34 dp above it (shared; chat port)
+- **Status:** fixed on iOS 2026-12-03 (Pavan's call: every app gets it); **Android to do.**
+- **Problem:** on a `keyboard: "resize"` screen the layout ends at the keyboard, but `insets().bottom` still gave the
+  home indicator's 34 dp, so the chat port's composer (`paddingBottom: Math.max(insets().bottom, 8)`) sat 34 dp above
+  the keyboard. RN's version drops that offset while the keyboard is open (KeyboardStickyView).
+- **Fix (iOS):** `ZnApp.keyboardCovers`: the keyboard probe (ZnMotionEnv.swift) says where the keyboard ends as it
+  starts to move; while a docked keyboard is up, JS gets bottom 0 (top, start, end unchanged), and the window's value
+  again when it goes down. A floating or undocked iPad keyboard (height 0 there) changes nothing.
+- **Android:** send bottom 0 while the IME is visible (WindowInsets ime), the navigation bar's otherwise.
+- **ZeroBill:** its one field is the review sheet's, which already pads 16 while `Keyboard.isVisible()`: unchanged.
+  TxnInfoScreen behind that sheet loses its 34 dp bottom padding while the keyboard is up (under the sheet).
+- **Check:** the chat port: tap the field, the composer sits 8 dp above the keyboard (its own minimum), not 34.

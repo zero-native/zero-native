@@ -19,7 +19,11 @@ export interface Insets {
 const same = (a: Insets, b: Insets) => a.top === b.top && a.bottom === b.bottom && a.start === b.start && a.end === b.end
 const current = signal<Insets>({ top: 0, bottom: 0, start: 0, end: 0 }, { equals: same })
 
-/** The safe-area insets in dp. Reading it inside JSX makes that value follow changes (rotation). */
+/**
+ * The safe-area insets in dp. Reading it inside JSX makes that value follow changes (rotation). `bottom` is 0 while a
+ * docked keyboard covers the bottom of the screen: the screen is laid out above the keyboard, so a composer padded with
+ * `insets().bottom` sits on the keyboard (RN's KeyboardStickyView does the same; iOS since 2026-12-03, Android: A142).
+ */
 export function insets(): Insets {
   return current()
 }

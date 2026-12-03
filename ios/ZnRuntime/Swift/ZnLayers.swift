@@ -84,6 +84,7 @@ final class ZnRootController: UIViewController {
         overlay.didMove(toParent: self)
         stage.addSubview(popups)
         keyboard.install(in: view)
+        keyboard.onEnd = { [weak self] h in self?.app.keyboardCovers(h > 0) }
     }
 
     private var appeared = false

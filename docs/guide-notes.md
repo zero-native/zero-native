@@ -3125,10 +3125,12 @@ From the rn-vs-exact-chat port (an RN chat app rebuilt on zn).
   keeps its own).
 - **Do** use `onStartReached` on a `<List>` that keeps only a window of rows (a long chat), to page newer rows back in
   when the user scrolls back towards the start. It isn't sent when the list opens.
-- **Know:** an absolute child of a padded `<Stack>` is placed from inside the padding, not from the border as in RN
-  (G3, unchanged for now). Put the padding on an inner element instead. A chat bubble's tail at `end: -6` in a bubble
-  with `paddingHorizontal: 11` lands 5 dp inside the bubble, in the bubble's colour, so it looks cut off; nothing is
-  clipped (PortGapsLab shows both bubbles).
+- **Know:** an absolute child of a padded `<Stack>` is placed from the padding box (inside the border), as in RN, since
+  2026-12-03 on iOS (A141; Android to follow): a chat bubble's tail at `end: -6` in a bubble with
+  `paddingHorizontal: 11` sits 6 dp past the bubble's edge. On an axis with no inset it stays where a normal child
+  would be. Before, the insets were measured from inside the padding (G3), so the tail landed 5 dp inside the bubble.
+- **Do** pad a composer or bottom bar with `insets().bottom`: it is 0 while the keyboard is up (A142), so the bar sits
+  on the keyboard and keeps the home-indicator room when it is down, without a `Keyboard` listener.
 - **Know:** with `safeArea: "none"`, the screen draws under the navigation bar on Android, with 3 buttons too: a
   composer padded with `insets().bottom` shows its own colour behind the buttons, where an RN app that isn't
   edge-to-edge shows the system's grey bar. For a bar colour of your own, use `<NavigationBar backgroundColor>`.

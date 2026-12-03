@@ -251,10 +251,32 @@ public final class ZnApp {
     func reportInsets(top: CGFloat, bottom: CGFloat, start: CGFloat, end: CGFloat) {
         if windowInsetTop != top { windowInsetTop = top }
         if windowInsetBottom != bottom { windowInsetBottom = bottom }
-        print("zn t=\(ZnDebug.ms()) insets: top \(top) bottom \(bottom) (JS started: \(jsStarted))")
-        insetsNow = "{\"top\":\(Double(top)),\"bottom\":\(Double(bottom)),\"start\":\(Double(start)),\"end\":\(Double(end))}"
+        windowInsets = (top, bottom, start, end)
+        print("zn t=\(ZnDebug.ms()) insets: top \(top) bottom \(bottom)\(keyboardUp ? " (0 to JS: keyboard up)" : "") (JS started: \(jsStarted))")
+        insetsNow = insetsJson()
         insetsKnown = true
         if startHeld != nil { releaseHeldStart() } else { sendInsets() }
+    }
+
+    /// A docked keyboard covers the bottom (or no longer does), told as it starts to move: JS's insets() bottom is 0
+    /// while it is up, since the screen is laid out above the keyboard and the home indicator is under it; a composer
+    /// padded with insets().bottom then sits on the keyboard, as RN's KeyboardStickyView does (chat port, 2026-12-03).
+    func keyboardCovers(_ up: Bool) {
+        guard up != keyboardUp else { return }
+        keyboardUp = up
+        guard insetsKnown, windowInsets.bottom != 0 else { return }
+        print("zn t=\(ZnDebug.ms()) insets: bottom \(up ? 0 : windowInsets.bottom) to JS (keyboard \(up ? "up" : "down"))")
+        insetsNow = insetsJson()
+        if startHeld == nil { sendInsets() }
+    }
+
+    @ObservationIgnored private var windowInsets: (top: CGFloat, bottom: CGFloat, start: CGFloat, end: CGFloat) = (0, 0, 0, 0)
+    @ObservationIgnored private var keyboardUp = false
+
+    private func insetsJson() -> String {
+        let i = windowInsets
+        let bottom = keyboardUp ? 0 : i.bottom
+        return "{\"top\":\(Double(i.top)),\"bottom\":\(Double(bottom)),\"start\":\(Double(i.start)),\"end\":\(Double(i.end))}"
     }
 
     /// The window has reported its safe area once (it stays known across a restart: same window).

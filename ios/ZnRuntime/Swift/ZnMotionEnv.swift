@@ -63,6 +63,9 @@ final class ZnKeyboardProbe {
     private var ticking = false
     /// Frames in a row where the presentation matched the model: two, and the animation is over.
     private var settled = 0
+    /// The keyboard's height once this move ends (0: hidden), told when it starts to move: JS's insets() bottom is 0
+    /// while a keyboard covers the bottom (ZnApp.keyboardCovers).
+    var onEnd: ((CGFloat) -> Void)?
 
     func install(in root: UIView) {
         self.root = root
@@ -92,6 +95,7 @@ final class ZnKeyboardProbe {
         }
         // The guard moved: its new place is where the keyboard ends; the frames go from where it is now.
         lastTop = top
+        onEnd?(ZnWindowRules.keyboardHeight(windowHeight: root.bounds.height, guideTop: top))
         settled = 0
         write(root, top: probe.layer.presentation()?.frame.minY)
         guard !ticking else { return }
