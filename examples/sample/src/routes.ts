@@ -46,6 +46,7 @@ import { OtpLabScreen } from "./OtpLab"
 import { DeviceInfoLabScreen } from "./DeviceInfoLab"
 import { AppUpdatesLabScreen } from "./AppUpdatesLab"
 import { MarkdownLabScreen } from "./MarkdownLab"
+import { ChartsLabScreen } from "./ChartsLab"
 import { DocScanLabScreen } from "./DocScanLab"
 import { ImageViewerLabScreen } from "./ImageViewerLab"
 import { InvisibleLayerScreen } from "./ImageViewerLab"
@@ -139,6 +140,7 @@ export const routes = defineRoutes({
   deviceInfoLab: { path: "/dev/device-info", screen: DeviceInfoLabScreen, deepLink: true },
   appUpdatesLab: { path: "/dev/app-updates", screen: AppUpdatesLabScreen, deepLink: true },
   markdownLab: { path: "/dev/markdown", screen: MarkdownLabScreen, deepLink: true },
+  chartsLab: { path: "/dev/charts", screen: ChartsLabScreen, deepLink: true },
   docScanLab: { path: "/dev/document-scanner", screen: DocScanLabScreen, deepLink: true },
   imageViewerLab: { path: "/dev/image-viewer", screen: ImageViewerLabScreen, deepLink: true },
   dynamicLayoutLab: { path: "/dev/dynamic-layout", screen: DynamicLayoutLabScreen, deepLink: true },

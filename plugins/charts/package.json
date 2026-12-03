@@ -1,0 +1,32 @@
+{
+  "name": "@zeronative/charts",
+  "version": "0.1.1",
+  "private": true,
+  "description": "zero-native plugin: line and bar charts with react-native-chart-kit's props, drawn on Canvas",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zero-native/zero-native.git",
+    "directory": "plugins/charts"
+  },
+  "homepage": "https://github.com/zero-native/zero-native/tree/main/plugins/charts#readme",
+  "type": "module",
+  "main": "src/index.ts",
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "peerDependencies": {
+    "@zeronative/core": "workspace:*",
+    "@zeronative/ui": "workspace:*"
+  }
+}

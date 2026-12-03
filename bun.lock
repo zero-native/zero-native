@@ -25,6 +25,7 @@
         "@zeronative/android-ad-id": "workspace:*",
         "@zeronative/android-play-auth": "workspace:*",
         "@zeronative/app-updates": "workspace:*",
+        "@zeronative/charts": "workspace:*",
         "@zeronative/core": "workspace:*",
         "@zeronative/device-info": "workspace:*",
         "@zeronative/device-test": "workspace:*",
@@ -84,6 +85,14 @@
       "version": "0.1.1",
       "peerDependencies": {
         "@zeronative/core": "workspace:*",
+      },
+    },
+    "plugins/charts": {
+      "name": "@zeronative/charts",
+      "version": "0.1.1",
+      "peerDependencies": {
+        "@zeronative/core": "workspace:*",
+        "@zeronative/ui": "workspace:*",
       },
     },
     "plugins/device-info": {
@@ -281,6 +290,8 @@
     "@zeronative/android-play-auth": ["@zeronative/android-play-auth@workspace:plugins/android-play-auth"],
 
     "@zeronative/app-updates": ["@zeronative/app-updates@workspace:plugins/app-updates"],
+
+    "@zeronative/charts": ["@zeronative/charts@workspace:plugins/charts"],
 
     "@zeronative/cli": ["@zeronative/cli@workspace:tools"],
 

@@ -24,6 +24,7 @@
     "@zeronative/webview": "workspace:*",
     "@zeronative/pdf": "workspace:*",
     "@zeronative/markdown": "workspace:*",
+    "@zeronative/charts": "workspace:*",
     "@zeronative/firebase-perf": "workspace:*",
     "@zeronative/notifications": "workspace:*",
     "@zeronative/firebase-messaging": "workspace:*",

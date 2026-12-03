@@ -3139,3 +3139,18 @@ From the rn-vs-exact-chat port (an RN chat app rebuilt on zn).
   edge-to-edge shows the system's grey bar. For a bar colour of your own, use `<NavigationBar backgroundColor>`.
 - **Know:** Android leaves plain trailing spaces out of a text's width: use no-break spaces (`\u00A0`) to keep room at
   the end of a bubble's text.
+
+## 97. Charts: `@zeronative/charts` LineChart, with react-native-chart-kit's props (2026-12-03)
+JS only, on `<Canvas>` (plugins/charts; private until its first release).
+- **Do** port a chart-kit `LineChart` by changing the import first: `data`, `bezier`, `fromZero`, `yAxisLabel`,
+  `formatYLabel`, `getDotColor` and most of `chartConfig` work as they are. Drop `style`; put margins on a `<Box>`.
+- **Do** leave `width` out to fill the parent's width. **Why:** the chart measures itself (onLayout), so there is no
+  `useWindowDimensions().width - 64` guess that breaks inside padding or on a tablet.
+- **Do** draw a "past + projection" pair as two datasets: the past solid, the past plus this month's value dashed with
+  `withFill: false`. **Why:** point j of every dataset sits at label j, so they meet exactly (chart-kit stretched the
+  shorter one).
+- **Do** use `null` for a missing value: the line has a gap there, not a drop to 0.
+- **Do** set `interactive={false}` on a chart inside a sideways pager. **Why:** tap and sideways drag pick a label by
+  default, and the drag would take the page swipe.
+- **Know:** with `chartConfig.decimalPlaces`, the y steps are ones the labels show exactly (0 decimals: whole numbers
+  only).

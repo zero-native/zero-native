@@ -44,6 +44,7 @@ const LABS: Lab[] = [
   { title: "Device info", step: "plugin", detail: "react-native-device-info: sync values at module level, battery, disk, network", open: () => nav.push("deviceInfoLab") },
   { title: "App updates plugin", step: "plugin", detail: "Store rules from the update server, Play's optional and forced updates, open the store, busy", open: () => nav.push("appUpdatesLab") },
   { title: "Markdown package", step: "markdown", detail: "Server Markdown as native text: offer details, lists, links through the app, notifications", open: () => nav.push("markdownLab") },
+  { title: "Charts package", step: "charts", detail: "LineChart with chart-kit props: fill width, tap and drag, dashed projection, hollow ring, gaps, live data", open: () => nav.push("chartsLab") },
   { title: "Document scanner plugin", step: "docscan", detail: "ML Kit scanner: module status, download, pages and PDF, cancel, a kill while it is open", open: () => nav.push("docScanLab") },
   { title: "Image viewer plugin", step: "image viewer", detail: "Full-screen photos: pinch, pan, double tap, swipe between and to close, sharp zoom, errors", open: () => nav.push("imageViewerLab") },
   { title: "RN gaps lab", step: "registry 24", detail: "App fonts (fontFamily, weights, spans, TextField), flexWrap chips", open: () => nav.push("rnGapsLab") },
