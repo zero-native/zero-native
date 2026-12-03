@@ -104,9 +104,116 @@ async function storeBuildWarnings(cc: Conn, app: string, serial: number, req: Pa
   }
 }
 
-const { values: a, positionals } = parseArgs({
+// `zn <command> --help` (or -h, or `zn updates help <command>`): what each command does and every flag it reads.
+// Keep in step with the `case` list in main() and with docs/guides/ota-updates.md.
+const COMMON = `
+Every command:
+  --app-dir <dir>      the folder with zn-updates.json (default: this folder)
+  --server <url>       the zn-updates server (default: zn-updates.json's "server")
+  --token <token>      admin token (default: from \`login\`, or ZN_UPDATES_TOKEN)
+  --by <name>          who you are, for the history (default: from \`login\`, or ZN_UPDATES_BY)
+  --confirm "<text>"   the confirmation text, for scripts (else the command asks for it)`
+const HELP: Record<string, string> = {
+  login: `zn login --server <url> --token <ADMIN_TOKEN> --by <your name>
+  Signs this computer in to a zn-updates server (saved in ~/.zero-native/updates.json).`,
+  keygen: `zn keygen [--name main|backup]
+  Makes a signing key pair. The private key goes to ~/.zero-native/keys, never into the repo.
+  --name main|backup   which key (default: main)`,
+  app: `zn app [--keys <main.pub>,<backup.pub>] [--name "<App name>"] [--store '<json>'] [--push '<json>']
+  Creates the app on the server, or changes it.
+  --keys <a>,<b>       the public keys phones trust (main, then backup)
+  --name <text>        the app's name on the dashboard
+  --store '<json>'     store links, e.g. '{"android":"https://play.google.com/…","ios":"https://apps.apple.com/…"}'
+  --push '<json>'      the "check now" push, e.g. '{"fcmProject":"my-project","delayMs":{"staging":3000,"production":21600000}}'`,
+  release: `zn release [--key <private key PEM>]
+  Builds the app's JS and uploads it as a new bundle. It never publishes: run \`zn publish\` next.
+  --key <file>         the private key (default: ~/.zero-native/keys/<app>-main.pem, or ZN_UPDATES_KEY)`,
+  publish: `zn publish --channel <staging|production> --bundle <n> [--rollout <1-100>] [--priority normal|high|critical] [--reason "<text>"]
+  Points a channel at a bundle. Production asks you to type PRODUCTION #<n>.
+  --channel <name>     the channel
+  --bundle <n>         the bundle's serial
+  --rollout <1-100>    the share of phones that get it (staging default 100; production needs it)
+  --priority <p>       normal (default): runs from the next start. high: may update at the splash. critical: updates now.
+                       See "What the user sees" in docs/guides/ota-updates.md.
+  --reason <text>      a note for the history
+  --key <file>         the private key (as for release)`,
+  rollout: `zn rollout --channel <name> --percent <1-100> [--reason "<text>"]
+  Changes the share of phones that get the channel's bundle. The priority stays.`,
+  stable: `zn stable --bundle <n> [--note "<what you checked>"]
+  Marks a bundle stable (checked on staging).`,
+  unstable: `zn unstable --bundle <n>
+  Takes the stable mark off.`,
+  title: `zn title --bundle <n> [--title "<text>"]
+  The text the update screen shows for this bundle. No --title: none (a silent fix).`,
+  kill: `zn kill --channel <name> [--reason "<text>"]
+  Kill switch: the channel's phones go back to their built-in bundle. Asks you to type KILL <CHANNEL>.`,
+  delete: `zn delete --bundle <n>[,<n>…|<from>-<to>] [--now]
+  Marks bundles for delete: removed for good in 30 days, with their patches and source maps. \`zn keep\` undoes it.
+  If staging serves one, staging goes back to the built-in bundle first. A bundle production serves can't go.
+  --bundle <list>      one serial, a list (3,4,5) or a range (3-7)
+  --now                remove them today, no undo (asks you to type DELETE #3 #4 NOW)`,
+  keep: `zn keep --bundle <n>
+  Takes the delete mark off.`,
+  push: `zn push --channel <name>
+  Sends the "check now" push to the channel's phones.`,
+  dashboard: `zn dashboard [--print]
+  Opens the dashboard in the browser, signed in for 12 h.
+  --print              print the one-time link instead of opening it`,
+  maps: `zn maps
+  Uploads the source maps kept on this computer (each build uploads its own; this sends older ones).`,
+  builtin: `zn builtin [--flavor dev|staging|production] [--into <dir>]
+  The normal JS build for any APK / IPA: builds into the host's assets and gives the built-in bundle a real serial.
+  Play / App Store builds use \`zn store-build\` instead.
+  --flavor <f>         dev (default; offline it keeps serial 0), staging or production (offline: stops)
+  --into <dir>         the host's folder (default: zn-updates.json's "assets"; iOS: ios/bundle)`,
+  "store-build": `zn store-build --os android|ios --channel <name> --version-code <n> --version-name <x.y.z> [--label "<text>"] [--into <dir>]
+  Builds the built-in bundle for a Play / App Store build, takes its serial for good, records the store build and
+  uploads the bundle as the base for patches. Run it first, then build the AAB / IPA.
+  See docs/guides/releasing-your-app.md.
+  --os <os>            android (default) or ios
+  --channel <name>     the channel this store build follows (production for Play / App Store)
+  --version-code <n>   the build's versionCode (Android) or build number (iOS): must match the AAB / IPA
+  --version-name <v>   the build's version name, e.g. 1.7.0
+  --label <text>       its name on the dashboard (default: "<channel> AAB" or "<channel> IPA")
+  --into <dir>         the host's folder (default: zn-updates.json's "assets"; iOS: ios/bundle)`,
+  base: `zn base --serial <n> [--into <dir>]
+  Uploads the base for patches of an older store build. The folder must hold that build's built-in bundle.`,
+  patches: `zn patches --bundle <n>
+  Makes a bundle's patches again and prints them.`,
+  rule: `zn rule --os android|ios --version <v> --critical 0|1|2 [--channel <name>] [--test] [--title "<text>"] [--message "<text>"] [--note "<text>"]
+  A store update rule for one app version: 0 no update, 1 optional, 2 forced (asks you to type FORCE UPDATE <v>).
+  --channel <name>     default: production
+  --test               a test version (no confirmation)`,
+  status: `zn status
+  Each channel's bundle, rollout and priority, and the last 10 bundles with their patches and delete marks.`,
+  "public-key": `zn public-key
+  Prints the public key of this computer's private key.`,
+}
+
+function printHelp(cmd: string | undefined): never {
+  const h = cmd ? HELP[cmd] : undefined
+  if (h) console.log(`${h}\n${COMMON}`)
+  else console.log(`zn-updates commands (zn <command> --help for one):\n  ${Object.keys(HELP).join(", ")}\n${COMMON}`)
+  process.exit(cmd && !h && cmd !== "help" ? 1 : 0)
+}
+
+let parsed: ReturnType<typeof parseOptions>
+try {
+  parsed = parseOptions()
+} catch (e) {
+  // An unknown flag: one line and where to look, not a stack trace.
+  const cmd = process.argv[2]
+  console.error(`✗ ${(e as Error).message}${cmd && HELP[cmd] ? `\n\n${HELP[cmd]}` : ""}`)
+  process.exit(1)
+}
+const { values: a, positionals } = parsed
+if (a.help || positionals[0] === "help") printHelp(positionals[0] === "help" ? positionals[1] : positionals[0])
+
+function parseOptions() {
+  return parseArgs({
   allowPositionals: true,
   options: {
+    help: { type: "boolean", short: "h" },
     "app-dir": { type: "string" },
     key: { type: "string" },
     server: { type: "string" },
@@ -139,7 +246,8 @@ const { values: a, positionals } = parseArgs({
     now: { type: "boolean" },
     print: { type: "boolean" },
   },
-})
+  })
+}
 const command = positionals[0]
 const home = join(homedir(), ".zero-native")
 const keysDir = join(home, "keys")
@@ -654,15 +762,16 @@ async function main() {
       const c = config()
       const st = await call<{
         channels: { name: string; current: { pointer: { target: string; rollout: number; seq: number; priority: Priority }; kind: string; at: string } | null }[]
-        bundles: { serial: number; gitSubject: string; stableAt: string | null; liveOn: string[]; manifest: { zip: { size: number } }; patches: PatchInfo[] }[]
+        bundles: { serial: number; gitSubject: string; stableAt: string | null; liveOn: string[]; deleteAt: string | null; manifest: { zip: { size: number } }; patches: PatchInfo[] }[]
       }>(conn(c.server), "GET", `/admin/apps/${c.app}/state`)
       for (const ch of st.channels) {
         const p = ch.current?.pointer
-        console.log(`${ch.name.padEnd(11)} ${p ? `${p.target === BUILT_IN ? "KILL SWITCH" : p.target} at ${p.rollout} % (seq ${p.seq}, ${ch.current!.kind}${p.priority !== "normal" ? `, ${p.priority} priority` : ""})` : "nothing published"}`)
+        console.log(`${ch.name.padEnd(11)} ${p ? `${p.target === BUILT_IN ? "KILL SWITCH" : p.target} at ${p.rollout} % (seq ${p.seq}, ${ch.current!.kind}, ${p.priority} priority)` : "nothing published"}`)
       }
       const serials = new Set(st.bundles.map((b) => b.serial))
       for (const b of st.bundles.slice(0, 10)) {
-        console.log(`  #${String(b.serial).padEnd(4)} ${b.stableAt ? "stable " : "       "}${b.liveOn.join(",").padEnd(19)} ${b.gitSubject}`)
+        const del = b.deleteAt ? `  [delete on ${b.deleteAt.slice(0, 10)}]` : ""
+        console.log(`  #${String(b.serial).padEnd(4)} ${b.stableAt ? "stable " : "       "}${b.liveOn.join(",").padEnd(19)} ${b.gitSubject}${del}`)
         for (const p of b.patches ?? []) console.log(`        patch ${patchLine(p, b.manifest.zip.size, serials)}`)
       }
       return
@@ -674,7 +783,7 @@ async function main() {
       return
     }
     default:
-      fail(`unknown command "${command ?? ""}". Commands: login, keygen, app, release, publish, stable, unstable, title, rollout, kill, store-build, base, patches, rule, status, public-key`)
+      fail(`unknown command "${command ?? ""}". Commands: ${Object.keys(HELP).join(", ")} (zn <command> --help for one)`)
   }
 }
 

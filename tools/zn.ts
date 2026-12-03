@@ -62,7 +62,9 @@ function help(): never {
                              zn-updates commands (also: zn updates <command>)
   zn ota <command> ...       the older local OTA tool
   zn server [--demo]         a local zn-updates server
-  zn where                   the zero-native folder this zn uses`)
+  zn where                   the zero-native folder this zn uses
+
+  zn <command> --help        one command's flags (also: zn help <command>)`)
   process.exit(cmd && cmd !== "help" && cmd !== "--help" && cmd !== "-h" ? 1 : 0)
 }
 
@@ -101,6 +103,9 @@ switch (cmd) {
     process.exit(0)
   default:
     if (cmd && UPDATES.has(cmd)) run(tool("updates/cli.ts"), [cmd, ...rest])
+    // zn help store-build: that command's help (each command also takes --help / -h)
+    if (cmd === "help" && rest[0] && UPDATES.has(rest[0])) run(tool("updates/cli.ts"), [rest[0], "--help"])
+    if (cmd === "help" && rest[0] && ["new", "dev", "build"].includes(rest[0])) run(tool(`zn-${rest[0]}.ts`), ["--help"])
     if (cmd && cmd !== "help" && cmd !== "--help" && cmd !== "-h") console.error(`zn: unknown command "${cmd}"\n`)
     help()
 }

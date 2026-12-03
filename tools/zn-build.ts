@@ -77,21 +77,43 @@ export function versionProblems(root: string, version: string): string[] {
   return problems
 }
 
+const BUILD_USAGE = `usage: zn build <appDir> --assets <dir> [--name N] [--serial N] [--out DIR] [--map FILE]
+  Builds the app's JS (templates, Hermes bytecode, zn-bundle.json) into the host's assets.
+  --assets <dir>   the host's assets folder (android/app/src/main/assets; iOS: ios/bundle)
+  --name <N>       the bundle's name (default: the app folder's name)
+  --serial <N>     the bundle serial (default 0 = never released; zn builtin / zn store-build set it for you)
+  --out <dir>      write the bundle here instead of --assets
+  --map <file>     where the source map goes (default <appDir>/build/main.js.map; never inside --out)`
+
 export async function znBuild(defaults: { appDir?: string; name?: string; assets?: string } = {}) {
-  const { values: args, positionals } = parseArgs({
-    allowPositionals: true,
-    options: {
-      name: { type: "string" },
-      assets: { type: "string" },
-      serial: { type: "string" },
-      out: { type: "string" },
-      map: { type: "string" },
-    },
-  })
+  let parsed
+  try {
+    parsed = parseArgs({
+      allowPositionals: true,
+      options: {
+        name: { type: "string" },
+        assets: { type: "string" },
+        serial: { type: "string" },
+        out: { type: "string" },
+        map: { type: "string" },
+        help: { type: "boolean", short: "h" },
+      },
+    })
+  } catch (e) {
+    console.error(`zn build: ${(e as Error).message}
+
+${BUILD_USAGE}`)
+    process.exit(1)
+  }
+  const { values: args, positionals } = parsed
+  if (args.help) {
+    console.log(BUILD_USAGE)
+    process.exit(0)
+  }
   const dir = defaults.appDir ?? positionals[0]
   const assetsDir = args.out ?? args.assets ?? defaults.assets
   if (!dir || !assetsDir) {
-    console.error("usage: bun run tools/zn-build.ts <appDir> --assets <dir> [--name N] [--serial N] [--out DIR] [--map FILE]")
+    console.error(BUILD_USAGE)
     process.exit(1)
   }
   const appDir = resolve(dir)
