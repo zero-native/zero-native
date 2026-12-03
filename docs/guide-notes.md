@@ -335,8 +335,8 @@ const pickerOpen = signal(false)
 - Style the sheet's content with `style` (padding, gap); its background is white unless you set `backgroundColor`.
   Don't set `borderRadius` on it (the top corners are rounded for you).
 - **Do** give a sheet in an app with dark mode `backgroundColor: scheme(light, dark)`. **Why:** the sheet is white
-  otherwise, and light text on it can't be read. On Android the whole sheet takes that colour, the handle's row too;
-  on iOS the handle's row keeps the fixed colour until iOS does the same.
+  otherwise, and light text on it can't be read. The whole sheet takes that colour, the handle's row too, on Android
+  and iOS.
 - Close the sheet **before** navigating (`pickerOpen.set(false); nav.push(...)`), as in the sample.
 - **Know:** a sheet whose node goes while it is open (its screen is replaced or popped, a `{cond && <Sheet/>}` turns
   false, the screen shows the error screen) closes with it on both platforms, and sends no `onDismiss`. Since

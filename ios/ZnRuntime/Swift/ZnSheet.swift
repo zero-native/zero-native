@@ -24,6 +24,8 @@ struct ZnSheetHost: View {
 
     var body: some View {
         let visible = s.visibleSlot >= 0 ? inst.slot(s.visibleSlot).value == .bool(true) : s.visible
+        // The whole card's colour, read here so a change (scheme() on a light/dark switch, a signal) redraws it.
+        let background = s.sheetBackground(inst)
         switch ZnImpl.sheet {
         case .swiftUI:
             Color.clear.frame(width: 0, height: 0)
@@ -31,14 +33,25 @@ struct ZnSheetHost: View {
                     if !shown, s.onDismiss != 0 { ctx.send(inst.id, s.onDismiss, .none) }
                 })) {
                     ZnSheetSwiftUIBody(ctx: ctx, t: t, inst: inst, s: s)
-                        .presentationBackground(s.background ?? .white)
+                        .presentationBackground(background ?? .white)
                         .presentationCornerRadius(s.radius > 0 ? s.radius : nil)
                 }
         case .uiKit:
             // `motion={m}`: read here (a miss redraws when JS's element arrives), given to the sheet for m.progress.
-            ZnSheetPresenter(ctx: ctx, t: t, inst: inst, s: s, visible: visible, element: s.motionSlot >= 0 ? s.elementNow(inst) : nil)
+            ZnSheetPresenter(ctx: ctx, t: t, inst: inst, s: s, visible: visible, background: background.map(UIColor.init),
+                             element: s.motionSlot >= 0 ? s.elementNow(inst) : nil)
                 .frame(width: 0, height: 0)
         }
+    }
+}
+
+extension ZnNodeSpec {
+    /// A Sheet's card colour: its backgroundColor slot's value when it has one (scheme(light, dark), a signal), else the
+    /// fixed backgroundColor; nil is white. The whole card, the grabber's row and the room under the content too, not
+    /// only the content (a dark scheme() sheet had a white strip on top; as android/runtime's ZnSheet.kt, a621f35).
+    @MainActor func sheetBackground(_ inst: ZnInstance) -> Color? {
+        guard backgroundSlot >= 0 else { return background }
+        return znColor(inst.slot(backgroundSlot).value) ?? background
     }
 }
 
@@ -126,6 +139,8 @@ struct ZnSheetPresenter: UIViewControllerRepresentable {
     let inst: ZnInstance
     let s: ZnNodeSpec
     let visible: Bool
+    /// The card's colour (ZnNodeSpec.sheetBackground): set again on an open sheet when it changes.
+    var background: UIColor? = nil
     var element: ZnElementMotion? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -134,6 +149,7 @@ struct ZnSheetPresenter: UIViewControllerRepresentable {
     func updateUIViewController(_ host: UIViewController, context: Context) {
         let c = context.coordinator
         c.sheet?.element = element
+        c.sheet?.setBackground(background)
         c.onAttempt = { [ctx, inst, s] in if s.onDismiss != 0 { ctx.send(inst.id, s.onDismiss, .none) } }
         c.onDetent = { [ctx, inst, s] d in if s.onDetentChange != 0 { ctx.send(inst.id, s.onDetentChange, .string(d)) } }
         // The screen's environment, for the sheet's own SwiftUI tree (a new value redraws what reads it).
@@ -143,7 +159,7 @@ struct ZnSheetPresenter: UIViewControllerRepresentable {
         if c.env.env != env { c.env.env = env }
         if visible, c.sheet == nil {
             let layer = ZnSheetLayer(detents: s.detents, dismissible: s.dismissible,
-                                     background: s.background.map(UIColor.init), radius: s.radius)
+                                     background: background, radius: s.radius)
             layer.content = UIHostingController(rootView: ZnSheetContent(ctx: ctx, t: t, inst: inst, s: s, onHeight: { [weak layer] h in
                 layer?.contentHeight(h)
             }, env: c.env))
@@ -221,7 +237,7 @@ final class ZnSheetLayer: UIViewController, UIGestureRecognizerDelegate {
     var onAttempt: () -> Void = {}
     /// Sends onDetentChange: a drag came to rest on another detent.
     var onDetentChange: (String) -> Void = { _ in }
-    private let background: UIColor?
+    private var background: UIColor?
     private let radius: CGFloat
     var atRestOnOpen = false
     private(set) var closed = false
@@ -258,6 +274,13 @@ final class ZnSheetLayer: UIViewController, UIGestureRecognizerDelegate {
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
+
+    /// The card's colour changed while it is open (the backgroundColor slot: scheme() on a light/dark switch, a signal).
+    func setBackground(_ color: UIColor?) {
+        guard color != background else { return }
+        background = color
+        if isViewLoaded { card.backgroundColor = color ?? .white }
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
