@@ -116,7 +116,8 @@ func znFieldAlign(_ textAlign: Int, rtl: Bool) -> NSTextAlignment {
 /// maxFontScale (ZnTextField.kt: effectiveTextStyle). UIKit doesn't scale it again (adjustsFontForContentSizeCategory
 /// stays off).
 @MainActor func znFieldFont(_ s: ZnNodeSpec, _ typeSize: DynamicTypeSize) -> UIFont {
-    znUIFont(s.fontFamily, size: max(s.fontSize, 0) * s.textScale(typeSize), weight: s.fontWeight, italic: s.italic)
+    znFontFeatures(znUIFont(s.fontFamily, size: max(s.fontSize, 0) * s.textScale(typeSize), weight: s.fontWeight,
+                            italic: s.italic), s.fontFeatures)
 }
 
 /// pointerEvents "none" around the field (or a "box-only" parent): the native view takes no taps either (SwiftUI's

@@ -875,7 +875,9 @@ struct ZnBorder: View {
     }
 }
 
-/// borderTopWidth / borderBottomWidth: lines along the edge, drawn behind the children (ZnTemplate.kt drawBehind).
+/// borderTopWidth / borderBottomWidth: lines along the edge, drawn behind the children (ZnTemplate.kt drawBehind), each
+/// in its own colour when borderTopColor / borderBottomColor is written (registry 25, ZnTextExtras.kt znEdgeLines),
+/// else borderColor.
 struct ZnSideBorders: View {
     let s: ZnNodeSpec
     let inst: ZnInstance
@@ -887,12 +889,14 @@ struct ZnSideBorders: View {
                 let on = max(s.borderStyle == Registry.BorderStyle.dotted ? lw : 3 * lw, 1)
                 return [on, on]
             }
+            let top = s.borderTopColor ?? color, bottom = s.borderBottomColor ?? color
             Canvas { g, size in
-                for (lw, y) in [(s.borderTopWidth, s.borderTopWidth / 2), (s.borderBottomWidth, size.height - s.borderBottomWidth / 2)] where lw > 0 {
+                for (lw, y, c) in [(s.borderTopWidth, s.borderTopWidth / 2, top),
+                                   (s.borderBottomWidth, size.height - s.borderBottomWidth / 2, bottom)] where lw > 0 {
                     var line = Path()
                     line.move(to: CGPoint(x: 0, y: y))
                     line.addLine(to: CGPoint(x: size.width, y: y))
-                    g.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: lw, dash: s.borderDashed ? dash(lw) : []))
+                    g.stroke(line, with: .color(c), style: StrokeStyle(lineWidth: lw, dash: s.borderDashed ? dash(lw) : []))
                 }
             }
             .allowsHitTesting(false)

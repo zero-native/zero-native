@@ -428,3 +428,27 @@ func znIsRemoteSrc(_ src: String) -> Bool {
     let l = src.prefix(8).lowercased()
     return l.hasPrefix("https://") || l.hasPrefix("http://")
 }
+
+/// When a <List> sends onEndReached or onStartReached for one edge (android/runtime: ZnList.kt's end rule, bd90a97, and
+/// ZnStartReached.kt). Near the edge it sends once per row count; leaving the edge's band arms it again, also at the
+/// same count, so a chat that keeps a fixed window of rows (a page in, a page out) keeps paging (G0 from the
+/// rn-vs-exact-chat port). The end is armed from the start (a short list sends at once, as RN); the start isn't (a list
+/// opens there), so onStartReached comes only after the list has left the start and come back.
+struct ZnEdgeReached {
+    private var armed: Bool
+    private var sentAt = -1
+
+    init(armed: Bool) { self.armed = armed }
+
+    /// [near]: the edge's band is on screen; [rows]: the list's row count now. True: send the event now.
+    mutating func update(near: Bool, rows: Int) -> Bool {
+        if !near {
+            armed = true
+            sentAt = -1
+            return false
+        }
+        guard armed, rows > 0, sentAt != rows else { return false }
+        sentAt = rows
+        return true
+    }
+}

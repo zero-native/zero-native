@@ -220,5 +220,19 @@ check("old done ones are forgotten", small.isKnown("https://z/0"), false)
 check("new done ones are kept", small.isKnown("https://z/19"), true)
 check("remote src", [znIsRemoteSrc("https://a"), znIsRemoteSrc("HTTP://a"), znIsRemoteSrc("asset:x.png"), znIsRemoteSrc("zn://file/a")], [true, true, false, false])
 
+// onEndReached / onStartReached (ZnEdgeReached; android: bd90a97's end rule, ZnStartReached.kt).
+func edges(_ armed: Bool, _ steps: [(Bool, Int)]) -> [Bool] {
+    var e = ZnEdgeReached(armed: armed)
+    return steps.map { e.update(near: $0.0, rows: $0.1) }
+}
+check("end: a short list sends at once", edges(true, [(true, 3)]), [true])
+check("end: once per row count while near", edges(true, [(true, 20), (true, 20), (true, 40)]), [true, false, true])
+check("end: again after leaving, same count (a fixed window of rows)", edges(true, [(true, 600), (false, 600), (true, 600)]), [true, false, true])
+check("end: no rows, nothing", edges(true, [(true, 0)]), [false])
+check("start: not when the list opens at the start", edges(false, [(true, 600), (true, 600)]), [false, false])
+check("start: after leaving and coming back", edges(false, [(true, 600), (false, 600), (true, 600)]), [false, false, true])
+check("start: again each time, also at the same count", edges(false, [(false, 600), (true, 600), (true, 600), (false, 600), (true, 600)]), [false, true, false, false, true])
+check("start: a new count while near sends again", edges(false, [(false, 600), (true, 600), (true, 650)]), [false, true, true])
+
 print(failures == 0 ? "ios list logic: \(count) checks passed" : "ios list logic: \(failures) of \(count) checks failed")
 exit(failures == 0 ? 0 : 1)

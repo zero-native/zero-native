@@ -248,7 +248,8 @@ func znSendRange(_ ctx: ZnContext, _ inst: ZnInstance, _ s: ZnNodeSpec, _ list: 
     ctx.send(inst.id, s.onRange, .string(range))
 }
 
-/// How close to the end (in rows) a <List> sends onEndReached (Android's END_REACHED_ROWS).
+/// How close to the end (in rows) a <List> sends onEndReached (Android's END_REACHED_ROWS), and to the start
+/// onStartReached (START_REACHED_ROWS).
 let znEndReachedRows = 5
 
 // MARK: - SwiftUI
@@ -258,8 +259,9 @@ final class ZnVisibleRows {
     /// Items on screen, by their ids ("__zn_header", a row key, a grid line key): an index would go stale when rows
     /// are added or removed above an item that stays drawn.
     var shown = Set<String>()
-    /// onEndReached was sent while the list had this many rows.
-    var endSentAt = -1
+    /// When to send onEndReached and onStartReached (ZnEdgeReached).
+    var endReached = ZnEdgeReached(armed: true)
+    var startReached = ZnEdgeReached(armed: false)
     /// The first row key seen (an inverted list follows a new newest row, as Android's FollowNewestRow).
     var firstKey: String?
     /// The image preload (ZnImagePreload.swift), as the UIKit list's: this list's id there, the first row line on
@@ -520,10 +522,13 @@ struct ZnLazyList: View {
         let pinned = Set(sticky)
         let (a, b) = znVisibleRange(items, rows: n, cols: cols, pinned: pinned)
         znSendRange(ctx, inst, s, list, a, b)
-        // Near the end: ask JS for more (onEndReached), once per list length, as Android does.
-        if s.onEndReached != 0, n > 0, b >= n - znEndReachedRows, visible.endSentAt != n {
-            visible.endSentAt = n
+        // Near the end: ask JS for more (onEndReached); near the start (an inverted list's newest rows), onStartReached.
+        // Once per row count, and again after leaving the edge and coming back (ZnEdgeReached), as Android does.
+        if s.onEndReached != 0, visible.endReached.update(near: n > 0 && b >= n - znEndReachedRows, rows: n) {
             ctx.send(inst.id, s.onEndReached, .none)
+        }
+        if s.onStartReached != 0, visible.startReached.update(near: a < znEndReachedRows, rows: n) {
+            ctx.send(inst.id, s.onStartReached, .none)
         }
         // The pictures of the rows past the screen (a pinned row sits on screen wherever its own place is: left out),
         // once the items appearing in this pass have all said so (each appears on its own).
@@ -1213,8 +1218,9 @@ struct ZnCollectionList: UIViewRepresentable {
         let envBox = ZnHostedEnvBox()
         /// The extras' environment: the rows', except reorderRow (an extra is never picked up).
         let extraEnvBox = ZnHostedEnvBox()
-        /// onEndReached was sent while the list had this many rows (once per length, as on Android).
-        var endSentAt = -1
+        /// When to send onEndReached and onStartReached (ZnEdgeReached), as the SwiftUI list's.
+        var endReached = ZnEdgeReached(armed: true)
+        var startReached = ZnEdgeReached(armed: false)
         /// A ref's command waiting to run (the list has no size yet), and one being finished after its animation
         /// (estimated sizes settle as the target's rows are measured).
         var pending: ZnScrollCommand?
@@ -1529,7 +1535,7 @@ struct ZnCollectionList: UIViewRepresentable {
         /// Inside followTo: its own scrolls don't check the follow again.
         private var applying = false
 
-        /// Sends the rows on screen (onRange) and, near the end, onEndReached.
+        /// Sends the rows on screen (onRange) and, near an edge, onEndReached / onStartReached.
         func report(_ cv: UICollectionView) {
             guard let ctx, let inst, let s, let list else { return }
             let visible = cv.indexPathsForVisibleItems.map { (part: ZnListPart(rawValue: $0.section) ?? .rows, item: $0.item) }
@@ -1539,10 +1545,13 @@ struct ZnCollectionList: UIViewRepresentable {
             // between (Android does the same).
             let (a, b) = znVisibleRange(visible, rows: n, cols: shape.cols, pinned: sticky)
             znSendRange(ctx, inst, s, list, a, b)
-            // Near the end: ask JS for more (onEndReached), once per list length, as Android does (5 rows ahead).
-            if s.onEndReached != 0, n > 0, b >= n - znEndReachedRows, endSentAt != n {
-                endSentAt = n
+            // Near the end: ask JS for more (onEndReached, 5 rows ahead); near the start (an inverted list's newest rows),
+            // onStartReached. Once per row count, and again after leaving the edge and coming back (ZnEdgeReached).
+            if s.onEndReached != 0, endReached.update(near: n > 0 && b >= n - znEndReachedRows, rows: n) {
                 ctx.send(inst.id, s.onEndReached, .none)
+            }
+            if s.onStartReached != 0, startReached.update(near: a < znEndReachedRows, rows: n) {
+                ctx.send(inst.id, s.onStartReached, .none)
             }
         }
 

@@ -87,6 +87,8 @@ final class ZnNodeSpec {
     let borderBottomWidth: CGFloat
     let borderTopWidth: CGFloat
     let borderColor: Color
+    /// RN borderTopColor / borderBottomColor (registry 25): the borderTopWidth / borderBottomWidth line's own colour.
+    let borderTopColor: Color?, borderBottomColor: Color?
     /// RN borderStyle (registry 16): Registry.BorderStyle; dashed / dotted for borders and top / bottom lines.
     let borderStyle: Int
     var borderDashed: Bool { borderStyle == Registry.BorderStyle.dashed || borderStyle == Registry.BorderStyle.dotted }
@@ -164,6 +166,10 @@ final class ZnNodeSpec {
     let onSpanPress: Int
     /// RN fontFamily (registry 24): an app font's family or a system name; nil = the system font.
     let fontFamily: String?
+    /// RN fontVariant (registry 25) as OpenType feature tags from the compiler: "tnum", "smcp,tnum".
+    let fontFeatures: [String]
+    /// RN textShadowColor / textShadowOffset / textShadowRadius (registry 25): nil = no shadow (the colour is needed).
+    let textShadow: ZnTextShadow?
     /// The largest text size scale this text follows (allowFontScaling={false} is 1); nil: no cap.
     let maxFontScale: CGFloat?
     /// RN selectable (registry 23), and its slot.
@@ -192,6 +198,8 @@ final class ZnNodeSpec {
     // List
     let onRange: Int
     let onEndReached: Int
+    /// RN onStartReached (registry 25): the first rows are near (an inverted List's newest, at the bottom).
+    let onStartReached: Int
     /// RN stickyHeaderIndices (registry 15): "0,20", or a slot with that text.
     let stickyHeaderIndices: String?
     let stickySlot: Int
@@ -464,6 +472,7 @@ final class ZnNodeSpec {
         borderTopWidth = num(P.borderTopWidth) ?? 0
         borderBottomWidth = num(P.borderBottomWidth) ?? 0
         borderColor = znColor(p[P.borderColor]) ?? .black
+        borderTopColor = znColor(p[P.borderTopColor]); borderBottomColor = znColor(p[P.borderBottomColor])
         borderStyle = en(P.borderStyle)
         let r = radius
         func corner(_ left: Int, _ start: Int) -> CGFloat { num(start) ?? num(left) ?? r }
@@ -512,6 +521,11 @@ final class ZnNodeSpec {
         spansSlot = slotFor(P.spans)
         onSpanPress = eventFor(Registry.Event.onSpanPress)
         fontFamily = p[P.fontFamily]?.string
+        fontFeatures = (p[P.fontFeatures]?.string ?? "").split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        textShadow = znColor(p[P.textShadowColor]).map {
+            ZnTextShadow(color: $0, dx: num(P.textShadowDx) ?? 0, dy: num(P.textShadowDy) ?? 0, radius: num(P.textShadowRadius) ?? 0)
+        }
         maxFontScale = num(P.maxFontScale)
         selectable = p[P.selectable]?.bool ?? false
         selectableSlot = slotFor(P.selectable)
@@ -533,6 +547,7 @@ final class ZnNodeSpec {
 
         onRange = eventFor(Registry.Event.onRange)
         onEndReached = eventFor(Registry.Event.onEndReached)
+        onStartReached = eventFor(Registry.Event.onStartReached)
         stickyHeaderIndices = p[P.stickyHeaderIndices]?.string
         stickySlot = slotFor(P.stickyHeaderIndices)
         horizontal = p[P.horizontal]?.bool ?? false
@@ -886,4 +901,10 @@ final class ZnTemplate {
 
 extension Array {
     var nonEmpty: [Element]? { isEmpty ? nil : self }
+}
+
+/// RN's text shadow (registry 25): offset and blur radius in points, as RN's dp.
+struct ZnTextShadow: Equatable {
+    let color: Color
+    let dx: CGFloat, dy: CGFloat, radius: CGFloat
 }

@@ -61,6 +61,17 @@ private func znItalic(_ f: UIFont, _ italic: Bool) -> UIFont {
     return UIFont(descriptor: d, size: f.pointSize)
 }
 
+/// RN fontVariant (registry 25): [font] with the OpenType features [tags] on ("tnum" equal-width digits, "smcp",
+/// "onum"...), as Android's fontFeatureSettings. A font without a feature draws as before.
+func znFontFeatures(_ font: UIFont, _ tags: [String]) -> UIFont {
+    guard !tags.isEmpty else { return font }
+    let settings: [[UIFontDescriptor.FeatureKey: Any]] = tags.map {
+        [UIFontDescriptor.FeatureKey(rawValue: kCTFontOpenTypeFeatureTag as String): $0,
+         UIFontDescriptor.FeatureKey(rawValue: kCTFontOpenTypeFeatureValue as String): 1]
+    }
+    return UIFont(descriptor: font.fontDescriptor.addingAttributes([.featureSettings: settings]), size: font.pointSize)
+}
+
 /// The SwiftUI font for the same: Font.system for the phone's fonts, the UIKit font for an app file.
 @MainActor func znFont(_ family: String?, size: CGFloat, weight: Int?, italic: Bool) -> Font {
     let table = ZnFontTable.current

@@ -89,6 +89,7 @@ struct ZnTextView: View {
             .lineSpacing(extra)
             .padding(.leading, pads.lead)
             .padding(.trailing, pads.trail)
+            .modifier(ZnTextShadowed(shadow: s.textShadow))
             .modifier(ZnTextSelect(on: selectable && s.onPress == 0 && s.onLongPress == 0))
             .modifier(ZnTextPress(ctx: ctx, s: s, inst: inst, selectable: selectable))
             .accessibilityHidden(merged && s.isMergedText)
@@ -108,7 +109,9 @@ struct ZnTextView: View {
                             k: CGFloat) -> AttributedString {
         func style(_ a: inout AttributedString, family: String?, size: CGFloat, weight: Int?, italic: Bool, line: Int,
                    kern: CGFloat?, color: Color, background: Color?) {
-            a.font = znFont(family, size: size, weight: weight, italic: italic)
+            // fontVariant: the UIKit font with its OpenType features (SwiftUI's Font has no way to name them).
+            a.font = s.fontFeatures.isEmpty ? znFont(family, size: size, weight: weight, italic: italic)
+                : Font(znFontFeatures(znUIFont(family, size: size, weight: weight, italic: italic), s.fontFeatures) as CTFont)
             a.foregroundColor = color
             if let kern { a.kern = kern }
             if let background { a.backgroundColor = background }
@@ -185,6 +188,20 @@ func znLetterSpacingEnds(_ a: inout AttributedString) -> (lead: CGFloat, trail: 
 @MainActor func znTextShown(_ v: ZnValue) -> String {
     if case .string(let raw) = v, raw.hasPrefix(ZnMotionEngine.textPrefix) { return ZnMotionEngine.shared.text(raw) ?? "" }
     return znDisplay(v)
+}
+
+/// RN textShadowColor / textShadowOffset / textShadowRadius (registry 25): a shadow under the letters, its offset and
+/// blur in points (RN's dp), as Android's Compose Shadow. Nothing when no colour is written.
+struct ZnTextShadowed: ViewModifier {
+    let shadow: ZnTextShadow?
+
+    func body(content: Content) -> some View {
+        if let shadow {
+            content.shadow(color: shadow.color, radius: shadow.radius, x: shadow.dx, y: shadow.dy)
+        } else {
+            content
+        }
+    }
 }
 
 /// selectable: iOS's long-press Copy / Share menu. A branch, not a value: the two TextSelectability types differ.

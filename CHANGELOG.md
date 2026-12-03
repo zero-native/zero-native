@@ -10,7 +10,6 @@ the Android libraries (`io.github.zero-native:*`) and the Swift packages.
   `borderTopColor` and `borderBottomColor`; on `<Text>`, `textShadowColor`, `textShadowOffset`, `textShadowRadius` and
   `fontVariant` (`"tabular-nums"` and others); `onStartReached` on `<List>`, to page newer rows back into a chat that
   keeps a window of rows. A bundle that uses them needs an app built with 0.1.1; an older app keeps its own bundle.
-  Android done; iOS to follow before the release.
 
 ### Changed
 - **A new app follows the phone's light or dark setting**, as a new React Native app does (A107). `zn new` makes the
@@ -38,8 +37,8 @@ the Android libraries (`io.github.zero-native:*`) and the Swift packages.
   (`ReferenceError: Property 'StyleSheet' doesn't exist`), the form the styling guide shows (G1).
 - **A style value imported from a `.tsx` file now fails the build with a clear message**: it names the import and
   says to move it to a `.ts` file, which the compiler reads at build time (G2).
-- **Android: `onEndReached` fires again after the user leaves the end of a `<List>` and comes back, also when the
-  row count is the same** (G0). A chat that keeps a fixed window of rows (a page in, a page out) got stuck at the top.
+- **`onEndReached` fires again after the user leaves the end of a `<List>` and comes back, also when the row count
+  is the same** (G0), on Android and iOS. A chat that keeps a fixed window of rows (a page in, a page out) got stuck at the top.
 - **Android: `keyboardDismissMode="interactive"` does no keyboard work on a drag when no field has focus** (G6).
   Before, every drag asked the keyboard to show and hide.
 - **A gesture's `onSettle` comes only when its spring got to the anchor** (A136, as React Native Animated's
