@@ -221,7 +221,9 @@ try {
   const verdaccio = start(["bunx", VERDACCIO, "--config", join(vd, "config.yaml"), "--listen", `127.0.0.1:${port}`], vd, process.env, "verdaccio")
   for (let i = 0; ; i++) {
     if (await fetch(`${registry}-/ping`).then((r) => r.ok, () => false)) break
-    if (i > 240) throw new Error("Verdaccio didn't start")
+    // Up to 5 minutes: bunx first downloads Verdaccio's ~600 packages into this run's own empty cache (60 s ran out
+    // on a slower connection, 2026-12-03).
+    if (i > 1200) throw new Error("Verdaccio didn't start in 5 minutes")
     await Bun.sleep(250)
   }
   // A user of this Verdaccio only, for npm publish.
