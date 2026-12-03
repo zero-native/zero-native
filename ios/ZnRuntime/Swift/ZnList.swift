@@ -1036,6 +1036,12 @@ struct ZnCollectionList: UIViewRepresentable {
         }, configuration: cfg)
         let cv = ZnListCollectionView(frame: .zero, collectionViewLayout: layout)
         cv.backgroundColor = .clear
+        // No cell prefetching: a prefetched cell whose item moved before it was shown (a row added above it, as each new
+        // message in a chat does) stayed in the collection view, hidden, with its SwiftUI content, and was never reused.
+        // The rn-vs-exact-chat port made a new cell per message and kept them all: ~0.4 MB a message, CPU rising with
+        // it, and once a list of blank rows (2026-12-03). JS mounts rows ahead itself (onRange) and images are loaded
+        // ahead (ZnImagePreload), so the cells have what they need when UIKit asks for them.
+        cv.isPrefetchingEnabled = false
         cv.register(UICollectionViewCell.self, forCellWithReuseIdentifier: "row")
         cv.register(UICollectionViewCell.self, forCellWithReuseIdentifier: "line")
         cv.register(UICollectionViewCell.self, forCellWithReuseIdentifier: "extra")

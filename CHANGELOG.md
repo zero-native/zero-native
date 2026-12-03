@@ -22,6 +22,10 @@ the Android libraries (`io.github.zero-native:*`) and the Swift packages.
 - **A `<List>` row that isn't drawn yet is blank during a fast scroll.** A row component that returns another
   component (`TextRow` returning `<Line>`) had no row type, so the list drew the file's first template (often a whole
   screen) in its place until the row was built; on iOS it also kept those, so memory grew with every new row.
+- **iOS: a `<List>` whose rows change no longer grows in memory.** UIKit's cell prefetching left a hidden cell behind
+  each time a row was added above one it had prepared (each new message in a chat), with its content, and never reused
+  it: about 0.4 MB a message and rising CPU in the chat port, and once a list of blank rows. Prefetching is off; JS
+  mounts rows ahead itself and images are loaded ahead. The chat port at rest: 60 → 64 MB over two minutes.
 - **An absolute child of a padded `<Stack>` is placed from the padding box (inside the border), as in React Native.**
   `end: -6` in a bubble with `paddingHorizontal: 11` now sits 6 dp past the bubble's edge; before, the insets counted
   from inside the padding, so it landed 5 dp inside. A Stack with no padding doesn't change.
