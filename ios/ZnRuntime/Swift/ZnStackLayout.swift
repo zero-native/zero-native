@@ -2,8 +2,10 @@
 // - the Stack's size comes from its normal children (or its set size / its parent's fill); absolute children take no
 //   room, so a tall header shape never makes the Stack taller;
 // - a normal child is placed by the Stack's alignItems (horizontal) and justifyContent (vertical);
-// - an absolute child is placed at its insets; both sides of a pair (start + end, top + bottom) stretch it between
-//   them (StyleSheet.absoluteFill); with neither side it is placed like a normal child. Its own size: a set size is
+// - an absolute child is placed at its insets, measured from the Stack's padding box (inside its border, outside its
+//   padding), as in RN; both sides of a pair (start + end, top + bottom) stretch it between them
+//   (StyleSheet.absoluteFill); with neither side on an axis it is placed there like a normal child (in the content box).
+//   Until 2026-12-03 the insets were measured from inside the padding (G3 from the rn-vs-exact-chat port). Its own size: a set size is
 //   kept even when bigger than the Stack, no width is at most the Stack's width, no height is its content's height.
 //   It draws outside the Stack when bigger (no clipping unless the Stack clips).
 import SwiftUI
@@ -32,6 +34,9 @@ struct ZnStackLayout: Layout {
     /// minWidth / minHeight less padding and border (ZnFlexLayout.minWidth).
     var minWidth: CGFloat = 0
     var minHeight: CGFloat = 0
+    /// The Stack's padding: the layout's bounds are its content box, and an absolute child's insets are measured from
+    /// the padding box around it (RN).
+    var padding = EdgeInsets()
 
     private static func bounded(_ v: CGFloat?) -> CGFloat? {
         guard let v, v.isFinite else { return nil }
@@ -70,16 +75,20 @@ struct ZnStackLayout: Layout {
             }
             let fillW = a.start != nil && a.end != nil
             let fillH = a.top != nil && a.bottom != nil
-            let fullW = max(0, w - (a.start ?? 0) - (a.end ?? 0))
-            let fullH = max(0, h - (a.top ?? 0) - (a.bottom ?? 0))
+            // Per axis: with an inset, the padding box (origin pad before the content box); without, the content box.
+            let insetX = a.start != nil || a.end != nil, insetY = a.top != nil || a.bottom != nil
+            let (ox, pw) = insetX ? (-padding.leading, w + padding.leading + padding.trailing) : (0, w)
+            let (oy, ph) = insetY ? (-padding.top, h + padding.top + padding.bottom) : (0, h)
+            let fullW = max(0, pw - (a.start ?? 0) - (a.end ?? 0))
+            let fullH = max(0, ph - (a.top ?? 0) - (a.bottom ?? 0))
             let offer = ProposedViewSize(
-                width: fillW ? fullW : a.fixedWidth ? nil : w,
-                height: fillH ? fullH : a.percentHeight ? h : nil)
+                width: fillW ? fullW : a.fixedWidth ? nil : pw,
+                height: fillH ? fullH : a.percentHeight ? ph : nil)
             var s = sv.sizeThatFits(znPercentOffer(sv, offer))
             if fillW { s.width = fullW }
             if fillH { s.height = fullH }
-            let x = a.start ?? a.end.map { w - s.width - $0 } ?? bx * (w - s.width)
-            let y = a.top ?? a.bottom.map { h - s.height - $0 } ?? by * (h - s.height)
+            let x = ox + (a.start ?? a.end.map { pw - s.width - $0 } ?? bx * (pw - s.width))
+            let y = oy + (a.top ?? a.bottom.map { ph - s.height - $0 } ?? by * (ph - s.height))
             sv.znPlace(at: CGPoint(x: bounds.minX + x, y: bounds.minY + y), in: bounds,
                        proposal: ProposedViewSize(width: s.width, height: s.height))
         }

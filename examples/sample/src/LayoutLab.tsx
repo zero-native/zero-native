@@ -140,6 +140,11 @@ const EXPECT: Record<string, Frame> = {
   //   (-10 and 10), and with flex-end over the top (-20 and 0), as Android's arrangements (iOS clamped them to 0 and 20).
   c52a: [0, 0, 200, 60], c52b: [0, 50, 20, 10],
   c52c: [0, -10, 150, 20], c52d: [0, 10, 150, 20], c52e: [0, -20, 150, 20], c52f: [0, 0, 150, 20],
+  // 53. An absolute child of a padded Stack (padding 10, border 2) is placed from the padding box, inside the border,
+  // as in RN: top / start 0 at the border's inner edge, a chat bubble's tail at end -6 past it, a start + end bar as
+  // wide as the padding box. With no inset on an axis it stays where a normal child would be (the content box), as
+  // Yoga's static position. Both platforms measured from inside the padding until 2026-12-03 (G3).
+  c53a: [2, 2, 20, 20], c53b: [194, 82, 10, 16], c53c: [2, 88, 196, 10], c53d: [12, 2, 20, 10], c53e: [12, 12, 20, 20],
 }
 
 // 51. Content bigger than its box with justifyContent center / flex-end (checked apart from EXPECT: the frames differ by
@@ -659,6 +664,15 @@ export function LayoutLabScreen() {
               <Box testID="c52f" onLayout={L("c52f")} style={{ width: 150, height: 20, backgroundColor: B }} />
             </Row>
           </Column>
+        </Case>
+        <Case title="53. Absolute children of a padded Stack: from the padding box">
+          <Stack style={{ width: 200, height: 100, padding: 10, borderWidth: 2, borderColor: "#94A3B8", backgroundColor: BG }}>
+            <Box testID="c53e" onLayout={L("c53e")} style={{ width: 20, height: 20, backgroundColor: A }} />
+            <Box testID="c53a" onLayout={L("c53a")} style={{ position: "absolute", top: 0, start: 0, width: 20, height: 20, backgroundColor: B }} />
+            <Box testID="c53b" onLayout={L("c53b")} style={{ position: "absolute", end: -6, bottom: 0, width: 10, height: 16, backgroundColor: "#F59E0B" }} />
+            <Box testID="c53c" onLayout={L("c53c")} style={{ position: "absolute", start: 0, end: 0, bottom: 0, height: 10, backgroundColor: "#10B98166" }} />
+            <Box testID="c53d" onLayout={L("c53d")} style={{ position: "absolute", top: 0, width: 20, height: 10, backgroundColor: "#EF4444" }} />
+          </Stack>
         </Case>
       </Column>
     </Scroll>

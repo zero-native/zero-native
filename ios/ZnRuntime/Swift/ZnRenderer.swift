@@ -265,7 +265,8 @@ struct ZnNodeView: View {
         let (minW, minH) = innerMin(s)
         return ZnStackLayout(alignItems: s.alignItems, justify: s.justify,
                              fillWidth: outer.fillWidth || s.hasWidth || ratio,
-                             fillHeight: outer.fillHeight || s.hasHeight || ratio, minWidth: minW, minHeight: minH) {
+                             fillHeight: outer.fillHeight || s.hasHeight || ratio, minWidth: minW, minHeight: minH,
+                             padding: s.paddingInsets(inst)) {
             ForEach(znShownRefs(ctx, t, inst, s.children)) { ref in
                 let child = ref.t.nodes[ref.node]
                 // An inset from a slot counts as set (its value may come later), as on Android.
