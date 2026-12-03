@@ -30,6 +30,9 @@ measurement methods and every number measured so far.
 ## 2. Measurement rules
 - **Only release builds** (R8 on, debuggable off). Compose debug builds are several times slower; a debug number is
   never compared with anything. Check with `adb shell dumpsys package <pkg>`: `DEBUGGABLE` must not be in the flags.
+  This also holds for the `template <asset> timing` log line: in a debug build the code runs without its compiled
+  startup profile, so its "read" and "prepare" times can reach half a second on a mid-range phone, even for a small
+  file. Its "bundle choice" part is the time spent choosing the bundle to run (or waiting for another thread to).
 - Write down the build type, device, Android version, and **where the clock starts and stops** for every number.
 - Leave out the first run after an install (it includes one-time compilation); report the median of the rest.
 - Check developer settings first: "Don't keep activities" (`adb shell settings get global always_finish_activities`)

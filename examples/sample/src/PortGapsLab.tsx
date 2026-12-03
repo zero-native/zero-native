@@ -7,9 +7,13 @@
 //   G5  onStartReached on an inverted List: scroll up (older), then back down: "port start reached" in logcat, once.
 //   G6  keyboardDismissMode "interactive": with no field focused, a drag doesn't ask the keyboard to show or hide
 //       (no ImeTracker lines in logcat); with the field focused, a drag down pushes the keyboard away.
+//   G3  (not fixed yet) a tail at end: -6 in a padded bubble lands inside it (pg-tail-padded); without the padding it
+//       sticks out (pg-tail-plain). Nothing is clipped.
+//   safeArea "none", as in the port: the header and composer pad themselves with insets(), so the composer's colour
+//   runs under the navigation bar (also with 3 buttons).
 //   adb shell am start -a android.intent.action.VIEW -d 'zn://sample/dev/port-gaps' dev.zeronative.sample
 import { Column, List, Pressable, Row, Stack, StyleSheet, Text, TextField } from "@zeronative/ui"
-import { nav, signal } from "@zeronative/core"
+import { insets, nav, signal } from "@zeronative/core"
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#F5F6F8" },
@@ -32,7 +36,7 @@ export function PortGapsLabScreen() {
   let starts = 0
   return (
     <Column style={s.screen}>
-      <Row testID="pg-header" style={s.header}>
+      <Row testID="pg-header" style={[s.header, { paddingTop: insets().top + 10 }]}>
         <Pressable onPress={() => nav.back()} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
           <Text style={s.title}>←</Text>
         </Pressable>
@@ -51,6 +55,15 @@ export function PortGapsLabScreen() {
           <Text testID="pg-prop-0" style={s.prop}>00000</Text>
         </Column>
       </Row>
+      <Row style={{ gap: 40, paddingHorizontal: 24, paddingTop: 10 }}>
+        {/* A tail outside a rounded bubble (end: -6), with the bubble's padding and without it. */}
+        <Stack testID="pg-tail-padded" style={{ width: 100, height: 40, borderRadius: 18, paddingHorizontal: 11, backgroundColor: "#DCF8C6" }}>
+          <Stack style={{ position: "absolute", bottom: 0, end: -6, width: 10, height: 16, backgroundColor: "#DC2626" }} />
+        </Stack>
+        <Stack testID="pg-tail-plain" style={{ width: 100, height: 40, borderRadius: 18, backgroundColor: "#DCF8C6" }}>
+          <Stack style={{ position: "absolute", bottom: 0, end: -6, width: 10, height: 16, backgroundColor: "#DC2626" }} />
+        </Stack>
+      </Row>
       <List
         testID="pg-list"
         inverted
@@ -62,7 +75,7 @@ export function PortGapsLabScreen() {
         onEndReached={() => say("end reached")}
         style={{ flex: 1, marginTop: 8 }}
       />
-      <Row style={s.composer}>
+      <Row testID="pg-composer" style={[s.composer, { paddingBottom: Math.max(insets().bottom, 8) }]}>
         <TextField
           testID="pg-field"
           value={text()}

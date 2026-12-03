@@ -249,7 +249,7 @@ export const routes = defineRoutes({
   composerLab: { path: "/dev/composer", screen: ComposerLabScreen, deepLink: true },
   // The rn-vs-exact-chat port's gaps (G1, G4, G5, G6, G7): StyleSheet at module level, per-side border colours, text
   // shadow, tabular numbers, onStartReached, interactive keyboard dismiss (PortGapsLab.tsx). Last, as above.
-  portGapsLab: { path: "/dev/port-gaps", screen: PortGapsLabScreen, deepLink: true },
+  portGapsLab: { path: "/dev/port-gaps", screen: PortGapsLabScreen, deepLink: true, safeArea: "none", keyboard: "resize" },
 })
 
 // Typed navigation: nav.push("amount", { merchantId }) is checked against these routes.

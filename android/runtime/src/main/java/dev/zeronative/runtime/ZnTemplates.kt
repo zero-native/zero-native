@@ -48,6 +48,8 @@ object ZnTemplates {
             // bundle's templates were already read (and their ids checked) while choosing it.
             // The same steps as [load], timed one by one (R53, 2026-11-07: where a big app's start time goes).
             val r = ZnBundles.running
+            // Choosing the bundle (or waiting while another thread chooses it) is timed on its own, not as the read.
+            val tc = System.nanoTime()
             val preRead = ZnBundles.takeTemplateFile(asset)
             val f = preRead ?: TemplateReader.read(checkNotNull(ZnBundles.map(asset, r)) { "bundle $r has no $asset" })
             val t1 = System.nanoTime()
@@ -61,9 +63,9 @@ object ZnTemplates {
             Log.i(TAG, "template $asset: ${bundle.templates.size} template(s), ${bundle.routes.all.size} route(s) " +
                 "read and prepared in %.2f ms".format(ms))
             Log.i(TAG, ("template $asset timing: started %d ms after process start (waited %d ms for zn-io); " +
-                "read %.2f ms (%s), prepare %.2f ms (%d nodes), manifest %.2f ms").format(
-                    startedAt, queued,
-                    (t1 - t0) / 1e6, if (preRead != null) "already read while choosing the bundle" else "from the file",
+                "bundle choice %.2f ms, read %.2f ms (%s), prepare %.2f ms (%d nodes), manifest %.2f ms").format(
+                    startedAt, queued, (tc - t0) / 1e6,
+                    (t1 - tc) / 1e6, if (preRead != null) "already read while choosing the bundle" else "from the file",
                     (t2 - t1) / 1e6, f.templates.sumOf { it.component.size }, (t3 - t2) / 1e6))
             main.post {
                 state.value = bundle

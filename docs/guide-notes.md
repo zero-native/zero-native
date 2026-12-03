@@ -3121,6 +3121,11 @@ From the rn-vs-exact-chat port (an RN chat app rebuilt on zn).
 - **Do** use `onStartReached` on a `<List>` that keeps only a window of rows (a long chat), to page newer rows back in
   when the user scrolls back towards the start. It isn't sent when the list opens.
 - **Know:** an absolute child of a padded `<Stack>` is placed from inside the padding, not from the border as in RN
-  (G3, unchanged for now). Put the padding on an inner element instead.
+  (G3, unchanged for now). Put the padding on an inner element instead. A chat bubble's tail at `end: -6` in a bubble
+  with `paddingHorizontal: 11` lands 5 dp inside the bubble, in the bubble's colour, so it looks cut off; nothing is
+  clipped (PortGapsLab shows both bubbles).
+- **Know:** with `safeArea: "none"`, the screen draws under the navigation bar on Android, with 3 buttons too: a
+  composer padded with `insets().bottom` shows its own colour behind the buttons, where an RN app that isn't
+  edge-to-edge shows the system's grey bar. For a bar colour of your own, use `<NavigationBar backgroundColor>`.
 - **Know:** Android leaves plain trailing spaces out of a text's width: use no-break spaces (`\u00A0`) to keep room at
   the end of a bubble's text.
