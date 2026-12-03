@@ -32,6 +32,34 @@ bun run tools/run-core-tests-apple.ts --sim
 bun run tools/ios-sample.ts
 ```
 
+### The sample app
+`examples/sample` is the framework's test bench (every component, lab screens for each feature). You need Android
+Studio for Android, and a Mac with Xcode 26 and CMake (`brew install cmake`) for iOS.
+
+- **Android**, from `android/`: `./gradlew :sample:installDebug`. While you work on screens, `bun run dev` sends saved
+  changes to the debug build on the phone in under a second. Release builds (`:sample:installRelease`) are for
+  measuring.
+- **iOS simulator:** open one (`open -a Simulator`), then `bun run tools/ios-sample.ts` builds the sample, installs it
+  and starts it with its console attached (about a minute the first time). `--link zn://sample/dev/rn-props` starts on
+  a screen by its link; the other options (another simulator, slow animations, touch logging) are at the top of
+  `tools/ios-sample.ts`. Lottie and Firebase are optional: `bun run tools/fetch-lottie-apple.ts`,
+  `bun run tools/fetch-firebase-apple.ts`, and your own `ios/Sample/GoogleService-Info.plist` (never committed);
+  without them those plugins answer "unavailable". More in [milestones-ios.md](../milestones-ios.md).
+- **Your own iPhone:** sign with your Apple team (`-DZN_TEAM`) and use release Hermes:
+
+  ```bash
+  bun run tools/fetch-hermes-apple.ts release
+  cmake -G Xcode -S ios -B ios/build/device -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos -DZN_TEAM=<your team id> -DZN_HERMES_DIR=$PWD/ios/third_party/hermes/release/destroot
+  xcodebuild -project ios/build/device/zn_ios.xcodeproj -target ZnSample -sdk iphoneos -configuration Release -allowProvisioningUpdates build
+  xcrun devicectl device install app --device <device id> ios/build/device/Release-iphoneos/ZnSample.app
+  ```
+
+  The console prints `app: first frame … ms after the process started` and `nav: first screens up …` on each launch.
+- **An app on this checkout** (to try unreleased changes): `bun run tools/zn.ts new ../my-app`
+  ([getting started §6](getting-started.md#6-building-on-a-zero-native-checkout)).
+
+The four v0 experiments that started the project are in [experiments/](../../experiments/).
+
 ### Code generators
 - `bun run gen:registry` — validates `packages/template/src/registry.ts` against `registry.lock.json` and regenerates Kotlin/Swift registry files.
 - `bun run gen:tag-props` — regenerates `compiler/src/tag-props.ts` from `packages/ui/src/index.ts`.

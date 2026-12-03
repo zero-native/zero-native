@@ -14,6 +14,7 @@ Welcome! Whether you're building your first `zero-native` app, migrating from Re
 - **[Data & Networking](guides/data-and-networking.md)** — `fetch`, `WebSocket`, synchronous `storage` (MMKV), `SecureStore`, and crash-safe `FlowStore`.
 - **[Motion & Gestures](guides/motion-and-gestures.md)** — State-driven animations, `enter`/`exit` transitions, UI-thread motion values, `derive()`, gestures, and shared elements.
 - **[Plugins](guides/plugins.md)** — Using the 20 official plugins and building your own native modules, views, or screens.
+- **[Numbers We Measured](benchmarks.md)** — Size, start time, memory and scrolling against React Native (the same app, side by side), and on iOS.
 - **[Releasing Your App](guides/releasing-your-app.md)** — Google Play and App Store builds with OTA updates: the order of the steps, crash symbols, the baseline profile, native fixes on older store builds.
 - **[OTA Updates & `zn-updates` Server](guides/ota-updates.md)** — Contract-based bundles, ECDSA signing, rollouts, rollback, CLI workflow, and self-hosting the update server.
 - **[Coming from React Native](guides/coming-from-react-native.md)** — The four mental shifts, side-by-side cheat sheet, and common porting gotchas.

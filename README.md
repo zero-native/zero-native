@@ -1,162 +1,92 @@
-# zero-native (`zn`)
+# zero-native
 
-A mobile framework built in 2026 from first principles. You write screens in TypeScript and TSX. They are drawn by
-native **Jetpack Compose** on Android and **SwiftUI / UIKit** on iOS. Logic runs on **Hermes**, without React or React
-Native at runtime. **Over-the-air updates** are part of the design, not an add-on.
+<p align="center">
+  <a href="docs/guides/getting-started.md"><b>Get started</b></a> ·
+  <a href="docs/README.md"><b>Docs</b></a> ·
+  <a href="docs/guides/coming-from-react-native.md"><b>Coming from React Native</b></a> ·
+  <a href="docs/benchmarks.md"><b>Numbers</b></a> ·
+  <a href="docs/guides/contributing.md"><b>Contributing</b></a>
+</p>
 
-It was built for, and is proven in, the ZeroBill app: a payments and cashback app used mostly on low-end Android
-phones in India. Why it exists is in [story.md](story.md).
+**zero-native** builds native Android and iOS apps from TypeScript and TSX, with no React and no bridge at runtime.
 
-## What you get
+- 📐 **The OS does the layout.** Your screens are drawn by Jetpack Compose on Android and SwiftUI / UIKit on iOS. No
+  Yoga, no web view, no layout engine of our own.
+- 🪶 **Small apps.** About half the size of the same app in React Native: 16.9 MB against 34.7 MB for a chat app, and
+  a 4.9 MB App Store download for the sample.
+- ⚡ **Fast starts.** Each screen is compiled to a native template that is drawn before JS has started; logic runs as
+  Hermes bytecode. Messages on screen in 457 ms against React Native's 656 ms, on a mid-range Android phone.
+- 🔄 **Over-the-air updates built in.** Signed bundles, patches of a few KB, staged rollouts, rollback and a kill switch,
+  with a self-hosted update server and dashboard.
 
-- **TSX that compiles to native screens.** The compiler turns each screen into a binary template (drawn before JS
-  starts) and Hermes bytecode. Signals update only the text or prop that changed. No virtual DOM, no diffing. See
-  [docs/guides/core-concepts.md](docs/guides/core-concepts.md).
-- **React Native names where they make sense.** `View`, `Text`, `Pressable`, `FlatList`, `style`, `onPress`, `Modal`,
-  `StatusBar`, `Linking`, `fetch`. What is the same, renamed, different or missing is in
-  [docs/guides/coming-from-react-native.md](docs/guides/coming-from-react-native.md) (and
-  [docs/guides/coming-from-flutter.md](docs/guides/coming-from-flutter.md) if you come from Flutter). Unsupported style
-  keys fail the build instead of being silently ignored.
-- **OTA updates you can trust.** A bundle says what native code it needs (registry version, Hermes bytecode format,
-  host API, native modules and their versions, per OS), and a phone only takes a bundle it can run. Bundles and
-  channel pointers are signed (ECDSA P-256, with a backup key). Rollback, kill switch, staged rollout, bsdiff patches,
-  a launch gate for critical updates, and updates started by a silent push. See
-  [docs/guides/ota-updates.md](docs/guides/ota-updates.md).
-- **A self-hosted update server.** `zn-updates`: Bun, Postgres, file or Google Cloud Storage, and a web dashboard.
-  Pointers are signed in your browser, so the server never holds the private key.
-- **Flows that survive the app being killed.** A multi-step flow, such as a payment that leaves for a UPI app, is
-  saved and resumes where it was, without running an unsafe step twice. See
-  [docs/guides/data-and-networking.md](docs/guides/data-and-networking.md).
-- **Plugins** with native modules, native views and native screens: scanner, document scanner, location, media,
-  WebView, PDF, image viewer, Lottie, Markdown, notifications, device info, app updates, and Firebase (Crashlytics,
-  Analytics, messaging, Remote Config, Performance). See [docs/guides/plugins.md](docs/guides/plugins.md).
-- **Motion and gestures** that run on the UI thread: motion values, gestures, layout animation and shared elements,
-  on Android and iOS. See [docs/guides/motion-and-gestures.md](docs/guides/motion-and-gestures.md).
+## Example
 
-## Status (2026-11-20)
+```tsx
+import { signal } from "@zeronative/core"
+import { Pressable, Text, View } from "@zeronative/ui"
 
-- **Android:** in production. The ZeroBill app has run on zero-native on Google Play since 2026-11-10.
-- **iOS:** in production. The ZeroBill iOS app is live on the App Store (matching Android for everything ZeroBill uses,
-  including full-bundle OTA updates and push). See
-  [docs/guides/platform-differences.md](docs/guides/platform-differences.md) for what is still Android-only.
-- **Pre-1.0.** APIs can still change. Packages are not on npm, Maven Central or SwiftPM yet: you build from this
-  repository. [docs/production-readiness.md](docs/production-readiness.md) lists what is left.
+export function HomeScreen() {
+  // Runs once. When count changes, only the text that reads it is drawn again: no virtual DOM, no diffing.
+  const count = signal(0)
 
-## Numbers we measured
+  return (
+    <View style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12 }}>
+      <Text style={{ fontSize: 28, fontWeight: 700 }}>{count()} taps</Text>
+      <Pressable onPress={() => count.set(count() + 1)} style={{ padding: 14, borderRadius: 12, backgroundColor: "#2563EB" }}>
+        <Text style={{ color: "#FFFFFF", fontWeight: 600 }}>Tap me</Text>
+      </Pressable>
+    </View>
+  )
+}
+```
 
-On a Lava Blaze 2 5G (Android 14, MediaTek Dimensity 6020, 4 GB) unless noted. The two apps were not measured side by
-side in one script, so read the notes.
-
-| What | React Native | zero-native | Notes |
-|---|---|---|---|
-| Play download | 14.88 MB | 6.42 MB | zn: the v0 shell (Compose, Hermes, ML Kit, Firebase, no screens). RN with its packaging fixed is about 13.0 MB |
-| Cold start of the full app | 1,147 ms | 501-510 ms | `am start` TotalTime, release builds, measured on different days; zn's first frame is at about 345 ms |
-| JS in the app | 4.38 MB bundle | 1.63 MB bytecode + 0.19 MB templates | the same app |
-| Native libraries | 27, 25.8 MB raw | 9-15, 10-12 MB raw | arm64 part of the APK |
-| OTA update size | ~5 MB full, ~100 KB patch | ~824 KB full, 3-93 KB patch | Android; zn patches measured on six real app changes |
-| Tap to screen update | not measured | p50 0.97 ms, p95 2.08 ms | v0 renderer experiment, release |
-
-On a slow Android 9 phone (Infinix Hot 8), the 500-row transaction list scrolls smoothly from the first fling when the
-app comes from Google Play (the runtime ships a baseline profile).
-
-**iOS (2026-11-19), the sample app on an iPhone 11 (iOS, Release, arm64, release Hermes):**
-
-| What | zero-native | Notes |
-|---|---|---|
-| App Store size | 4.9 MB download, 13.4 MB installed | Xcode's App Thinning Size Report, with Firebase linked |
-| Without Firebase or Lottie | 7.2 MB installed, 2.8 MB zipped | every binary stripped by hand: app 2.8 MB, Hermes 2.9 MB, JS bytecode 1.3 MB. Xcode leaves 1.3 MB of symbols in Hermes |
-| Cold start, first frame | 176 ms (Firebase off), 156 ms (on) | median of 15 cold launches (off, 2026-11-29; 148 ms on 2026-11-19) or 10 (on, 2026-11-19), timed from the kernel's process start |
-| Cold start, first screens up | 197 ms (off), 178 ms (on) | the screens the JS put up (off: 165 ms on 2026-11-19); the OTA check fails fast because the sample's server is localhost |
-
-The first launch after an install takes about 200-600 ms more (iOS sets the app up once); it is left out of the
-medians. The sample is small, so a full app starts later.
+`View`, `Text`, `Pressable`, `FlatList`, `style` and `onPress` mean what they mean in React Native. A style key that
+isn't supported fails the build, with the file and line.
 
 ## Quick start
 
-You need [Bun](https://bun.sh). For Android: Android Studio (its JDK and the Android SDK). For iOS: a Mac with Xcode 26
-and CMake (`brew install cmake`).
-
-```bash
+```sh
+bunx @zeronative/cli new my-app
+cd my-app
 bun install
+bun run android      # or, on a Mac: bun run ios
 ```
 
-```bash
-bun run sample:js
-```
+Then `bun run dev` sends each saved change to the app on the phone in under a second. You need
+[Bun](https://bun.sh) 1.3+, Android Studio for Android, and a Mac with Xcode 26 for iOS. The
+[getting started guide](docs/guides/getting-started.md) covers the full setup.
 
-```bash
-bun run test
-```
+Coming from React Native? Read [what is the same, renamed or different](docs/guides/coming-from-react-native.md)
+([from Flutter](docs/guides/coming-from-flutter.md)).
 
-`sample:js` builds the sample app's JS (on a fresh clone it also creates `test-kit/offers-data.json` from the example,
-which the type check needs). `bun run test` runs the tests and the type check, as CI does.
-
-To start an app: `bunx @zeronative/cli new my-app`, then follow
-[docs/guides/getting-started.md](docs/guides/getting-started.md). To make one that builds against this checkout
-instead: `bun run tools/zn.ts new ../my-app`
-([getting started §6](docs/guides/getting-started.md#6-building-on-a-zero-native-checkout)).
-
-### Android
-
-From `android/`:
-
-```bash
-./gradlew :sample:installDebug
-```
-
-While you work on screens, `bun run dev` sends saved changes to the debug build on the phone in under a second.
-Release builds (`:sample:installRelease`) are for measuring.
-
-### iOS (simulator)
-
-Once, download Hermes for Apple platforms (pinned by version and checksum):
-
-```bash
-bun run tools/fetch-hermes-apple.ts
-```
-
-Start a simulator:
-
-```bash
-open -a Simulator
-```
-
-Then build the sample, install it on the booted simulator and start it with its console attached:
-
-```bash
-bun run tools/ios-sample.ts
-```
-
-The first build takes about a minute. `--link zn://sample/dev/rn-props` starts on a screen by its link; the other
-options (another simulator, slow animations, touch logging) are listed at the top of `tools/ios-sample.ts`. Lottie and
-Firebase are optional:
-`bun run tools/fetch-lottie-apple.ts`, `bun run tools/fetch-firebase-apple.ts`, and your own
-`ios/Sample/GoogleService-Info.plist` (never committed); without them those plugins answer "unavailable". More in
-[docs/milestones-ios.md](docs/milestones-ios.md).
-
-To build the sample for your own iPhone, sign it with your Apple team (`-DZN_TEAM`) and use release Hermes:
-
-```bash
-bun run tools/fetch-hermes-apple.ts release
-cmake -G Xcode -S ios -B ios/build/device -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos -DZN_TEAM=<your team id> -DZN_HERMES_DIR=$PWD/ios/third_party/hermes/release/destroot
-xcodebuild -project ios/build/device/zn_ios.xcodeproj -target ZnSample -sdk iphoneos -configuration Release -allowProvisioningUpdates build
-xcrun devicectl device install app --device <device id> ios/build/device/Release-iphoneos/ZnSample.app
-```
-
-The console prints `app: first frame … ms after the process started` and `nav: first screens up …` on each launch.
-
-## Read next
+## What's in the box
 
 | | |
 |---|---|
-| [docs/guides/getting-started.md](docs/guides/getting-started.md) | create an app and run it on Android and iOS |
-| [docs/guides/core-concepts.md](docs/guides/core-concepts.md) | signals, components, JSX rules and events |
-| [docs/guides/components.md](docs/guides/components.md) | built-in components and styling |
-| [docs/guides/coming-from-react-native.md](docs/guides/coming-from-react-native.md) | coming from React Native |
-| [docs/guides/coming-from-flutter.md](docs/guides/coming-from-flutter.md) | coming from Flutter |
-| [docs/README.md](docs/README.md) | all guides, deep reference docs, and project history |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | how the compiler, templates and native renderers work |
-| [experiments/](experiments/) | the four v0 experiments that started it |
+| [Components](docs/guides/components.md) | `Column`, `Row`, `Stack`, `Scroll`, `List` (virtualized), `TextField`, `Image`, `Svg`, `Sheet`, `Modal`, `Tabs` and React Native names such as `View` and `FlatList` |
+| [Navigation](docs/guides/navigation.md) | typed routes, push / modal / fade, bottom tabs, deep links, screens restored after the OS kills the app |
+| [Motion and gestures](docs/guides/motion-and-gestures.md) | animations, gestures, layout animation and shared elements, on the UI thread with no JS per frame |
+| [Data](docs/guides/data-and-networking.md) | `fetch`, `WebSocket`, storage, secure storage, and flows that survive the app being killed (a payment that leaves for another app) |
+| [OTA updates](docs/guides/ota-updates.md) | signed bundles, bsdiff patches, rollout, rollback, kill switch, an update screen for urgent fixes, `zn-updates` server |
+| [Plugins](docs/guides/plugins.md) | scanner, document scanner, PDF, WebView, image viewer, Lottie, location, media, notifications, Firebase and more |
+| [Releasing](docs/guides/releasing-your-app.md) | Google Play and App Store builds with OTA updates, crash symbols, startup profile |
+
+## Status
+
+zero-native is **0.1** (pre-1.0: APIs can still change). Packages are on npm (`@zeronative/*`), Maven Central
+(`io.github.zero-native`) and Swift Package Manager. Android 7.0+ and iOS 17+.
+
+It runs in production: the ZeroBill payments app, used mostly on low-cost Android phones in India, is built on it on
+Google Play and the App Store. Android is the reference; what still differs on iOS is in
+[platform differences](docs/guides/platform-differences.md). What changed in each version is in the
+[changelog](CHANGELOG.md).
+
+## Learn more
+
+- [Numbers we measured](docs/benchmarks.md): size, start time, memory and scrolling against React Native, and on iOS.
+- [Architecture](ARCHITECTURE.md): how the compiler, the templates and the native renderers work.
+- [All docs](docs/README.md): guides, reference and the project's history.
+- [Contributing](docs/guides/contributing.md): build the framework and its sample app from this repository.
 
 ## How it was made
 
