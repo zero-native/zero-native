@@ -429,7 +429,8 @@ class HermesEngine final : public Engine {
       for (size_t i = 0; i < n; i++) {
         keys.push_back(toValue(rt, ka.getValueAtIndex(rt, i)));
         const jsi::Value ty = ta.getValueAtIndex(rt, i);
-        types.push_back(static_cast<uint16_t>(ty.isNumber() ? ty.getNumber() : 0));
+        // Not a number: no template (65535), so native draws no placeholder; 0 is a real template (a screen).
+        types.push_back(static_cast<uint16_t>(ty.isNumber() ? ty.getNumber() : 65535));
       }
     };
 

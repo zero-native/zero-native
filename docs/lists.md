@@ -30,7 +30,10 @@ The compiler warns when a `<For>` is fed an array that is not obviously small, a
 - **Row kinds:** each JSX leaf of `row` is its own row template. The compiler also emits `type(item)`, which picks the
   leaf's template id **without building the row** (a user component's id comes from `Comp.__zt`, which the compiler
   sets where the component is compiled). Native gives each kind its own Compose reuse pool (`contentType`) and its own
-  placeholder. Heights may differ per row: Compose measures lazy rows itself.
+  placeholder. Heights may differ per row: Compose measures lazy rows itself. A component that only returns another
+  component (`TextRow` returning `<Line>`) takes that component's id; when no id is known, the type is 65535 (no
+  template) and native draws no placeholder. Before 2026-12-03 it was 0, the file's first template: in the chat port,
+  every row not mounted yet showed the whole screen, and on iOS each one was kept (~2 MB per new message).
 - **A row is an ordinary template instance** (2.4a decision, changed from "row values only"): JS mounts it only while
   it is near the visible range and removes it after it leaves a wider band. So everything that works in a screen works
   in a row: slots, taps with closures over the item, `cond && <X/>`, `.map` rails, components. A long list still costs

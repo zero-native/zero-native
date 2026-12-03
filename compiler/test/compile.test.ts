@@ -456,10 +456,27 @@ describe("<List>", () => {
     expect(feed.children[0].props).toMatchObject({ flex: 1 })
     // Header leaf = a template; Card leaf = the component (its id from Card.__zt at runtime).
     expect(code).toMatch(/__zn\.list\(__i0, 1, \{ data: \(\) => \(p\.items\), key: \(it\) => it\.id/)
-    expect(code).toMatch(/type: \(it\) => \(it\.kind === "header"\) \? \d+ : \(Card\.__zt \?\? 0\)/)
+    expect(code).toMatch(/type: \(it\) => \(it\.kind === "header"\) \? \d+ : \(Card\.__zt \?\? 65535\)/)
     expect(code).toMatch(/onEndReached: \(\) => p\.more\(\)/)
     expect(code).toMatch(/Card\.__zt = \d+;/)
     expect(code).toMatch(/Feed\.__zt = \d+;/)
+  })
+  test("a row component that returns another component takes its template id (not 0, the screen's)", () => {
+    // The chat port (2026-12-03): TextRow returned <Line>, had no __zt, and its type fell back to 0, so native drew the
+    // whole screen as the placeholder of every row not mounted yet (and kept them: ~2 MB per new message on iOS).
+    const { code } = compile(`
+      function Line(p) { return <Row><Spacer />{p.children}</Row> }
+      function TextRow(p) { return <Line><Text>{p.r.text}</Text></Line> }
+      function Pick(p) { return p.a ? <Line /> : <Column /> }
+      export function Chat(p) {
+        return <List data={p.rows} key={(r) => r.id} row={(r) => <TextRow r={r} />} />
+      }`)
+    expect(code).toMatch(/Line\.__zt = \d+;/)
+    expect(code).toMatch(/TextRow\.__zt = Line\.__zt;/)
+    expect(code.indexOf("TextRow.__zt = Line.__zt;")).toBeGreaterThan(code.search(/Line\.__zt = \d+;/))
+    // Pick has a template of its own (the Column), so it keeps it.
+    expect(code).not.toMatch(/Pick\.__zt = Line\.__zt;/)
+    expect(code).toMatch(/\(TextRow\.__zt \?\? 65535\)/)
   })
   test("errors", () => {
     const err = (src: string) => {

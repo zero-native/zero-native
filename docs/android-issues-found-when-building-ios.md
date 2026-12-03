@@ -1449,3 +1449,21 @@ Each entry says:
   window's adjustResize).
 - **Check:** ComposerLab `?mode=sheet`: open the sheet, tap the field: the field and Send above the keyboard. Then
   ZeroBill's referral code sheet on a phone.
+
+## A140. A List row component that returns another component gets row type 0: every row not mounted yet draws the whole screen (shared; found on iOS in the chat port)
+- **Status:** fixed in the compiler on branch `fix/chat-port-ios` (2026-12-03), waits for Pavan's go to merge.
+- **Problem:** the chat port's rows are `TextRow`, `PhotoRow` and `VoiceRow`, each returning `<Line>...</Line>`. They
+  get no template of their own, so `TextRow.__zt` was undefined and the row type fell back to `0`
+  (`compiler/src/compile.ts`, the List `row` branches: `(${tag}.__zt ?? 0)`). Template 0 is the file's first one,
+  `ChatScreen`. Native draws a row's placeholder until JS mounts it, so in fast flings the rows showed copies of the
+  header and composer (Pavan saw it on Android and iOS). On iOS each such placeholder also built a nested List
+  (UICollectionView) and a text field that were never freed: ~2 MB per incoming message at the bottom of the chat
+  (66 → 172 MB in 50 s, 6.8 % CPU at rest; with the fix 66 → 89 MB, 4.5 %).
+- **Fix:** a component whose every root is the same other component takes its `__zt` (`TextRow.__zt = Line.__zt`);
+  when no id is known the type is 65535 (no template), also for a non-number type in `core/src/hermes_engine.cpp`.
+  Both natives already draw nothing for an unknown template (`ZnList.swift` ZnListRowView, `ZnRenderer.kt`
+  `f.getOrNull`). Android's `contentType` for those rows is now Line's id (one reuse pool for the three kinds).
+- **Still open (iOS):** a placeholder that contains a List or a text field is not freed when its UIKit cell gets new
+  content; only reached through a wrong type like this one.
+- **Check:** compiler test "a row component that returns another component takes its template id"; the chat app at
+  rest at the bottom: memory no longer climbs ~2 MB a second; fast flings show blank rows, never the header.

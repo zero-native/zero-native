@@ -116,6 +116,8 @@ const RUNTIME = "__zn"
 /** What a nested <Text> span can change (ZnTemplate.kt parseSpans; core text-spans.ts for spans at runtime). */
 const SPAN_STYLE_KEYS = ["color", "fontSize", "fontWeight", "fontStyle", "fontFamily", "textDecorationLine", "letterSpacing", "backgroundColor"]
 const UI_MODULE = "@zeronative/ui"
+/** A <List> row type with no template (u16): native draws no placeholder for it (ZnList.swift, ZnRenderer.kt). */
+const NO_TEMPLATE = 65535
 
 /**
  * G1 (rn-vs-exact-chat port, 2026-12-03): the @zeronative/ui import is removed, but `const s = StyleSheet.create({...})`
@@ -305,6 +307,9 @@ export function compileModule(
   // `at`: where generated code points in the source map (the JSX element, not the parenthesis around it).
   const edits: Array<{ start: number; end: number; text: string; at?: number }> = []
   const components: Record<string, number> = {}
+  // A component whose every root is the same other user component (`TextRow` returns <Line>): it draws with that
+  // component's template, so it takes its __zt (a <List> row's type, and its placeholder; chat port, 2026-12-03).
+  const aliases: Record<string, string> = {}
   const destructuredReplacements = new Map<number, { end: number; text: string }>()
 
   const fail = (node: ts.Node, message: string): never => {
@@ -1308,6 +1313,7 @@ export function compileModule(
       roots.push(body)
     }
     const info: ComponentRoots = { templates: [], at: [], others: [], traps: roots.length > 0 ? checkOnceTraps(name, fn, roots, others) : [] }
+    const via = new Set<string>()
     for (const r of roots) {
       const v = seeThrough(r)
       const compiled = isJsx(v) ? compileRoot(v as JsxNode) : valueTemplate(v, 0)
@@ -1316,6 +1322,11 @@ export function compileModule(
       info.templates.push(compiled.templateId ?? -1)
       info.at.push(where(r))
       if (compiled.templateId !== null && !(name in components)) components[name] = compiled.templateId
+      via.add(compiled.templateId === null && isJsx(v) && !ts.isJsxFragment(v) ? tagName(v as ts.JsxElement) : "")
+    }
+    if (!(name in components) && via.size === 1) {
+      const [other] = via
+      if (other && other !== name && /^[A-Z][\w$]*$/.test(other)) aliases[name] = other
     }
     const destructureInfo = destructuredByFn.get(fn)
     if (destructureInfo) {
@@ -1378,6 +1389,10 @@ export function compileModule(
   pieces.push({ copyFrom: at, text: source.slice(at) })
   // Each component's template id, readable at runtime without running it (a <List> row's type, in any file).
   for (const [name, id] of Object.entries(components)) pieces.push({ generatedAt: source.length, text: `\n${name}.__zt = ${ref(id)};` })
+  // After them: the other component may be in this file. One in another file set its own when that file loaded.
+  for (const [name, other] of Object.entries(aliases)) {
+    pieces.push({ generatedAt: source.length, text: `\n${name}.__zt = ${other}.__zt;` })
+  }
   const { code, map } = assemble(source, pieces)
   return { code, components, roots: rootsOf, propUses, map, warnings }
 
@@ -3117,7 +3132,9 @@ export function compileModule(
       const root = compileRoot(u as JsxNode, b.depth + 1, /* allowKey */ true)
       if (root.templateId !== null) return { code: root.code, type: ref(root.templateId) }
       const tag = tagName(u as ts.JsxElement)
-      return { code: root.code, type: `(${tag}.__zt ?? 0)` }
+      // No id known (a component with several kinds of root): NO_TEMPLATE, so native draws no placeholder. Before,
+      // 0 drew the file's first template (the whole screen) under each row not mounted yet (chat port, 2026-12-03).
+      return { code: root.code, type: `(${tag}.__zt ?? ${NO_TEMPLATE})` }
     }
     parents.push("List")
     let rows: { code: string; type: string }
