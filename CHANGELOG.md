@@ -3,6 +3,14 @@
 What changes for app authors in each release. One version covers everything: the npm packages (`@zeronative/*`),
 the Android libraries (`io.github.zero-native:*`) and the Swift packages.
 
+## Unreleased
+
+### Fixed
+- **Android: an element whose gesture came a moment after it was drawn now takes touches.** The gesture and the
+  screen's update reach Android's main thread by different paths. An element drawn first (a chart that mounts with
+  a screen's first data) didn't look for its gesture again, so it took no touch until something else redrew it. It
+  now looks again when the gesture arrives, as iOS already did. Needs an app built with this version.
+
 ## 0.1.1 (2026-12-03)
 
 ### Added

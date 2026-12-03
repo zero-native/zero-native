@@ -46,6 +46,10 @@ function colorText(c: ChartColor | undefined, opacity = 1): string {
 
 export function BarChart(p: BarChartProps) {
   const measured = signal(0)
+  // The gesture goes on after the chart's first layout. On older Android runtimes a node drawn before its
+  // gesture reached native never looked again, so a chart that mounted with a screen's first data could take no touch
+  // until its data changed. The change of this prop makes it look again.
+  const laidOut = signal(false)
   const width = computed(() => (typeof p.width === "number" && p.width > 0 ? p.width : measured()))
   const height = computed(() => (typeof p.height === "number" && p.height > 0 ? p.height : 220))
   const layout = computed<BarLayout | null>(() => (width() > 0 ? barLayout(p, width(), height()) : null))
@@ -104,15 +108,21 @@ export function BarChart(p: BarChartProps) {
           style={{ width: "100%", height: height() }}
           commands={commands()}
           accessibilityLabel={label()}
-          onLayout={(e) => measured.set(Math.floor(e.nativeEvent.layout.width))}
+          onLayout={(e) => {
+            measured.set(Math.floor(e.nativeEvent.layout.width))
+            laidOut.set(true)
+          }}
         />
       ) : (
         <Canvas
-          gesture={gesture}
+          gesture={laidOut() ? gesture : undefined}
           style={{ width: "100%", height: height() }}
           commands={commands()}
           accessibilityLabel={label()}
-          onLayout={(e) => measured.set(Math.floor(e.nativeEvent.layout.width))}
+          onLayout={(e) => {
+            measured.set(Math.floor(e.nativeEvent.layout.width))
+            laidOut.set(true)
+          }}
         />
       )}
       <Row

@@ -1322,7 +1322,7 @@ private fun dynamicChain(s: ZnNodeSpec, inst: ZnInstance, root: Boolean, touchab
 
     // Registry 24: the gesture JS gave this node (core motion.ts), and its size for `self` in bound formulas.
     val gestureId = if (s.gestureSlot >= 0) (inst.slot(s.gestureSlot).value as? Double)?.toInt() else null
-    val gesture = gestureId?.let { ZnGestures.find(it) }
+    val gesture = gestureId?.let { ZnGestures.findObserved(it) }
     // A layer slot that follows a motion formula reading `self` / `parent` needs the node's size.
     val needsSite = s.hasTransformSlots || s.opacitySlot >= 0
     // Registry 24: a shared element between two screens (`sharedTag`), outermost so the whole element moves.

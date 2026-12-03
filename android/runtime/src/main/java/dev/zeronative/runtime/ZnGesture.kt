@@ -7,6 +7,7 @@ import android.view.View
 import androidx.compose.animation.splineBasedDecay
 import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -47,7 +48,22 @@ import kotlin.math.min
 internal object ZnGestures {
     private val all = HashMap<Int, ZnGesture>()
 
+    /**
+     * Goes up each time a gesture is made. The "gesture" call and the template batch that uses its id reach the main
+     * thread by different paths, so a node can be drawn before its gesture exists; a miss reads this, so the node is
+     * drawn again (and finds it) when the gesture arrives. Before, such a node took no touch until something else
+     * redrew it (a chart that mounted with a screen's first data; iOS ZnGestureGeneration does the same).
+     */
+    private val generation = mutableIntStateOf(0)
+
     fun find(id: Int): ZnGesture? = all[id]
+
+    /** [id]'s gesture, or null; in composition a miss is read again when a gesture is made. */
+    fun findObserved(id: Int): ZnGesture? {
+        all[id]?.let { return it }
+        generation.intValue
+        return null
+    }
 
     fun dispose(id: Int) {
         all.remove(id)?.dispose()
@@ -70,6 +86,7 @@ internal object ZnGestures {
             val id = c.int("id")
             all.remove(id)?.dispose()
             all[id] = ZnGesture.make(id, c.args)
+            generation.intValue++
             c.resolve()
         }
         // {"id", "mode": "simultaneous"|"exclusive"|"race", "of": [ids]}
@@ -85,6 +102,7 @@ internal object ZnGestures {
             }
             all.remove(id)?.dispose()
             all[id] = ZnGesture.group(id, mode, members)
+            generation.intValue++
             c.resolve()
         }
         // {"id", "s": "activate" | "fail"} (phase 3, RNGH's manualActivation + stateManager): for a gesture made with
