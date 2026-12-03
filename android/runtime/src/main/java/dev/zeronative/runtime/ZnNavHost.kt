@@ -454,14 +454,21 @@ private fun safeSides(route: ZnRoute): WindowInsetsSides? = when {
     else -> null
 }
 
-/** Sends the safe-area insets (dp) to JS whenever they change (rotation, cutout, bar mode). */
+/**
+ * Sends the safe-area insets (dp) to JS whenever they change (rotation, cutout, bar mode). `bottom` is 0 while a docked
+ * keyboard is up (A142, as iOS): the screen is laid out above the keyboard, which sits over the navigation bar, so a
+ * composer padded with `insets().bottom` sits on the keyboard (RN's KeyboardStickyView). It flips as the keyboard
+ * starts to move (its animation's target), once per show or hide; a floating keyboard (target 0) changes nothing.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReportInsets(safe: WindowInsets) {
     val density = LocalDensity.current
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
     fun dp(px: Int) = px / density.density
     val top = dp(safe.getTop(density))
-    val bottom = dp(safe.getBottom(density))
+    val keyboardUp = WindowInsets.imeAnimationTarget.getBottom(density) > 0
+    val bottom = if (keyboardUp) 0f else dp(safe.getBottom(density))
     val left = dp(safe.getLeft(density, LayoutDirection.Ltr))
     val right = dp(safe.getRight(density, LayoutDirection.Ltr))
     val start = if (ltr) left else right

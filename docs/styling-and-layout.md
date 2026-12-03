@@ -177,7 +177,7 @@ Handled by **native code per route**, never by a JS `SafeAreaView`:
 - The keyboard (IME) inset is applied by native for screens with text input (`keyboard: 'resize' | 'none'` route
   option), so focused fields stay visible. While a docked keyboard is up, `insets().bottom` is 0: the keyboard covers
   the home indicator / navigation bar, so a bottom bar padded with it sits on the keyboard instead of 34 dp above it
-  (2026-12-03, from the rn-vs-exact-chat port; Android: A142).
+  (since 0.1.1 on both platforms, A142).
 - Background: v0 bridged insets into JS through a `SafeAreaView`; it caused a blank screen and status-bar /
   nav-bar overlap (`docs/v0-findings.md` §H).
 

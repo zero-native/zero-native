@@ -1469,7 +1469,7 @@ Each entry says:
   rest at the bottom: memory no longer climbs ~2 MB a second; fast flings show blank rows, never the header.
 
 ## A141. An absolute child of a padded Stack is placed from inside the padding, not from the padding box as in RN (shared; G3 from the chat port)
-- **Status:** fixed on iOS 2026-12-03 (Pavan's call: "like RN"); **Android to do.**
+- **Status:** fixed on iOS and Android 2026-12-03 (Pavan's call: "like RN"); Android: ZnRenderer.kt absoluteChild / absoluteInsets add the Stack's padding (ZnStackPadding.kt) on an axis with an inset. LayoutLab on the API 33 emulator: case 53 passes (127/129; c48b and c48c failed before this change too, 123/129 without it).
 - **Problem:** RN (Yoga) measures an absolute child's insets from its parent's padding box (inside the border). zn
   measured them from the content box on both platforms, so `end: -6` in a Stack with `paddingHorizontal: 11` sat 5 dp
   inside it (the chat port's bubble tails), and `start: 0, end: 0` was as wide as the content, not the padding box.
@@ -1480,7 +1480,7 @@ Each entry says:
   padded Stack (0 of 810 templates), so nothing there moves.
 
 ## A142. insets().bottom stays at the home indicator / navigation bar while the keyboard is up: a bottom bar floats 34 dp above it (shared; chat port)
-- **Status:** fixed on iOS 2026-12-03 (Pavan's call: every app gets it); **Android to do.**
+- **Status:** fixed on iOS and Android 2026-12-03 (Pavan's call: every app gets it); Android: ZnNavHost.kt ReportInsets sends bottom 0 while the IME's animation target is above 0 (a docked keyboard), flipping as it starts to move. PortGapsLab on the API 33 emulator: the composer sits on the keyboard with its own 8 dp.
 - **Problem:** on a `keyboard: "resize"` screen the layout ends at the keyboard, but `insets().bottom` still gave the
   home indicator's 34 dp, so the chat port's composer (`paddingBottom: Math.max(insets().bottom, 8)`) sat 34 dp above
   the keyboard. RN's version drops that offset while the keyboard is open (KeyboardStickyView).

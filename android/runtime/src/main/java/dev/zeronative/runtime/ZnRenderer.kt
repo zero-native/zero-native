@@ -293,18 +293,19 @@ private fun ZnNodeContent(f: List<ZnTemplate>, t: ZnTemplate, inst: ZnInstance, 
                     if (stretched) m = m.fillMaxWidth()
                 }
                 if (child.absolute) {
-                    // position: 'absolute' with top/bottom/start/end, relative to the Stack's content box. Both sides
-                    // of a pair (start + end, top + bottom) stretch it between them, as in RN (registry 15).
+                    // position: 'absolute' with top/bottom/start/end, measured from the Stack's padding box (inside its
+                    // border, outside its padding), as in RN (A141; before, from the content box). Both sides of a pair
+                    // (start + end, top + bottom) stretch it between them, as in RN (registry 15).
                     val fillW = (child.start != null || child.startSlot >= 0) && (child.end != null || child.endSlot >= 0)
                     val fillH = (child.top != null || child.topSlot >= 0) && (child.bottom != null || child.bottomSlot >= 0)
                     if (fillW && fillH) {
                         // The Stack's own size, after its other children (StyleSheet.absoluteFill).
-                        m = m.matchParentSize().absoluteInsets(child, ref.instance)
+                        m = m.matchParentSize().absoluteInsets(child, ref.instance, stackPadding(s, inst))
                     } else {
                         // R29 (2026-11-05): it takes no room, as in RN. In matchParentSize the Box sizes itself
                         // from its normal children only, then measures this child at that size (absoluteChild).
                         // Before, the Box grew to fit it (a 220 dp header shape made a 90 dp Stack 220 tall).
-                        m = m.matchParentSize().absoluteChild(child, ref.instance, stackBias(s))
+                        m = m.matchParentSize().absoluteChild(child, ref.instance, stackBias(s), stackPadding(s, inst))
                     }
                 }
                 child.zIndex?.let { m = m.zIndex(it) }
@@ -1490,16 +1491,25 @@ private fun contentPaddingOf(s: ZnNodeSpec, inst: ZnInstance): PaddingValues {
  * content's height. Placed at its inset (end / bottom from the far side), or by the Stack's alignment
  * ([bias]) when it has none. Reports the Stack's size, so it never makes the Stack bigger. Draws outside when bigger.
  */
-private fun Modifier.absoluteChild(child: ZnNodeSpec, inst: ZnInstance, bias: Pair<Float, Float>): Modifier =
+private fun Modifier.absoluteChild(child: ZnNodeSpec, inst: ZnInstance, bias: Pair<Float, Float>, pad: () -> Edges): Modifier =
     layout { measurable, constraints ->
-        val w = constraints.maxWidth
-        val h = constraints.maxHeight
+        // The incoming size is the Stack's content box. On an axis with an inset the child is placed and sized in the
+        // padding box around it (A141, RN); on an axis with none it stays in the content box (Yoga's static position).
+        val cw = constraints.maxWidth
+        val ch = constraints.maxHeight
+        val pd = pad()
         val s = (if (child.startSlot >= 0) inst.finiteNum(child.startSlot) else child.start)?.dp?.roundToPx()
         val e = (if (child.endSlot >= 0) inst.finiteNum(child.endSlot) else child.end)?.dp?.roundToPx()
         val t = (if (child.topSlot >= 0) inst.finiteNum(child.topSlot) else child.top)?.dp?.roundToPx()
         val b = (if (child.bottomSlot >= 0) inst.finiteNum(child.bottomSlot) else child.bottom)?.dp?.roundToPx()
         val fillW = s != null && e != null
         val fillH = t != null && b != null
+        val insetX = s != null || e != null
+        val insetY = t != null || b != null
+        val ps = if (insetX) pd.start.coerceAtLeast(0f).dp.roundToPx() else 0
+        val pt = if (insetY) pd.top.coerceAtLeast(0f).dp.roundToPx() else 0
+        val w = if (insetX) cw + ps + pd.end.coerceAtLeast(0f).dp.roundToPx() else cw
+        val h = if (insetY) ch + pt + pd.bottom.coerceAtLeast(0f).dp.roundToPx() else ch
         val fullW = (w - (s ?: 0) - (e ?: 0)).coerceAtLeast(0)
         val fullH = (h - (t ?: 0) - (b ?: 0)).coerceAtLeast(0)
         val inner = Constraints(
@@ -1517,9 +1527,9 @@ private fun Modifier.absoluteChild(child: ZnNodeSpec, inst: ZnInstance, bias: Pa
             },
         )
         val p = measurable.measure(inner)
-        val x = s ?: e?.let { w - p.width - it } ?: ((1f + bias.first) / 2f * (w - p.width)).roundToInt()
-        val y = t ?: b?.let { h - p.height - it } ?: ((1f + bias.second) / 2f * (h - p.height)).roundToInt()
-        layout(w, h) { p.placeRelative(x, y) }
+        val x = -ps + (s ?: e?.let { w - p.width - it } ?: ((1f + bias.first) / 2f * (w - p.width)).roundToInt())
+        val y = -pt + (t ?: b?.let { h - p.height - it } ?: ((1f + bias.second) / 2f * (h - p.height)).roundToInt())
+        layout(cw, ch) { p.placeRelative(x, y) }
     }
 
 /**
@@ -1527,16 +1537,20 @@ private fun Modifier.absoluteChild(child: ZnNodeSpec, inst: ZnInstance, bias: Pa
  * that has both sides, it is the full size minus the two insets, placed at the start / top inset. Negative insets make
  * it bigger than the Stack (it draws outside, as in RN). A null pair leaves that axis as measured.
  */
-private fun Modifier.absoluteInsets(child: ZnNodeSpec, inst: ZnInstance): Modifier =
+private fun Modifier.absoluteInsets(child: ZnNodeSpec, inst: ZnInstance, pad: () -> Edges): Modifier =
     layout { measurable, constraints ->
         val s = (if (child.startSlot >= 0) inst.finiteNum(child.startSlot) else child.start)?.dp?.roundToPx() ?: 0
         val e = (if (child.endSlot >= 0) inst.finiteNum(child.endSlot) else child.end)?.dp?.roundToPx() ?: 0
         val t = (if (child.topSlot >= 0) inst.finiteNum(child.topSlot) else child.top)?.dp?.roundToPx() ?: 0
         val b = (if (child.bottomSlot >= 0) inst.finiteNum(child.bottomSlot) else child.bottom)?.dp?.roundToPx() ?: 0
-        val w = constraints.maxWidth
-        val h = constraints.maxHeight
         val stretchW = (child.start != null || child.startSlot >= 0) && (child.end != null || child.endSlot >= 0) && constraints.hasBoundedWidth
         val stretchH = (child.top != null || child.topSlot >= 0) && (child.bottom != null || child.bottomSlot >= 0) && constraints.hasBoundedHeight
+        // A stretched axis spans the Stack's padding box (A141, RN): the content box plus the padding on both sides.
+        val pd = pad()
+        val ps = if (stretchW) pd.start.coerceAtLeast(0f).dp.roundToPx() else 0
+        val pt = if (stretchH) pd.top.coerceAtLeast(0f).dp.roundToPx() else 0
+        val w = constraints.maxWidth + if (stretchW) ps + pd.end.coerceAtLeast(0f).dp.roundToPx() else 0
+        val h = constraints.maxHeight + if (stretchH) pt + pd.bottom.coerceAtLeast(0f).dp.roundToPx() else 0
         val inner = Constraints(
             minWidth = if (stretchW) (w - s - e).coerceAtLeast(0) else constraints.minWidth,
             maxWidth = if (stretchW) (w - s - e).coerceAtLeast(0) else constraints.maxWidth,
@@ -1544,9 +1558,9 @@ private fun Modifier.absoluteInsets(child: ZnNodeSpec, inst: ZnInstance): Modifi
             maxHeight = if (stretchH) (h - t - b).coerceAtLeast(0) else constraints.maxHeight,
         )
         val p = measurable.measure(inner)
-        val outW = if (stretchW) w else p.width
-        val outH = if (stretchH) h else p.height
-        layout(outW, outH) { p.placeRelative(if (stretchW) s else 0, if (stretchH) t else 0) }
+        val outW = if (stretchW) constraints.maxWidth else p.width
+        val outH = if (stretchH) constraints.maxHeight else p.height
+        layout(outW, outH) { p.placeRelative(if (stretchW) s - ps else 0, if (stretchH) t - pt else 0) }
     }
 
 private val loggedDevWarnings = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()

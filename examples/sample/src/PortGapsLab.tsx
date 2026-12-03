@@ -7,10 +7,11 @@
 //   G5  onStartReached on an inverted List: scroll up (older), then back down: "port start reached" in logcat, once.
 //   G6  keyboardDismissMode "interactive": with no field focused, a drag doesn't ask the keyboard to show or hide
 //       (no ImeTracker lines in logcat); with the field focused, a drag down pushes the keyboard away.
-//   G3  (not fixed yet) a tail at end: -6 in a padded bubble lands inside it (pg-tail-padded); without the padding it
-//       sticks out (pg-tail-plain). Nothing is clipped.
+//   G3  (A141) a tail at end: -6 sticks out 6 dp past a padded bubble (pg-tail-padded) as past a plain one
+//       (pg-tail-plain): absolute insets count from the padding box, as in RN. Before 0.1.1 it landed inside.
 //   safeArea "none", as in the port: the header and composer pad themselves with insets(), so the composer's colour
-//   runs under the navigation bar (also with 3 buttons).
+//   runs under the navigation bar (also with 3 buttons). With the keyboard up insets().bottom is 0 (A142), so the
+//   composer sits on the keyboard with its own 8 dp.
 //   adb shell am start -a android.intent.action.VIEW -d 'zn://sample/dev/port-gaps' dev.zeronative.sample
 import { Column, List, Pressable, Row, Stack, StyleSheet, Text, TextField } from "@zeronative/ui"
 import { insets, nav, signal } from "@zeronative/core"

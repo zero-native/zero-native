@@ -19,6 +19,14 @@ the Android libraries (`io.github.zero-native:*`) and the Swift packages.
   light screens only: keep `UIUserInterfaceStyle` Light on iOS and a light AppTheme on Android.
 
 ### Fixed
+- **A `<List>` row that isn't drawn yet is blank during a fast scroll.** A row component that returns another
+  component (`TextRow` returning `<Line>`) had no row type, so the list drew the file's first template (often a whole
+  screen) in its place until the row was built; on iOS it also kept those, so memory grew with every new row.
+- **An absolute child of a padded `<Stack>` is placed from the padding box (inside the border), as in React Native.**
+  `end: -6` in a bubble with `paddingHorizontal: 11` now sits 6 dp past the bubble's edge; before, the insets counted
+  from inside the padding, so it landed 5 dp inside. A Stack with no padding doesn't change.
+- **`insets().bottom` is 0 while a docked keyboard is up**, so a composer or bottom bar padded with it sits on the
+  keyboard (as React Native's KeyboardStickyView), instead of the navigation bar's or home indicator's height above it.
 - **`const s = StyleSheet.create({...})` at the top of a file no longer crashes the screen at start**
   (`ReferenceError: Property 'StyleSheet' doesn't exist`), the form the styling guide shows (G1).
 - **A style value imported from a `.tsx` file now fails the build with a clear message**: it names the import and
