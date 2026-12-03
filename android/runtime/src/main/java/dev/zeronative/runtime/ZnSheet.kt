@@ -394,7 +394,7 @@ private fun SheetBody(
                 .clip(shape)
                 // The whole surface, the handle's row and the room under the content included, takes the sheet's
                 // colour. A colour from a slot was painted on the content only, so a dark sheet had a white top strip.
-                .drawBehind { drawRect(surface()) }
+                .znSurface(surface)
                 .draggable(
                     state = rememberDraggableState { dy -> dragBy(dy) },
                     orientation = Orientation.Vertical,
@@ -443,6 +443,12 @@ private fun sheetSurface(s: ZnNodeSpec, inst: ZnInstance): () -> Color {
     val cell = inst.slot(s.backgroundSlot)
     return remember(cell) { { toColor(cell.value) ?: fixed } }
 }
+
+/**
+ * Paints the sheet's whole surface with [surface], read when drawn. Its own function, so the sheet's other lambdas keep
+ * the names the baseline profile lists.
+ */
+private fun Modifier.znSurface(surface: () -> Color): Modifier = drawBehind { drawRect(surface()) }
 
 /**
  * A139: draws the sheet [keyboard]'s height higher, never above [topInset] (where [sheetTop] puts its top). Read where

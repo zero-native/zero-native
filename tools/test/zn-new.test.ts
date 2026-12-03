@@ -171,7 +171,8 @@ test.skipIf(!Bun.which("cmake"))("ZnDev.cmake fills in the Debug Info.plist as R
   expect(debug("empty")).toMatch(/<key>NSBonjourServices<\/key>\s*<array>\s*<string>_zn-dev\._tcp<\/string>\s*<\/array>/)
   const bad = configure("bad")
   expect(bad.exitCode).not.toBe(0)
-  expect(bad.stderr.toString()).toContain("has ZNDevHost or ZNDevMac")
+  // CMake wraps a long message at the terminal width, so the words can arrive split across lines.
+  expect(bad.stderr.toString().replace(/\s+/g, " ")).toContain("has ZNDevHost or ZNDevMac")
 }, 60_000)
 
 test("an unknown --ios is refused", () => {
